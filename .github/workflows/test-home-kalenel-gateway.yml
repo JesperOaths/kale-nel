@@ -39,5 +39,8 @@ jobs:
       - name: Run admin and Home Hub security regression tests
         run: node scripts/test-admin-worker-gate.mjs
 
+      - name: Build Worker static asset bundle
+        run: node scripts/build-admin-worker-assets.mjs
+
       - name: Dry-run Worker packaging
         run: npx --yes wrangler@4.118.0 deploy --config cloudflare/workers/admin-gate/wrangler.toml --dry-run
