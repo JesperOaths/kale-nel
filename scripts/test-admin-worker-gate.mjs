@@ -252,12 +252,20 @@ assert.equal(malformedClientSecret.headers.get('X-Kalenel-Fail-Closed'), 'true')
 
 
 const homeEnv = env({
+  HOME_OWNER_GITHUB_LOGIN: 'bruis-approved',
+  HOME_APPROVED_GITHUB_LOGIN: 'home-friend'
+});
+const homeIsolationEnv = env({
+  APPROVED_GITHUB_LOGINS: 'bruis-approved,other-admin',
+  HOME_OWNER_GITHUB_LOGIN: 'bruis-approved',
   HOME_APPROVED_GITHUB_LOGIN: 'home-friend'
 });
 
-assert.equal(__test.isHomeAllowedGithubAccount(homeEnv, { id:'12345', login:'bruis-approved' }), true, 'admin allowlist must also permit owner home access');
-assert.equal(__test.isHomeAllowedGithubAccount(homeEnv, { id:'99999', login:'HOME-FRIEND' }), true, 'home-only allowlist must be case insensitive');
-assert.equal(__test.isAllowedGithubAccount(homeEnv, { id:'99999', login:'HOME-FRIEND' }), false, 'home-only identity must never inherit admin permission');
+assert.equal(__test.isHomeAllowedGithubAccount(homeEnv, { id:'12345', login:'bruis-approved' }), true, 'explicit Home owner must have Home access');
+assert.equal(__test.isHomeAllowedGithubAccount(homeEnv, { id:'99999', login:'HOME-FRIEND' }), true, 'home-only invitee allowlist must be case insensitive');
+assert.equal(__test.isAllowedGithubAccount(homeEnv, { id:'99999', login:'HOME-FRIEND' }), false, 'home-only invitee must never inherit admin permission');
+assert.equal(__test.isAllowedGithubAccount(homeIsolationEnv, { id:'77777', login:'other-admin' }), true, 'fixture should represent an additional Kalenel admin');
+assert.equal(__test.isHomeAllowedGithubAccount(homeIsolationEnv, { id:'77777', login:'other-admin' }), false, 'additional Kalenel admins must not inherit Home access');
 assert.equal(__test.sanitizeHomeReturnTo('https://evil.example/x'), '/');
 assert.equal(__test.sanitizeHomeReturnTo('/_home/session-check'), '/');
 assert.equal(__test.sanitizeHomeReturnTo('/c720p-hub/home?x=1'), '/c720p-hub/home?x=1');
