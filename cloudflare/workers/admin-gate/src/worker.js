@@ -1,5 +1,14 @@
 const ADMIN_HOST = 'admin.kalenel.nl';
 const PUBLIC_HOST = 'kalenel.nl';
+const HOME_HOST = 'home.kalenel.nl';
+const HOME_SESSION_COOKIE = '__Host-kalenel_home_session';
+const HOME_OAUTH_COOKIE = '__Host-kalenel_home_oauth';
+const HOME_SESSION_TTL_SECONDS = 30 * 60;
+const HOME_HANDOFF_TTL_SECONDS = 45;
+const HOME_ORIGIN_CONTROL_URL = 'https://uiqntazgnrxwliaidkmy.supabase.co/functions/v1/c720p-security-control?action=home_origin';
+const HOME_INTROSPECTION_HEADER = 'X-Kalenel-Home-Introspection';
+const HOME_GATEWAY_SESSION_HEADER = 'X-Kalenel-Home-Session';
+const HOME_GATEWAY_CLIENT_IP_HEADER = 'X-Kalenel-Client-IP';
 // Visible version is the single site-wide release number, not this Worker's build identifier.
 const SITE_VERSION = 'v817';
 const SESSION_COOKIE = '__Host-kalenel_admin_session';
@@ -170,6 +179,9 @@ export default {
           })
         });
       }
+      if (url.hostname === HOME_HOST) {
+        return await handleHomeHost(request, env, url);
+      }
       if (url.hostname === PUBLIC_HOST || url.hostname === `www.${PUBLIC_HOST}`) {
         return await handlePublicApex(request, env, url);
       }
@@ -283,6 +295,251 @@ async function handlePublicSecurity(request, env, url) {
   return await proxySecurityOrigin(request, media, upstreamPath);
 }
 
+
+function sanitizeHomeReturnTo(value) {
+  if (!value) return '/';
+  try { value = decodeURIComponent(String(value)); } catch { value = String(value); }
+  value = String(value).trim();
+  if (/^\/\//.test(value) || /^[a-z][a-z0-9+.-]*:/i.test(value)) return '/';
+  if (!value.startsWith('/')) value = '/' + value;
+  const pathname = value.split('?', 1)[0];
+  if (!isSafePath(pathname)) return '/';
+  if (pathname.startsWith('/_home/') || pathname === '/logout' || pathname.startsWith('/oauth/') || pathname.startsWith('/home-login')) return '/';
+  return value.slice(0, 500);
+}
+
+function isHomeAllowedGithubAccount(env, github) {
+  if (isAllowedGithubAccount(env, github)) return true;
+  const id = normalizeGithubId(github?.id);
+  const login = normalizeGithubLogin(github?.login);
+  const allowedIds = [
+    ...allowlistValues(env.HOME_APPROVED_GITHUB_IDS, normalizeGithubId),
+    normalizeGithubId(env.HOME_APPROVED_GITHUB_ID)
+  ].filter(Boolean);
+  const allowedLogins = [
+    ...allowlistValues(env.HOME_APPROVED_GITHUB_LOGINS, normalizeGithubLogin),
+    normalizeGithubLogin(env.HOME_APPROVED_GITHUB_LOGIN)
+  ].filter(Boolean);
+  return !!(
+    (id && allowedIds.some(value => constantTimeEqual(id, value))) ||
+    (login && allowedLogins.some(value => constantTimeEqual(login, value)))
+  );
+}
+
+async function signedTokenValue(env, value) {
+  const payload = btoa(JSON.stringify(value)).replace(/[+/=]/g, (m) => ({ '+': '-', '/': '_', '=': '' }[m]));
+  return payload + '.' + await hmac(env, payload);
+}
+async function readSignedTokenValue(env, raw) {
+  try {
+    const [payload, sig] = String(raw || '').split('.');
+    if (!payload || !sig) return null;
+    const expected = await hmac(env, payload);
+    if (!constantTimeEqual(sig, expected)) return null;
+    return JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+  } catch { return null; }
+}
+
+function homeGateHeaders(init = {}) {
+  const headers = new Headers(init);
+  headers.set('Cache-Control', 'private, no-store, max-age=0');
+  headers.set('Pragma', 'no-cache');
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('Referrer-Policy', 'no-referrer');
+  headers.set('X-Frame-Options', 'DENY');
+  headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive, nosnippet');
+  headers.set('Cross-Origin-Opener-Policy', 'same-origin');
+  headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+  headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  headers.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self' https://admin.kalenel.nl https://home.kalenel.nl; frame-ancestors 'none'; base-uri 'none'");
+  return headers;
+}
+
+function homeLoginPage(url, reason = 'session_required', status = 401) {
+  const returnTo = sanitizeHomeReturnTo(url.pathname + url.search);
+  const login = 'https://' + ADMIN_HOST + '/home-login?return_to=' + encodeURIComponent(returnTo);
+  const body = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kalenel · Private Home Hub</title><style>body{font-family:Inter,system-ui,sans-serif;background:#080b10;color:#f5f8fb;display:grid;place-items:center;min-height:100vh;margin:0}.card{width:min(520px,calc(100vw - 36px));padding:30px;border:1px solid #65c7ff55;border-radius:20px;background:linear-gradient(145deg,#141c27,#080c12);box-shadow:0 20px 70px #0008}.eyebrow{font-size:12px;letter-spacing:.18em;color:#8fdcff;font-weight:900}h1{font-size:28px;margin:8px 0 12px}.muted{color:#aab8c7;line-height:1.55}.locks{margin:18px 0;padding:14px;border:1px solid #ffffff16;border-radius:14px;background:#ffffff08;font-size:13px;line-height:1.7}a{display:inline-block;margin-top:8px;color:#03111a;background:#8fdcff;padding:12px 17px;border-radius:12px;text-decoration:none;font-weight:900}.tiny{margin-top:16px;font-size:11px;color:#748696}</style></head><body><main class="card"><div class="eyebrow">KALENEL</div><h1>Private Home Hub</h1><p class="muted">Restricted access. Only individually approved GitHub identities can pass this outer gate.</p><div class="locks">1. Kalenel GitHub identity allowlist<br>2. Short-lived signed Home session<br>3. Home Assistant account + MFA<br>4. Security Hub relay token for camera controls and media</div><a href="' + escapeHtml(login) + '">Sign in securely with GitHub</a><div class="tiny">No public registration · Session expires after 30 minutes · ' + escapeHtml(reason) + '</div></main></body></html>';
+  return new Response(body, { status, headers: homeGateHeaders({ 'Content-Type': 'text/html; charset=utf-8' }) });
+}
+
+async function homeLogin(request, env, url) {
+  requireEnv(env, ['GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 'COOKIE_SECRET']);
+  const attempts = await readAttemptCookie(request, env);
+  if (attempts.count >= MAX_LOGIN_ATTEMPTS && attempts.resetAt > now()) return plain('Too many login attempts. Try again later.', 429);
+  const returnTo = sanitizeHomeReturnTo(url.searchParams.get('return_to'));
+  const state = randomToken(24);
+  const nonce = randomToken(24);
+  const oauth = { kind:'home-oauth', state, nonce, returnTo, iat:now(), exp:now()+OAUTH_TTL_SECONDS };
+  const callback = 'https://' + ADMIN_HOST + '/oauth/callback';
+  const github = new URL('https://github.com/login/oauth/authorize');
+  github.searchParams.set('client_id', getGithubClientId(env));
+  github.searchParams.set('redirect_uri', callback);
+  github.searchParams.set('scope', 'read:user');
+  github.searchParams.set('state', state);
+  github.searchParams.set('allow_signup', 'false');
+  const headers = secureHeaders({ Location: github.toString(), 'Cache-Control':'no-store' });
+  headers.append('Set-Cookie', await signedCookie(env, HOME_OAUTH_COOKIE, oauth, OAUTH_TTL_SECONDS, 'Lax'));
+  headers.append('Set-Cookie', await signedCookie(env, ATTEMPT_COOKIE, bumpAttempts(attempts), ATTEMPT_WINDOW_SECONDS));
+  return new Response(null, { status:302, headers });
+}
+
+function clearHomeOauthAndDeny(message) {
+  const headers = homeGateHeaders({ 'Content-Type':'text/plain; charset=utf-8' });
+  headers.append('Set-Cookie', expireCookie(HOME_OAUTH_COOKIE));
+  return new Response(message, { status:403, headers });
+}
+
+async function homeOauthCallback(request, env, oauth, state, code) {
+  if (!oauth || oauth.kind !== 'home-oauth' || oauth.exp <= now() || !constantTimeEqual(state, oauth.state) || !code || code.length > 256) {
+    return clearHomeOauthAndDeny('Home OAuth state mismatch or expired callback.');
+  }
+  const callback = 'https://' + ADMIN_HOST + '/oauth/callback';
+  const tokenPayload = { code, redirect_uri: callback };
+  tokenPayload[['client','id'].join('_')] = getGithubClientId(env);
+  tokenPayload[['client','secret'].join('_')] = getGithubClientSecret(env);
+  const tokenRes = await fetch('https://github.com/login/oauth/access_token', {
+    method:'POST',
+    headers:{ Accept:'application/json','Content-Type':'application/json','User-Agent':'kalenel-home-worker' },
+    body:JSON.stringify(tokenPayload)
+  });
+  const token = await tokenRes.json().catch(() => ({}));
+  if (!tokenRes.ok || !token.access_token || token.error) return clearHomeOauthAndDeny('GitHub OAuth token exchange failed.');
+  const userRes = await fetch('https://api.github.com/user', {
+    headers:{ Authorization:'Bearer ' + token.access_token, Accept:'application/vnd.github+json','User-Agent':'kalenel-home-worker' }
+  });
+  const github = await userRes.json().catch(() => ({}));
+  if (!userRes.ok || !isHomeAllowedGithubAccount(env, github)) return clearHomeOauthAndDeny('GitHub account is not approved for the Home Hub.');
+
+  const returnTo = sanitizeHomeReturnTo(oauth.returnTo);
+  const handoff = await signedTokenValue(env, {
+    kind:'home-handoff',
+    github:{ id:String(github.id || ''), login:String(github.login || '') },
+    iat:now(), exp:now()+HOME_HANDOFF_TTL_SECONDS, nonce:oauth.nonce, returnTo
+  });
+  const headers = homeGateHeaders({ 'Content-Type':'text/html; charset=utf-8' });
+  headers.append('Set-Cookie', expireCookie(HOME_OAUTH_COOKIE));
+  headers.append('Set-Cookie', expireCookie(ATTEMPT_COOKIE));
+  const body = '<!doctype html><html><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kalenel Home login</title></head><body><form id="handoff" method="post" action="https://' + HOME_HOST + '/_home/handoff"><input type="hidden" name="handoff" value="' + escapeHtml(handoff) + '"></form><script>document.getElementById("handoff").submit()</script><noscript><button form="handoff" type="submit">Continue to Home Hub</button></noscript></body></html>';
+  return new Response(body, { status:200, headers });
+}
+
+async function homeSession(request, env) {
+  const session = await readSignedCookie(request, env, HOME_SESSION_COOKIE);
+  return session && session.kind === 'home-session' && session.iat <= now()+60 && session.exp > now() && isHomeAllowedGithubAccount(env, session.github) ? session : null;
+}
+
+function homeLogout() {
+  const headers = homeGateHeaders({ Location:'/', 'Cache-Control':'no-store' });
+  headers.append('Set-Cookie', expireCookie(HOME_SESSION_COOKIE));
+  return new Response(null, { status:303, headers });
+}
+
+async function homeHandoff(request, env) {
+  if (request.method !== 'POST') return new Response('Method not allowed', { status:405, headers:homeGateHeaders({ Allow:'POST' }) });
+  if (request.headers.get('Origin') !== 'https://' + ADMIN_HOST) return new Response('Forbidden', { status:403, headers:homeGateHeaders() });
+  let form;
+  try { form = await request.formData(); } catch { return new Response('Bad request', { status:400, headers:homeGateHeaders() }); }
+  const handoff = await readSignedTokenValue(env, String(form.get('handoff') || ''));
+  if (!handoff || handoff.kind !== 'home-handoff' || handoff.iat > now()+60 || handoff.exp <= now() || !isHomeAllowedGithubAccount(env, handoff.github)) {
+    return new Response('Forbidden', { status:403, headers:homeGateHeaders() });
+  }
+  const returnTo = sanitizeHomeReturnTo(handoff.returnTo);
+  const session = {
+    kind:'home-session',
+    github:{ id:String(handoff.github?.id || ''), login:String(handoff.github?.login || '') },
+    iat:now(), exp:now()+HOME_SESSION_TTL_SECONDS, nonce:randomToken(18)
+  };
+  const headers = homeGateHeaders({ Location:returnTo, 'Cache-Control':'no-store' });
+  headers.append('Set-Cookie', await signedCookie(env, HOME_SESSION_COOKIE, session, HOME_SESSION_TTL_SECONDS, 'Strict'));
+  return new Response(null, { status:303, headers });
+}
+
+function removeCookie(raw, name) {
+  return String(raw || '').split(';').map(x => x.trim()).filter(Boolean).filter(part => part.split('=',1)[0] !== name).join('; ');
+}
+
+async function homeOrigin() {
+  try {
+    const response = await fetch(HOME_ORIGIN_CONTROL_URL, {
+      method:'POST',
+      headers:{ Accept:'application/json','User-Agent':'kalenel-home-worker' },
+      body:''
+    });
+    const data = await response.json().catch(() => ({}));
+    const origin = String(data?.origin || '').replace(/\/+$/,'');
+    if (!response.ok || data?.ok !== true || data?.fresh !== true || !/^https:\/\/[a-z0-9-]+[.]trycloudflare[.]com$/i.test(origin)) return '';
+    return origin;
+  } catch { return ''; }
+}
+
+function validEdgeClientIp(value) {
+  const v=String(value || '').trim();
+  return v.length >= 3 && v.length <= 64 && /^[0-9a-f:.]+$/i.test(v) ? v : '';
+}
+
+async function proxyHomeOrigin(request, url, sessionRaw) {
+  const origin = await homeOrigin();
+  if (!origin) return homeLoginPage(url, 'home_origin_offline', 503);
+  const clientIp = validEdgeClientIp(request.headers.get('CF-Connecting-IP'));
+  if (!clientIp) return new Response('Home gateway unavailable', { status:503, headers:homeGateHeaders({ 'Content-Type':'text/plain; charset=utf-8' }) });
+  const target = new URL(url.pathname + url.search, origin);
+  const headers = new Headers(request.headers);
+  headers.delete('Host');
+  headers.delete(HOME_GATEWAY_SESSION_HEADER);
+  headers.delete(HOME_GATEWAY_CLIENT_IP_HEADER);
+  const cookies = removeCookie(headers.get('Cookie'), HOME_SESSION_COOKIE);
+  if (cookies) headers.set('Cookie', cookies); else headers.delete('Cookie');
+  headers.set(HOME_GATEWAY_SESSION_HEADER, sessionRaw);
+  headers.set(HOME_GATEWAY_CLIENT_IP_HEADER, clientIp);
+  headers.set('X-Forwarded-Proto', 'https');
+  headers.set('X-Forwarded-Host', HOME_HOST);
+
+  const init = { method:request.method, headers, redirect:'manual' };
+  if (request.method !== 'GET' && request.method !== 'HEAD') init.body = request.body;
+  let upstream;
+  try { upstream = await fetch(target.toString(), init); }
+  catch { return new Response('Home origin unavailable', { status:502, headers:homeGateHeaders({ 'Content-Type':'text/plain; charset=utf-8' }) }); }
+
+  if ((request.headers.get('Upgrade') || '').toLowerCase() === 'websocket') {
+    if (!upstream.webSocket) return new Response('WebSocket upstream unavailable', { status:502, headers:homeGateHeaders({ 'Content-Type':'text/plain; charset=utf-8' }) });
+    return upstream;
+  }
+
+  const out = new Headers(upstream.headers);
+  const location = out.get('Location');
+  if (location) {
+    try {
+      const resolved = new URL(location, origin);
+      if (resolved.origin === origin) out.set('Location', 'https://' + HOME_HOST + resolved.pathname + resolved.search + resolved.hash);
+    } catch {}
+  }
+  out.set('Cache-Control', 'private, no-store, max-age=0');
+  out.set('Pragma', 'no-cache');
+  out.set('X-Kalenel-Home-Gate', 'github+home-assistant');
+  out.set('X-Robots-Tag', 'noindex, nofollow, noarchive, nosnippet');
+  return new Response(request.method === 'HEAD' ? null : upstream.body, { status:upstream.status, statusText:upstream.statusText, headers:out });
+}
+
+async function handleHomeHost(request, env, url) {
+  if (!isSafePath(url.pathname)) return notFound();
+  if (url.pathname === '/_home/handoff') return await homeHandoff(request, env);
+  if (url.pathname === '/_home/session-check') {
+    if (request.method !== 'POST' || request.headers.get(HOME_INTROSPECTION_HEADER) !== 'gateway-v1') return new Response(null, { status:404, headers:homeGateHeaders() });
+    return new Response(null, { status:(await homeSession(request, env)) ? 204 : 401, headers:homeGateHeaders() });
+  }
+  if (url.pathname === '/logout' && (request.method === 'GET' || request.method === 'HEAD')) return homeLogout();
+
+  const session = await homeSession(request, env);
+  if (!session) {
+    if (request.method === 'GET' || request.method === 'HEAD') return homeLoginPage(url);
+    return new Response(JSON.stringify({ok:false,error:'home_session_required'}), { status:401, headers:homeGateHeaders({ 'Content-Type':'application/json; charset=utf-8' }) });
+  }
+  const sessionRaw = parseCookies(request)[HOME_SESSION_COOKIE] || '';
+  if (!sessionRaw) return homeLoginPage(url);
+  return await proxyHomeOrigin(request, url, sessionRaw);
+}
+
+
 async function handleAdminHost(request, env, url) {
   if (!isSafePath(url.pathname)) return notFound();
 
@@ -301,6 +558,7 @@ async function handleAdminHost(request, env, url) {
 
   if (url.pathname === '/logout' && (request.method === 'GET' || request.method === 'HEAD')) return logout(url);
   if (url.pathname === '/oauth/callback' && (request.method === 'GET' || request.method === 'HEAD')) return await oauthCallback(request, env, url);
+  if ((url.pathname === '/home-login' || url.pathname === '/home-login/') && (request.method === 'GET' || request.method === 'HEAD')) return await homeLogin(request, env, url);
   if ((url.pathname === '/login' || url.pathname === '/login/') && (request.method === 'GET' || request.method === 'HEAD')) return await login(request, env, url);
 
   const session = await readSignedCookie(request, env, SESSION_COOKIE);
@@ -469,9 +727,13 @@ async function login(request, env, url) {
 async function oauthCallback(request, env, url) {
   requireEnv(env, ['GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 'COOKIE_SECRET']);
   if (url.origin !== `https://${ADMIN_HOST}` || url.pathname !== '/oauth/callback') return notFound();
-  const oauth = await readSignedCookie(request, env, OAUTH_COOKIE);
   const state = url.searchParams.get('state') || '';
   const code = url.searchParams.get('code') || '';
+  const homeOauth = await readSignedCookie(request, env, HOME_OAUTH_COOKIE);
+  if (homeOauth && homeOauth.kind === 'home-oauth' && constantTimeEqual(state, homeOauth.state)) {
+    return await homeOauthCallback(request, env, homeOauth, state, code);
+  }
+  const oauth = await readSignedCookie(request, env, OAUTH_COOKIE);
   if (!oauth || oauth.kind !== 'oauth' || oauth.exp <= now() || oauth.used || !constantTimeEqual(state, oauth.state) || !code || code.length > 256) {
     return clearOauthAndDeny('OAuth state mismatch or expired callback.');
   }
@@ -1004,4 +1266,4 @@ function applySecurityHeaders(headers) {
   headers.set('Content-Security-Policy', "default-src 'self' https://uiqntazgnrxwliaidkmy.supabase.co; connect-src 'self' https://uiqntazgnrxwliaidkmy.supabase.co https://api.github.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://github.com");
 }
 
-export const __test = { signedCookie, expireCookie, sanitizeReturnTo, isProtectedPublicPath, isAllowedGithubAccount, adminAssetPath, canonicalAdminRedirectTarget, canonicalizeAdminReturnTo };
+export const __test = { signedCookie, expireCookie, sanitizeReturnTo, isProtectedPublicPath, isAllowedGithubAccount, adminAssetPath, canonicalAdminRedirectTarget, canonicalizeAdminReturnTo, sanitizeHomeReturnTo, isHomeAllowedGithubAccount, signedTokenValue, readSignedTokenValue, removeCookie };

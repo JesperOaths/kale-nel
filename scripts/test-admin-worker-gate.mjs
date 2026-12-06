@@ -250,6 +250,161 @@ const malformedClientSecret = await req('https://admin.kalenel.nl/login?return_t
 assert.equal(malformedClientSecret.status, 403);
 assert.equal(malformedClientSecret.headers.get('X-Kalenel-Fail-Closed'), 'true');
 
+
+const homeEnv = env({
+  HOME_APPROVED_GITHUB_LOGIN: 'home-friend'
+});
+
+assert.equal(__test.isHomeAllowedGithubAccount(homeEnv, { id:'12345', login:'bruis-approved' }), true, 'admin allowlist must also permit owner home access');
+assert.equal(__test.isHomeAllowedGithubAccount(homeEnv, { id:'99999', login:'HOME-FRIEND' }), true, 'home-only allowlist must be case insensitive');
+assert.equal(__test.isAllowedGithubAccount(homeEnv, { id:'99999', login:'HOME-FRIEND' }), false, 'home-only identity must never inherit admin permission');
+assert.equal(__test.sanitizeHomeReturnTo('https://evil.example/x'), '/');
+assert.equal(__test.sanitizeHomeReturnTo('/_home/session-check'), '/');
+assert.equal(__test.sanitizeHomeReturnTo('/c720p-hub/home?x=1'), '/c720p-hub/home?x=1');
+assert.equal(__test.removeCookie('a=1; __Host-kalenel_home_session=secret; b=2', '__Host-kalenel_home_session'), 'a=1; b=2');
+
+const anonymousHome = await req('https://home.kalenel.nl/c720p-hub/home', {}, homeEnv);
+assert.equal(anonymousHome.status, 401);
+assert.equal(anonymousHome.headers.get('Cache-Control'), 'private, no-store, max-age=0');
+assert.equal(anonymousHome.headers.get('X-Frame-Options'), 'DENY');
+assert.match(await anonymousHome.text(), /Private Home Hub/);
+
+const homeLoginStart = await req('https://admin.kalenel.nl/home-login?return_to=%2Fc720p-hub%2Fhome', { redirect:'manual' }, homeEnv);
+assert.equal(homeLoginStart.status, 302);
+assert.match(homeLoginStart.headers.get('Location'), /^https:\/\/github\.com\/login\/oauth\/authorize/);
+assert.match(homeLoginStart.headers.get('Set-Cookie'), /__Host-kalenel_home_oauth=.*SameSite=Lax/);
+assert.doesNotMatch(homeLoginStart.headers.get('Set-Cookie') || '', /__Host-kalenel_admin_session=/);
+
+const homeOauthState = 'home-state-ok';
+const homeOauthCookie = await __test.signedCookie(
+  homeEnv,
+  '__Host-kalenel_home_oauth',
+  { kind:'home-oauth', state:homeOauthState, nonce:'home-nonce', returnTo:'/c720p-hub/home', iat:Math.floor(Date.now()/1000), exp:Math.floor(Date.now()/1000)+60 },
+  60,
+  'Lax'
+);
+const savedFetchForHome = globalThis.fetch;
+globalThis.fetch = async (url, options = {}) => {
+  const value = String(url);
+  if (value === 'https://github.com/login/oauth/access_token') return Response.json({ access_token:'home-oauth-token' });
+  if (value === 'https://api.github.com/user') return Response.json({ id:'99999', login:'home-friend' });
+  return savedFetchForHome(url, options);
+};
+let homeHandoffToken = '';
+try {
+  const callbackUrl = 'https://admin.kalenel.nl/oauth/callback?state=' + encodeURIComponent(homeOauthState) + '&code=fake-home-code';
+  const callback = await req(
+    callbackUrl,
+    { headers:{ Cookie:homeOauthCookie } },
+    homeEnv
+  );
+  assert.equal(callback.status, 200);
+  const setCookie = callback.headers.get('Set-Cookie') || '';
+  assert.match(setCookie, /__Host-kalenel_home_oauth=; Max-Age=0/);
+  assert.doesNotMatch(setCookie, /__Host-kalenel_admin_session=/, 'home OAuth must never issue an admin session');
+  const html = await callback.text();
+  assert.match(html, /https:\/\/home\.kalenel\.nl\/_home\/handoff/);
+  homeHandoffToken = html.match(/name="handoff" value="([^"]+)"/)?.[1] || '';
+  assert.ok(homeHandoffToken.length > 40, 'signed home handoff missing');
+} finally {
+  globalThis.fetch = savedFetchForHome;
+}
+
+const handoffResponse = await req('https://home.kalenel.nl/_home/handoff', {
+  method:'POST',
+  headers:{ Origin:'https://admin.kalenel.nl', 'Content-Type':'application/x-www-form-urlencoded' },
+  body:new URLSearchParams({ handoff:homeHandoffToken }).toString(),
+  redirect:'manual'
+}, homeEnv);
+assert.equal(handoffResponse.status, 303);
+assert.equal(handoffResponse.headers.get('Location'), '/c720p-hub/home');
+const homeSessionCookie = extractCookie(handoffResponse.headers.get('Set-Cookie'), '__Host-kalenel_home_session');
+assert.ok(homeSessionCookie, 'home session cookie missing');
+assert.match(handoffResponse.headers.get('Set-Cookie'), /Max-Age=1800/);
+assert.match(handoffResponse.headers.get('Set-Cookie'), /HttpOnly/);
+assert.match(handoffResponse.headers.get('Set-Cookie'), /Secure/);
+assert.match(handoffResponse.headers.get('Set-Cookie'), /SameSite=Strict/);
+assert.doesNotMatch(handoffResponse.headers.get('Set-Cookie'), /Domain=/, 'home session must remain host-only');
+
+const wrongOriginHandoff = await req('https://home.kalenel.nl/_home/handoff', {
+  method:'POST',
+  headers:{ Origin:'https://evil.example', 'Content-Type':'application/x-www-form-urlencoded' },
+  body:new URLSearchParams({ handoff:homeHandoffToken }).toString()
+}, homeEnv);
+assert.equal(wrongOriginHandoff.status, 403);
+
+const sessionCheck = await req('https://home.kalenel.nl/_home/session-check', {
+  method:'POST',
+  headers:{ Cookie:homeSessionCookie, 'X-Kalenel-Home-Introspection':'gateway-v1' }
+}, homeEnv);
+assert.equal(sessionCheck.status, 204);
+const anonymousSessionCheck = await req('https://home.kalenel.nl/_home/session-check', {
+  method:'POST',
+  headers:{ 'X-Kalenel-Home-Introspection':'gateway-v1' }
+}, homeEnv);
+assert.equal(anonymousSessionCheck.status, 401);
+const browserSessionProbe = await req('https://home.kalenel.nl/_home/session-check', {
+  method:'POST',
+  headers:{ Cookie:homeSessionCookie }
+}, homeEnv);
+assert.equal(browserSessionProbe.status, 404);
+
+const homeCookieValue = homeSessionCookie.split('=',2)[1];
+let capturedOriginRequest = null;
+const savedFetchForProxy = globalThis.fetch;
+globalThis.fetch = async (url, options = {}) => {
+  const value = String(url);
+  if (value.includes('/functions/v1/c720p-security-control?action=home_origin')) {
+    return Response.json({ ok:true, fresh:true, origin:'https://unit-test-home.trycloudflare.com' });
+  }
+  if (value.startsWith('https://unit-test-home.trycloudflare.com/')) {
+    capturedOriginRequest = { value, options };
+    return new Response('HOME-ASSISTANT-PROXY', {
+      status:200,
+      headers:{ 'Content-Type':'text/plain', 'Cache-Control':'public,max-age=9999' }
+    });
+  }
+  return savedFetchForProxy(url, options);
+};
+try {
+  const proxied = await req('https://home.kalenel.nl/api/states?test=1', {
+    headers:{
+      Cookie:homeSessionCookie + '; ha_pref=keep-me',
+      'CF-Connecting-IP':'203.0.113.44',
+      'Authorization':'Bearer fake-ha-access-token',
+      'X-Kalenel-Home-Session':'attacker-spoof',
+      'X-Kalenel-Client-IP':'198.51.100.55'
+    }
+  }, homeEnv);
+  assert.equal(proxied.status, 200);
+  assert.equal(await proxied.text(), 'HOME-ASSISTANT-PROXY');
+  assert.equal(proxied.headers.get('X-Kalenel-Home-Gate'), 'github+home-assistant');
+  assert.equal(proxied.headers.get('Cache-Control'), 'private, no-store, max-age=0');
+  assert.ok(capturedOriginRequest);
+  assert.equal(capturedOriginRequest.value, 'https://unit-test-home.trycloudflare.com/api/states?test=1');
+  const forwarded = new Headers(capturedOriginRequest.options.headers);
+  assert.equal(forwarded.get('X-Kalenel-Home-Session'), homeCookieValue);
+  assert.equal(forwarded.get('X-Kalenel-Client-IP'), '203.0.113.44');
+  assert.equal(forwarded.get('Authorization'), 'Bearer fake-ha-access-token');
+  assert.equal(forwarded.get('Cookie'), 'ha_pref=keep-me');
+} finally {
+  globalThis.fetch = savedFetchForProxy;
+}
+
+const homeOnlyCannotAdmin = await req('https://admin.kalenel.nl/admin.html', { headers:{ Cookie:homeSessionCookie } }, homeEnv);
+assert.equal(homeOnlyCannotAdmin.status, 401);
+
+const expiredHomeCookie = await __test.signedCookie(
+  homeEnv, '__Host-kalenel_home_session',
+  { kind:'home-session', github:{id:'99999',login:'home-friend'}, iat:1, exp:2, nonce:'expired' },
+  30
+);
+const expiredHome = await req('https://home.kalenel.nl/', { headers:{ Cookie:expiredHomeCookie } }, homeEnv);
+assert.equal(expiredHome.status, 401);
+
+console.log('home worker gate tests passed');
+
+
 console.log('admin worker gate tests passed');
 
 async function follow(url, cookieHeaders = {}, max = 5) {

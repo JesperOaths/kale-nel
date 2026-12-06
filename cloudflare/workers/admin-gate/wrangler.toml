@@ -15,6 +15,7 @@ routes = [
   # Apex is routed through the Worker so invalid middle-wildcard classes like `*.md` and `*_vault.html`
   # can be enforced in Worker code while ordinary public pages pass through to the origin.
   { pattern = "admin.kalenel.nl/*", zone_name = "kalenel.nl" },
+  { pattern = "home.kalenel.nl/*", zone_name = "kalenel.nl" },
   { pattern = "kalenel.nl/*", zone_name = "kalenel.nl" }
 ]
 

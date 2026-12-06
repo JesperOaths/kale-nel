@@ -1,0 +1,48 @@
+name: Home Kalenel secure gateway branch checks
+
+on:
+  push:
+    branches:
+      - home-kalenel-secure-gateway-v1
+    paths:
+      - 'cloudflare/workers/admin-gate/**'
+      - 'scripts/test-admin-worker-gate.mjs'
+      - '.github/workflows/test-home-kalenel-gateway.yml'
+      - '.github/workflows/deploy-admin-worker.yml'
+  pull_request:
+    paths:
+      - 'cloudflare/workers/admin-gate/**'
+      - 'scripts/test-admin-worker-gate.mjs'
+      - '.github/workflows/test-home-kalenel-gateway.yml'
+      - '.github/workflows/deploy-admin-worker.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: home-kalenel-secure-gateway-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  security-and-packaging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check out exact branch commit
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a5914445 # v5
+        with:
+          node-version: '24'
+
+      - name: Run admin and Home Hub security regression tests
+        run: node scripts/test-admin-worker-gate.mjs
+
+      - name: Build Worker static asset bundle
+        run: node scripts/build-admin-worker-assets.mjs
+
+      - name: Dry-run Worker packaging
+        run: npx --yes wrangler@4.118.0 deploy --config cloudflare/workers/admin-gate/wrangler.toml --dry-run

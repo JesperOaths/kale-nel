@@ -161,6 +161,51 @@ jobs:
           echo "CLOUDFLARE_ACCOUNT_ID=$account_id" >> "$GITHUB_ENV"
           echo "Resolved the Cloudflare account ID from the scoped API token."
 
+      - name: Ensure fail-closed Home Hub DNS route
+        shell: bash
+        run: |
+          set -euo pipefail
+          api='https://api.cloudflare.com/client/v4'
+          auth="Authorization: Bearer ${CLOUDFLARE_API_TOKEN}"
+
+          zone_json="$(curl --silent --show-error --fail --max-time 20 -H "$auth" "$api/zones?name=kalenel.nl&status=active&per_page=10")"
+          zone_id="$(printf '%s' "$zone_json" | node --input-type=module -e '
+            let raw=""; process.stdin.setEncoding("utf8"); process.stdin.on("data",c=>raw+=c);
+            process.stdin.on("end",()=>{const j=JSON.parse(raw||"{}"); const rows=Array.isArray(j.result)?j.result:[]; if(j.success===true&&rows.length===1) process.stdout.write(String(rows[0].id||""));});
+          ')"
+          [[ "$zone_id" =~ ^[A-Fa-f0-9]{32}$ ]] || { echo "Could not resolve kalenel.nl zone." >&2; exit 1; }
+
+          records="$(curl --silent --show-error --fail --max-time 20 -H "$auth" "$api/zones/$zone_id/dns_records?type=A&name=home.kalenel.nl&per_page=10")"
+          record_id="$(printf '%s' "$records" | node --input-type=module -e '
+            let raw=""; process.stdin.setEncoding("utf8"); process.stdin.on("data",c=>raw+=c);
+            process.stdin.on("end",()=>{const j=JSON.parse(raw||"{}"); const rows=Array.isArray(j.result)?j.result:[]; if(j.success===true&&rows.length===1) process.stdout.write(String(rows[0].id||""));});
+          ')"
+
+          if [[ -z "$record_id" ]]; then
+            body='{"type":"A","name":"home.kalenel.nl","content":"192.0.2.1","ttl":1,"proxied":true,"comment":"Fail-closed placeholder; Worker route serves authenticated Home Hub"}'
+            created="$(curl --silent --show-error --fail --max-time 20 -X POST -H "$auth" -H 'Content-Type: application/json' --data "$body" "$api/zones/$zone_id/dns_records")"
+            printf '%s' "$created" | node --input-type=module -e '
+              let raw=""; process.stdin.setEncoding("utf8"); process.stdin.on("data",c=>raw+=c);
+              process.stdin.on("end",()=>{const j=JSON.parse(raw||"{}"); if(j.success!==true||j.result?.proxied!==true) process.exit(1);});
+            '
+            echo "Created proxied fail-closed home.kalenel.nl DNS placeholder."
+          else
+            current="$(printf '%s' "$records" | node --input-type=module -e '
+              let raw=""; process.stdin.setEncoding("utf8"); process.stdin.on("data",c=>raw+=c);
+              process.stdin.on("end",()=>{const j=JSON.parse(raw||"{}"); const r=(j.result||[])[0]||{}; process.stdout.write(JSON.stringify({proxied:r.proxied===true}));});
+            ')"
+            if [[ "$current" != '{"proxied":true}' ]]; then
+              patched="$(curl --silent --show-error --fail --max-time 20 -X PATCH -H "$auth" -H 'Content-Type: application/json' --data '{"proxied":true}' "$api/zones/$zone_id/dns_records/$record_id")"
+              printf '%s' "$patched" | node --input-type=module -e '
+                let raw=""; process.stdin.setEncoding("utf8"); process.stdin.on("data",c=>raw+=c);
+                process.stdin.on("end",()=>{const j=JSON.parse(raw||"{}"); if(j.success!==true||j.result?.proxied!==true) process.exit(1);});
+              '
+              echo "Enabled Cloudflare proxy for existing home.kalenel.nl DNS record without changing its target."
+            else
+              echo "home.kalenel.nl already has a proxied DNS record."
+            fi
+          fi
+
       - name: Build protected static asset bundle
         shell: bash
         run: |
@@ -262,6 +307,34 @@ jobs:
           grep -qi '^location: https://github\.com/login/oauth/authorize' "$login_headers" || { echo 'GitHub OAuth entrypoint missing after deployment' >&2; cat "$login_headers" >&2; exit 1; }
 
           echo "Protected admin routes, site-wide ${site_version} watermark, apex redirect, and OAuth entrypoint verified."
+
+      - name: Verify live Home Hub fail-closed perimeter
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..20}; do
+            home_h="$(mktemp)"; home_b="$(mktemp)"
+            home_s="$(curl --silent --show-error --max-time 20 --dump-header "$home_h" --output "$home_b" --write-out '%{http_code}' 'https://home.kalenel.nl/' || true)"
+            login_h="$(mktemp)"
+            login_s="$(curl --silent --show-error --max-time 20 --dump-header "$login_h" --output /dev/null --write-out '%{http_code}' 'https://admin.kalenel.nl/home-login?return_to=%2Fc720p-hub%2Fhome' || true)"
+            check_s="$(curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{http_code}' -X POST -H 'X-Kalenel-Home-Introspection: gateway-v1' 'https://home.kalenel.nl/_home/session-check' || true)"
+            echo "attempt=$attempt home=$home_s login=$login_s session_check=$check_s"
+            if [[ "$home_s" == "401" ]]               && grep -q 'Private Home Hub' "$home_b"               && grep -qi '^cache-control: private, no-store' "$home_h"               && [[ "$login_s" == "302" ]]               && grep -qi '^location: https://github.com/login/oauth/authorize' "$login_h"               && grep -qi '__Host-kalenel_home_oauth=' "$login_h"               && [[ "$check_s" == "401" ]]; then
+              break
+            fi
+            [[ "$attempt" != "20" ]] || { echo "Home Hub outer-gate verification failed." >&2; exit 1; }
+            sleep 3
+          done
+
+          origin_json="$(curl --silent --show-error --fail --max-time 20 -X POST 'https://uiqntazgnrxwliaidkmy.supabase.co/functions/v1/c720p-security-control?action=home_origin')"
+          origin="$(printf '%s' "$origin_json" | node --input-type=module -e '
+            let raw=""; process.stdin.setEncoding("utf8"); process.stdin.on("data",c=>raw+=c);
+            process.stdin.on("end",()=>{const j=JSON.parse(raw||"{}"); const o=String(j.origin||""); if(j.ok===true&&j.fresh===true&&/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/i.test(o)) process.stdout.write(o);});
+          ')"
+          [[ -n "$origin" ]] || { echo "Fresh Home Hub tunnel origin is not registered." >&2; exit 1; }
+          direct_s="$(curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{http_code}' "$origin/" || true)"
+          [[ "$direct_s" == "401" ]] || { echo "Direct temporary origin must deny unauthenticated hub access; got $direct_s." >&2; exit 1; }
+          echo "Home Hub outer OAuth entry, session introspection denial, and direct-origin denial verified."
 
       - name: Verify live public login shop and League bundle
         shell: bash
