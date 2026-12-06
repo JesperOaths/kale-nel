@@ -8,11 +8,13 @@ on:
       - 'cloudflare/workers/admin-gate/**'
       - 'scripts/test-admin-worker-gate.mjs'
       - '.github/workflows/test-home-kalenel-gateway.yml'
+      - '.github/workflows/deploy-admin-worker.yml'
   pull_request:
     paths:
       - 'cloudflare/workers/admin-gate/**'
       - 'scripts/test-admin-worker-gate.mjs'
       - '.github/workflows/test-home-kalenel-gateway.yml'
+      - '.github/workflows/deploy-admin-worker.yml'
 
 permissions:
   contents: read
