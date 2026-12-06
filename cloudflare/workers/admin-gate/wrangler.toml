@@ -26,5 +26,10 @@ not_found_handling = "none"
 html_handling = "none"
 run_worker_first = true
 
+[vars]
+# Public identity, not a credential. Home access is intentionally independent from
+# the Kalenel admin allowlist; optional invitees use HOME_APPROVED_GITHUB_* secrets.
+HOME_OWNER_GITHUB_LOGIN = "JesperOaths"
+
 # All OAuth and allowlist values, including GITHUB_CLIENT_ID, are installed as Worker secrets
 # by scripts/setup-admin-worker-secrets.ps1. None are stored in Git.
