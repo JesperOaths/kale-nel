@@ -3,7 +3,7 @@ name: Home Kalenel secure gateway branch checks
 on:
   push:
     branches:
-      - home-kalenel-secure-gateway-v1
+      - 'home-kalenel-*'
     paths:
       - 'cloudflare/workers/admin-gate/**'
       - 'scripts/test-admin-worker-gate.mjs'
