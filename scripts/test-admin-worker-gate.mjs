@@ -253,7 +253,9 @@ assert.equal(malformedClientSecret.headers.get('X-Kalenel-Fail-Closed'), 'true')
 
 const homeEnv = env({
   HOME_OWNER_GITHUB_LOGIN: 'bruis-approved',
-  HOME_APPROVED_GITHUB_LOGIN: 'home-friend'
+  HOME_APPROVED_GITHUB_LOGIN: 'home-friend',
+  HOME_ORIGIN_READ_TOKEN: 'test-home-origin-read-token-32chars',
+  HOME_GATEWAY_SHARED_SECRET: 'test-home-gateway-shared-secret-32'
 });
 const homeIsolationEnv = env({
   APPROVED_GITHUB_LOGINS: 'bruis-approved,other-admin',
@@ -365,12 +367,17 @@ assert.equal(wrongOriginHandoff.status, 403);
 
 const sessionCheck = await req('https://home.kalenel.nl/_home/session-check', {
   method:'POST',
-  headers:{ Cookie:homeSessionCookie, 'X-Kalenel-Home-Introspection':'gateway-v1' }
+  headers:{ Cookie:homeSessionCookie, 'X-Kalenel-Home-Introspection':'gateway-v1', 'X-Kalenel-Origin-Secret':homeEnv.HOME_GATEWAY_SHARED_SECRET }
 }, homeEnv);
 assert.equal(sessionCheck.status, 204);
+const missingSecretSessionCheck = await req('https://home.kalenel.nl/_home/session-check', {
+  method:'POST',
+  headers:{ Cookie:homeSessionCookie, 'X-Kalenel-Home-Introspection':'gateway-v1' }
+}, homeEnv);
+assert.equal(missingSecretSessionCheck.status, 404, 'session-check without origin secret must stay 404');
 const anonymousSessionCheck = await req('https://home.kalenel.nl/_home/session-check', {
   method:'POST',
-  headers:{ 'X-Kalenel-Home-Introspection':'gateway-v1' }
+  headers:{ 'X-Kalenel-Home-Introspection':'gateway-v1', 'X-Kalenel-Origin-Secret':homeEnv.HOME_GATEWAY_SHARED_SECRET }
 }, homeEnv);
 assert.equal(anonymousSessionCheck.status, 401);
 const browserSessionProbe = await req('https://home.kalenel.nl/_home/session-check', {
@@ -381,10 +388,12 @@ assert.equal(browserSessionProbe.status, 404);
 
 const homeCookieValue = homeSessionCookie.split('=',2)[1];
 let capturedOriginRequest = null;
+let capturedOriginLookupHeaders = null;
 const savedFetchForProxy = globalThis.fetch;
 globalThis.fetch = async (url, options = {}) => {
   const value = String(url);
   if (value.includes('/functions/v1/c720p-security-control?action=home_origin')) {
+    capturedOriginLookupHeaders = new Headers(options.headers || {});
     return Response.json({ ok:true, fresh:true, origin:'https://unit-test-home.trycloudflare.com' });
   }
   if (value.startsWith('https://unit-test-home.trycloudflare.com/')) {
@@ -403,23 +412,63 @@ try {
       'CF-Connecting-IP':'203.0.113.44',
       'Authorization':'Bearer fake-ha-access-token',
       'X-Kalenel-Home-Session':'attacker-spoof',
-      'X-Kalenel-Client-IP':'198.51.100.55'
+      'X-Kalenel-Client-IP':'198.51.100.55',
+      'X-Kalenel-Origin-Secret':'attacker-secret-spoof'
     }
   }, homeEnv);
   assert.equal(proxied.status, 200);
   assert.equal(await proxied.text(), 'HOME-ASSISTANT-PROXY');
   assert.equal(proxied.headers.get('X-Kalenel-Home-Gate'), 'github+home-assistant');
   assert.equal(proxied.headers.get('Cache-Control'), 'private, no-store, max-age=0');
+  assert.match(proxied.headers.get('Strict-Transport-Security') || '', /max-age=31536000/);
+  assert.equal(proxied.headers.get('X-Content-Type-Options'), 'nosniff');
+  assert.equal(proxied.headers.get('Referrer-Policy'), 'no-referrer');
+  assert.ok(capturedOriginLookupHeaders);
+  assert.equal(capturedOriginLookupHeaders.get('X-Kalenel-Home-Read-Token'), homeEnv.HOME_ORIGIN_READ_TOKEN);
   assert.ok(capturedOriginRequest);
   assert.equal(capturedOriginRequest.value, 'https://unit-test-home.trycloudflare.com/api/states?test=1');
   const forwarded = new Headers(capturedOriginRequest.options.headers);
   assert.equal(forwarded.get('X-Kalenel-Home-Session'), homeCookieValue);
   assert.equal(forwarded.get('X-Kalenel-Client-IP'), '203.0.113.44');
+  assert.equal(forwarded.get('X-Kalenel-Origin-Secret'), homeEnv.HOME_GATEWAY_SHARED_SECRET);
   assert.equal(forwarded.get('Authorization'), 'Bearer fake-ha-access-token');
   assert.equal(forwarded.get('Cookie'), 'ha_pref=keep-me');
 } finally {
   globalThis.fetch = savedFetchForProxy;
 }
+
+const crossOriginWs = await req('https://home.kalenel.nl/api/websocket', {
+  headers:{ Cookie:homeSessionCookie, Upgrade:'websocket', Origin:'https://evil.example', 'CF-Connecting-IP':'203.0.113.44' }
+}, homeEnv);
+assert.equal(crossOriginWs.status, 403, 'cross-origin WebSocket upgrade must be rejected');
+
+const missingOriginWs = await req('https://home.kalenel.nl/api/websocket', {
+  headers:{ Cookie:homeSessionCookie, Upgrade:'websocket', 'CF-Connecting-IP':'203.0.113.44' }
+}, homeEnv);
+assert.equal(missingOriginWs.status, 403, 'WebSocket upgrade without Home Origin must be rejected');
+
+const crossOriginAdminApi = await req('https://admin.kalenel.nl/api/admin-auth-v845', {
+  method:'POST',
+  headers:{ Cookie:validCookie, Origin:'https://evil.example', 'Content-Type':'application/json' },
+  body:'{}'
+});
+assert.equal(crossOriginAdminApi.status, 403);
+assert.equal((await crossOriginAdminApi.json()).error, 'origin_denied');
+
+const crossOriginSessionApi = await req('https://admin.kalenel.nl/api/admin-session', {
+  method:'POST',
+  headers:{ Cookie:validCookie, Origin:'https://evil.example', 'Content-Type':'application/json' },
+  body:'{"rpc":"admin_check_session"}'
+});
+assert.equal(crossOriginSessionApi.status, 403);
+assert.equal((await crossOriginSessionApi.json()).error, 'origin_denied');
+
+const bogusAttemptCookie = await __test.signedCookie(env(), '__Host-kalenel_admin_attempts', { kind:'session', count:999, resetAt:Math.floor(Date.now()/1000)+600 });
+const parsedAttempts = await __test.readAttemptCookie(new Request('https://admin.kalenel.nl/login', { headers:{ Cookie:bogusAttemptCookie } }), env());
+assert.equal(parsedAttempts.count, 0, 'non-attempts signed cookie must never be accepted as attempts');
+
+assert.match(anonymousHome.headers.get('Strict-Transport-Security') || '', /max-age=31536000/);
+assert.match(anonymous.headers.get('Strict-Transport-Security') || '', /max-age=31536000/);
 
 const homeOnlyCannotAdmin = await req('https://admin.kalenel.nl/admin.html', { headers:{ Cookie:homeSessionCookie } }, homeEnv);
 assert.equal(homeOnlyCannotAdmin.status, 401);

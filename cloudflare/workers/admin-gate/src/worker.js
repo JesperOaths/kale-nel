@@ -6,9 +6,12 @@ const HOME_OAUTH_COOKIE = '__Host-kalenel_home_oauth';
 const HOME_SESSION_TTL_SECONDS = 30 * 60;
 const HOME_HANDOFF_TTL_SECONDS = 45;
 const HOME_ORIGIN_CONTROL_URL = 'https://uiqntazgnrxwliaidkmy.supabase.co/functions/v1/c720p-security-control?action=home_origin';
+const HOME_ORIGIN_READ_HEADER = 'X-Kalenel-Home-Read-Token';
 const HOME_INTROSPECTION_HEADER = 'X-Kalenel-Home-Introspection';
 const HOME_GATEWAY_SESSION_HEADER = 'X-Kalenel-Home-Session';
 const HOME_GATEWAY_CLIENT_IP_HEADER = 'X-Kalenel-Client-IP';
+const HOME_GATEWAY_ORIGIN_SECRET_HEADER = 'X-Kalenel-Origin-Secret';
+const HSTS_HEADER_VALUE = 'max-age=31536000; includeSubDomains';
 // Visible version is the single site-wide release number, not this Worker's build identifier.
 const SITE_VERSION = 'v817';
 const SESSION_COOKIE = '__Host-kalenel_admin_session';
@@ -343,6 +346,7 @@ async function readSignedTokenValue(env, raw) {
 
 function homeGateHeaders(init = {}) {
   const headers = new Headers(init);
+  headers.set('Strict-Transport-Security', HSTS_HEADER_VALUE);
   headers.set('Cache-Control', 'private, no-store, max-age=0');
   headers.set('Pragma', 'no-cache');
   headers.set('X-Content-Type-Options', 'nosniff');
@@ -460,11 +464,14 @@ function removeCookie(raw, name) {
   return String(raw || '').split(';').map(x => x.trim()).filter(Boolean).filter(part => part.split('=',1)[0] !== name).join('; ');
 }
 
-async function homeOrigin() {
+async function homeOrigin(env) {
   try {
+    const headers = { Accept:'application/json','User-Agent':'kalenel-home-worker' };
+    const readToken = trimWrappedSecret(env?.HOME_ORIGIN_READ_TOKEN);
+    if (readToken) headers[HOME_ORIGIN_READ_HEADER] = readToken;
     const response = await fetch(HOME_ORIGIN_CONTROL_URL, {
       method:'POST',
-      headers:{ Accept:'application/json','User-Agent':'kalenel-home-worker' },
+      headers,
       body:''
     });
     const data = await response.json().catch(() => ({}));
@@ -479,8 +486,12 @@ function validEdgeClientIp(value) {
   return v.length >= 3 && v.length <= 64 && /^[0-9a-f:.]+$/i.test(v) ? v : '';
 }
 
-async function proxyHomeOrigin(request, url, sessionRaw) {
-  const origin = await homeOrigin();
+async function proxyHomeOrigin(request, env, url, sessionRaw) {
+  const isWs = (request.headers.get('Upgrade') || '').toLowerCase() === 'websocket';
+  if (isWs && request.headers.get('Origin') !== 'https://' + HOME_HOST) {
+    return new Response('Forbidden WebSocket origin', { status:403, headers:homeGateHeaders({ 'Content-Type':'text/plain; charset=utf-8' }) });
+  }
+  const origin = await homeOrigin(env);
   if (!origin) return homeLoginPage(url, 'home_origin_offline', 503);
   const clientIp = validEdgeClientIp(request.headers.get('CF-Connecting-IP'));
   if (!clientIp) return new Response('Home gateway unavailable', { status:503, headers:homeGateHeaders({ 'Content-Type':'text/plain; charset=utf-8' }) });
@@ -489,10 +500,13 @@ async function proxyHomeOrigin(request, url, sessionRaw) {
   headers.delete('Host');
   headers.delete(HOME_GATEWAY_SESSION_HEADER);
   headers.delete(HOME_GATEWAY_CLIENT_IP_HEADER);
+  headers.delete(HOME_GATEWAY_ORIGIN_SECRET_HEADER);
   const cookies = removeCookie(headers.get('Cookie'), HOME_SESSION_COOKIE);
   if (cookies) headers.set('Cookie', cookies); else headers.delete('Cookie');
   headers.set(HOME_GATEWAY_SESSION_HEADER, sessionRaw);
   headers.set(HOME_GATEWAY_CLIENT_IP_HEADER, clientIp);
+  const gatewaySecret = trimWrappedSecret(env?.HOME_GATEWAY_SHARED_SECRET);
+  if (gatewaySecret) headers.set(HOME_GATEWAY_ORIGIN_SECRET_HEADER, gatewaySecret);
   headers.set('X-Forwarded-Proto', 'https');
   headers.set('X-Forwarded-Host', HOME_HOST);
 
@@ -502,7 +516,7 @@ async function proxyHomeOrigin(request, url, sessionRaw) {
   try { upstream = await fetch(target.toString(), init); }
   catch { return new Response('Home origin unavailable', { status:502, headers:homeGateHeaders({ 'Content-Type':'text/plain; charset=utf-8' }) }); }
 
-  if ((request.headers.get('Upgrade') || '').toLowerCase() === 'websocket') {
+  if (isWs) {
     if (!upstream.webSocket) return new Response('WebSocket upstream unavailable', { status:502, headers:homeGateHeaders({ 'Content-Type':'text/plain; charset=utf-8' }) });
     return upstream;
   }
@@ -515,6 +529,9 @@ async function proxyHomeOrigin(request, url, sessionRaw) {
       if (resolved.origin === origin) out.set('Location', 'https://' + HOME_HOST + resolved.pathname + resolved.search + resolved.hash);
     } catch {}
   }
+  out.set('Strict-Transport-Security', HSTS_HEADER_VALUE);
+  out.set('X-Content-Type-Options', 'nosniff');
+  out.set('Referrer-Policy', 'no-referrer');
   out.set('Cache-Control', 'private, no-store, max-age=0');
   out.set('Pragma', 'no-cache');
   out.set('X-Kalenel-Home-Gate', 'github+home-assistant');
@@ -526,7 +543,11 @@ async function handleHomeHost(request, env, url) {
   if (!isSafePath(url.pathname)) return notFound();
   if (url.pathname === '/_home/handoff') return await homeHandoff(request, env);
   if (url.pathname === '/_home/session-check') {
-    if (request.method !== 'POST' || request.headers.get(HOME_INTROSPECTION_HEADER) !== 'gateway-v1') return new Response(null, { status:404, headers:homeGateHeaders() });
+    const gatewaySecret = trimWrappedSecret(env?.HOME_GATEWAY_SHARED_SECRET);
+    const providedSecret = request.headers.get(HOME_GATEWAY_ORIGIN_SECRET_HEADER) || '';
+    if (request.method !== 'POST' || request.headers.get(HOME_INTROSPECTION_HEADER) !== 'gateway-v1' || (gatewaySecret && !constantTimeEqual(providedSecret, gatewaySecret))) {
+      return new Response(null, { status:404, headers:homeGateHeaders() });
+    }
     return new Response(null, { status:(await homeSession(request, env)) ? 204 : 401, headers:homeGateHeaders() });
   }
   if (url.pathname === '/logout' && (request.method === 'GET' || request.method === 'HEAD')) return homeLogout();
@@ -538,7 +559,7 @@ async function handleHomeHost(request, env, url) {
   }
   const sessionRaw = parseCookies(request)[HOME_SESSION_COOKIE] || '';
   if (!sessionRaw) return homeLoginPage(url);
-  return await proxyHomeOrigin(request, url, sessionRaw);
+  return await proxyHomeOrigin(request, env, url, sessionRaw);
 }
 
 
@@ -569,6 +590,7 @@ async function handleAdminHost(request, env, url) {
   if (url.pathname === ADMIN_AUTH_PROXY_PATH || url.pathname === ADMIN_SESSION_PROXY_PATH) {
     if (request.method !== 'POST') return adminApiJson({ ok:false, error:'method_not_allowed' }, 405, { Allow:'POST' });
     if (!validOuterSession) return adminApiJson({ ok:false, error:'github_session_required' }, 401);
+    if (request.headers.get('Origin') !== `https://${ADMIN_HOST}`) return adminApiJson({ ok:false, error:'origin_denied' }, 403);
     if (url.pathname === ADMIN_AUTH_PROXY_PATH) return await proxyAdminAuth(request);
     return await proxyAdminSession(request);
   }
@@ -806,6 +828,7 @@ async function serveSecurityAsset(request, env) {
 
 function securityResponseHeaders(init = {}) {
   const headers = new Headers(init);
+  headers.set('Strict-Transport-Security', HSTS_HEADER_VALUE);
   headers.set('Cache-Control', 'private, no-store, max-age=0');
   headers.set('Pragma', 'no-cache');
   headers.set('X-Content-Type-Options', 'nosniff');
@@ -1233,7 +1256,7 @@ async function signedDomainCookie(env, name, value, maxAge, path = '/') { const 
 function expireCookie(name) { return `${name}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Strict`; }
 function expireDomainCookie(name, path = '/') { return `${name}=; Max-Age=0; Domain=${PUBLIC_HOST}; Path=${path}; HttpOnly; Secure; SameSite=Strict`; }
 async function hmac(env, payload) { const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.COOKIE_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload)); return btoa(String.fromCharCode(...new Uint8Array(sig))).replace(/[+/=]/g, (m) => ({ '+': '-', '/': '_', '=': '' }[m])); }
-async function readAttemptCookie(request, env) { const v = await readSignedCookie(request, env, ATTEMPT_COOKIE); if (!v || v.resetAt <= now()) return { count: 0, resetAt: now() + ATTEMPT_WINDOW_SECONDS }; return v; }
+async function readAttemptCookie(request, env) { const v = await readSignedCookie(request, env, ATTEMPT_COOKIE); if (!v || v.kind !== 'attempts' || v.resetAt <= now()) return { count: 0, resetAt: now() + ATTEMPT_WINDOW_SECONDS }; return v; }
 function bumpAttempts(v) { return { kind: 'attempts', count: Number(v.count || 0) + 1, resetAt: v.resetAt || (now() + ATTEMPT_WINDOW_SECONDS) }; }
 
 function withPublicSecurityHeaders(response) {
@@ -1261,6 +1284,7 @@ function applySecurityViewerHeaders(headers) {
 }
 
 function applySecurityHeaders(headers) {
+  headers.set('Strict-Transport-Security', HSTS_HEADER_VALUE);
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('Referrer-Policy', 'no-referrer');
   headers.set('X-Frame-Options', 'DENY');
@@ -1268,4 +1292,4 @@ function applySecurityHeaders(headers) {
   headers.set('Content-Security-Policy', "default-src 'self' https://uiqntazgnrxwliaidkmy.supabase.co; connect-src 'self' https://uiqntazgnrxwliaidkmy.supabase.co https://api.github.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://github.com");
 }
 
-export const __test = { signedCookie, expireCookie, sanitizeReturnTo, isProtectedPublicPath, isAllowedGithubAccount, adminAssetPath, canonicalAdminRedirectTarget, canonicalizeAdminReturnTo, sanitizeHomeReturnTo, isHomeAllowedGithubAccount, signedTokenValue, readSignedTokenValue, removeCookie };
+export const __test = { signedCookie, expireCookie, sanitizeReturnTo, isProtectedPublicPath, isAllowedGithubAccount, adminAssetPath, canonicalAdminRedirectTarget, canonicalizeAdminReturnTo, sanitizeHomeReturnTo, isHomeAllowedGithubAccount, signedTokenValue, readSignedTokenValue, removeCookie, readAttemptCookie };

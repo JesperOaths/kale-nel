@@ -217,6 +217,20 @@ jobs:
       - name: Dry-run Worker packaging
         run: npx --yes wrangler@4.118.0 deploy --config cloudflare/workers/admin-gate/wrangler.toml --dry-run
 
+      - name: Sync Home Hub Worker shared secrets
+        shell: bash
+        env:
+          HOME_ORIGIN_READ_TOKEN: ${{ secrets.HOME_ORIGIN_READ_TOKEN }}
+          HOME_GATEWAY_SHARED_SECRET: ${{ secrets.HOME_GATEWAY_SHARED_SECRET }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${HOME_ORIGIN_READ_TOKEN:-}" ]]; then
+            printf '%s' "$HOME_ORIGIN_READ_TOKEN" | npx --yes wrangler@4.118.0 secret put HOME_ORIGIN_READ_TOKEN --config cloudflare/workers/admin-gate/wrangler.toml
+          fi
+          if [[ -n "${HOME_GATEWAY_SHARED_SECRET:-}" ]]; then
+            printf '%s' "$HOME_GATEWAY_SHARED_SECRET" | npx --yes wrangler@4.118.0 secret put HOME_GATEWAY_SHARED_SECRET --config cloudflare/workers/admin-gate/wrangler.toml
+          fi
+
       - name: Deploy Worker and static assets
         run: npx --yes wrangler@4.118.0 deploy --config cloudflare/workers/admin-gate/wrangler.toml
 
@@ -265,6 +279,9 @@ jobs:
 
       - name: Verify live Home Hub fail-closed perimeter
         shell: bash
+        env:
+          HOME_ORIGIN_READ_TOKEN: ${{ secrets.HOME_ORIGIN_READ_TOKEN }}
+          HOME_GATEWAY_SHARED_SECRET: ${{ secrets.HOME_GATEWAY_SHARED_SECRET }}
         run: |
           set -euo pipefail
           for attempt in {1..20}; do
@@ -272,16 +289,17 @@ jobs:
             home_s="$(curl --silent --show-error --max-time 20 --dump-header "$home_h" --output "$home_b" --write-out '%{http_code}' 'https://home.kalenel.nl/' || true)"
             login_h="$(mktemp)"
             login_s="$(curl --silent --show-error --max-time 20 --dump-header "$login_h" --output /dev/null --write-out '%{http_code}' 'https://admin.kalenel.nl/home-login?return_to=%2Fc720p-hub%2Fhome' || true)"
-            check_s="$(curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{http_code}' -X POST -H 'X-Kalenel-Home-Introspection: gateway-v1' 'https://home.kalenel.nl/_home/session-check' || true)"
-            echo "attempt=$attempt home=$home_s login=$login_s session_check=$check_s"
-            if [[ "$home_s" == "401" ]]               && grep -q 'Private Home Hub' "$home_b"               && grep -qi '^cache-control: private, no-store' "$home_h"               && [[ "$login_s" == "302" ]]               && grep -qi '^location: https://github.com/login/oauth/authorize' "$login_h"               && grep -qi '__Host-kalenel_home_oauth=' "$login_h"               && [[ "$check_s" == "401" ]]; then
+            unauth_check_s="$(curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{http_code}' -X POST -H 'X-Kalenel-Home-Introspection: gateway-v1' 'https://home.kalenel.nl/_home/session-check' || true)"
+            check_s="$(curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{http_code}' -X POST -H 'X-Kalenel-Home-Introspection: gateway-v1' -H "X-Kalenel-Origin-Secret: ${HOME_GATEWAY_SHARED_SECRET}" 'https://home.kalenel.nl/_home/session-check' || true)"
+            echo "attempt=$attempt home=$home_s login=$login_s unauth_check=$unauth_check_s session_check=$check_s"
+            if [[ "$home_s" == "401" ]]               && grep -q 'Private Home Hub' "$home_b"               && grep -qi '^cache-control: private, no-store' "$home_h"               && grep -qi '^strict-transport-security:' "$home_h"               && [[ "$login_s" == "302" ]]               && grep -qi '^location: https://github.com/login/oauth/authorize' "$login_h"               && grep -qi '__Host-kalenel_home_oauth=' "$login_h"               && [[ "$unauth_check_s" == "404" ]]               && [[ "$check_s" == "401" ]]; then
               break
             fi
             [[ "$attempt" != "20" ]] || { echo "Home Hub outer-gate verification failed." >&2; exit 1; }
             sleep 3
           done
 
-          origin_json="$(curl --silent --show-error --fail --max-time 20 -X POST 'https://uiqntazgnrxwliaidkmy.supabase.co/functions/v1/c720p-security-control?action=home_origin')"
+          origin_json="$(curl --silent --show-error --fail --max-time 20 -X POST -H "X-Kalenel-Home-Read-Token: ${HOME_ORIGIN_READ_TOKEN}" 'https://uiqntazgnrxwliaidkmy.supabase.co/functions/v1/c720p-security-control?action=home_origin')"
           origin="$(printf '%s' "$origin_json" | node --input-type=module -e '
             let raw=""; process.stdin.setEncoding("utf8"); process.stdin.on("data",c=>raw+=c);
             process.stdin.on("end",()=>{const j=JSON.parse(raw||"{}"); const o=String(j.origin||""); if(j.ok===true&&j.fresh===true&&/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/i.test(o)) process.stdout.write(o);});
