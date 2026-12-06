@@ -408,7 +408,8 @@ async function homeOauthCallback(request, env, oauth, state, code) {
     headers:{ Authorization:'Bearer ' + token.access_token, Accept:'application/vnd.github+json','User-Agent':'kalenel-home-worker' }
   });
   const github = await userRes.json().catch(() => ({}));
-  if (!userRes.ok || !isHomeAllowedGithubAccount(env, github)) return clearHomeOauthAndDeny('GitHub account is not approved for the Home Hub.');
+  if (!userRes.ok || github.two_factor_authentication !== true) return clearHomeOauthAndDeny('GitHub two-factor authentication is required for the Home Hub.');
+  if (!isHomeAllowedGithubAccount(env, github)) return clearHomeOauthAndDeny('GitHub account is not approved for the Home Hub.');
 
   const returnTo = sanitizeHomeReturnTo(oauth.returnTo);
   const handoff = await signedTokenValue(env, {
