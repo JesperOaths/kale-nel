@@ -310,17 +310,44 @@ globalThis.fetch = async (url, options = {}) => {
   return savedFetchForHomeNo2fa(url, options);
 };
 try {
+  const strictEnv = { ...homeEnv, HOME_REQUIRE_GITHUB_2FA: 'true' };
   const no2faCallback = await req(
     'https://admin.kalenel.nl/oauth/callback?state=' + encodeURIComponent(homeOauthState) + '&code=fake-home-no2fa-code',
     { headers:{ Cookie:homeOauthCookie } },
-    homeEnv
+    strictEnv
   );
   homeNo2faCallbackStatus = no2faCallback.status;
   assert.equal(await no2faCallback.text(), 'GitHub two-factor authentication is required for the Home Hub.');
+
+  const defaultNo2faAllowed = await req(
+    'https://admin.kalenel.nl/oauth/callback?state=' + encodeURIComponent(homeOauthState) + '&code=fake-home-default-code',
+    { headers:{ Cookie:homeOauthCookie } },
+    homeEnv
+  );
+  assert.equal(defaultNo2faAllowed.status, 200, 'default Home env must allow allowlisted GitHub account even if two_factor_authentication is false/omitted');
+  assert.match(await defaultNo2faAllowed.text(), /https:\/\/home\.kalenel\.nl\/_home\/handoff/);
 } finally {
   globalThis.fetch = savedFetchForHomeNo2fa;
 }
-assert.equal(homeNo2faCallbackStatus, 403, 'allowlisted GitHub account without 2FA must be denied');
+assert.equal(homeNo2faCallbackStatus, 403, 'allowlisted GitHub account without 2FA must be denied when HOME_REQUIRE_GITHUB_2FA is true');
+
+const savedFetchForHomeNotAllowed = globalThis.fetch;
+globalThis.fetch = async (url, options = {}) => {
+  const value = String(url);
+  if (value === 'https://github.com/login/oauth/access_token') return Response.json({ access_token:'home-stranger-token' });
+  if (value === 'https://api.github.com/user') return Response.json({ id:'55555', login:'not-approved-user' });
+  return savedFetchForHomeNotAllowed(url, options);
+};
+try {
+  const deniedStranger = await req(
+    'https://admin.kalenel.nl/oauth/callback?state=' + encodeURIComponent(homeOauthState) + '&code=fake-home-stranger-code',
+    { headers:{ Cookie:homeOauthCookie } },
+    homeEnv
+  );
+  assert.equal(deniedStranger.status, 403, 'non-allowlisted GitHub account must still be denied');
+} finally {
+  globalThis.fetch = savedFetchForHomeNotAllowed;
+}
 
 let homeHandoffToken = '';
 try {
