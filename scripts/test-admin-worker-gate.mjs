@@ -358,10 +358,12 @@ try {
     homeEnv
   );
   assert.equal(callback.status, 200);
+  assert.equal(callback.headers.get('Referrer-Policy'), 'origin');
   const setCookie = callback.headers.get('Set-Cookie') || '';
   assert.match(setCookie, /__Host-kalenel_home_oauth=; Max-Age=0/);
   assert.doesNotMatch(setCookie, /__Host-kalenel_admin_session=/, 'home OAuth must never issue an admin session');
   const html = await callback.text();
+  assert.doesNotMatch(html, /content="no-referrer"/);
   assert.match(html, /https:\/\/home\.kalenel\.nl\/_home\/handoff/);
   homeHandoffToken = html.match(/name="handoff" value="([^"]+)"/)?.[1] || '';
   assert.ok(homeHandoffToken.length > 40, 'signed home handoff missing');
@@ -377,6 +379,28 @@ const handoffResponse = await req('https://home.kalenel.nl/_home/handoff', {
 }, homeEnv);
 assert.equal(handoffResponse.status, 303);
 assert.equal(handoffResponse.headers.get('Location'), '/c720p-hub/home');
+
+const sameSiteNullOriginHandoff = await req('https://home.kalenel.nl/_home/handoff', {
+  method:'POST',
+  headers:{ Origin:'null', 'Sec-Fetch-Site':'same-site', 'Content-Type':'application/x-www-form-urlencoded' },
+  body:new URLSearchParams({ handoff:homeHandoffToken }).toString(),
+  redirect:'manual'
+}, homeEnv);
+assert.equal(sameSiteNullOriginHandoff.status, 303, 'same-site null Origin handoff from Firefox must succeed');
+
+const crossSiteNullOriginHandoff = await req('https://home.kalenel.nl/_home/handoff', {
+  method:'POST',
+  headers:{ Origin:'null', 'Sec-Fetch-Site':'cross-site', 'Content-Type':'application/x-www-form-urlencoded' },
+  body:new URLSearchParams({ handoff:homeHandoffToken }).toString()
+}, homeEnv);
+assert.equal(crossSiteNullOriginHandoff.status, 403, 'cross-site null Origin handoff must be rejected');
+
+const noFetchSiteNullOriginHandoff = await req('https://home.kalenel.nl/_home/handoff', {
+  method:'POST',
+  headers:{ Origin:'null', 'Content-Type':'application/x-www-form-urlencoded' },
+  body:new URLSearchParams({ handoff:homeHandoffToken }).toString()
+}, homeEnv);
+assert.equal(noFetchSiteNullOriginHandoff.status, 403, 'null Origin handoff without Sec-Fetch-Site must be rejected');
 const homeSessionCookie = extractCookie(handoffResponse.headers.get('Set-Cookie'), '__Host-kalenel_home_session');
 assert.ok(homeSessionCookie, 'home session cookie missing');
 assert.match(handoffResponse.headers.get('Set-Cookie'), /Max-Age=1800/);
@@ -449,7 +473,7 @@ try {
   assert.equal(proxied.headers.get('Cache-Control'), 'private, no-store, max-age=0');
   assert.match(proxied.headers.get('Strict-Transport-Security') || '', /max-age=31536000/);
   assert.equal(proxied.headers.get('X-Content-Type-Options'), 'nosniff');
-  assert.equal(proxied.headers.get('Referrer-Policy'), 'no-referrer');
+  assert.equal(proxied.headers.get('Referrer-Policy'), 'same-origin');
   assert.ok(capturedOriginLookupHeaders);
   assert.equal(capturedOriginLookupHeaders.get('X-Kalenel-Home-Read-Token'), homeEnv.HOME_ORIGIN_READ_TOKEN);
   assert.ok(capturedOriginRequest);

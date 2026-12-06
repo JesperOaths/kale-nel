@@ -426,9 +426,10 @@ async function homeOauthCallback(request, env, oauth, state, code) {
     iat:now(), exp:now()+HOME_HANDOFF_TTL_SECONDS, nonce:oauth.nonce, returnTo
   });
   const headers = homeGateHeaders({ 'Content-Type':'text/html; charset=utf-8' });
+  headers.set('Referrer-Policy', 'origin');
   headers.append('Set-Cookie', expireCookie(HOME_OAUTH_COOKIE));
   headers.append('Set-Cookie', expireCookie(ATTEMPT_COOKIE));
-  const body = '<!doctype html><html><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kalenel Home login</title></head><body><form id="handoff" method="post" action="https://' + HOME_HOST + '/_home/handoff"><input type="hidden" name="handoff" value="' + escapeHtml(handoff) + '"></form><script>document.getElementById("handoff").submit()</script><noscript><button form="handoff" type="submit">Continue to Home Hub</button></noscript></body></html>';
+  const body = '<!doctype html><html><head><meta charset="utf-8"><meta name="referrer" content="origin"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kalenel Home login</title></head><body><form id="handoff" method="post" action="https://' + HOME_HOST + '/_home/handoff"><input type="hidden" name="handoff" value="' + escapeHtml(handoff) + '"></form><script>document.getElementById("handoff").submit()</script><noscript><button form="handoff" type="submit">Continue to Home Hub</button></noscript></body></html>';
   return new Response(body, { status:200, headers });
 }
 
@@ -445,7 +446,10 @@ function homeLogout() {
 
 async function homeHandoff(request, env) {
   if (request.method !== 'POST') return new Response('Method not allowed', { status:405, headers:homeGateHeaders({ Allow:'POST' }) });
-  if (request.headers.get('Origin') !== 'https://' + ADMIN_HOST) return new Response('Forbidden', { status:403, headers:homeGateHeaders() });
+  const reqOrigin = request.headers.get('Origin');
+  const secFetchSite = (request.headers.get('Sec-Fetch-Site') || '').toLowerCase();
+  const allowedHandoffOrigin = reqOrigin === 'https://' + ADMIN_HOST || (reqOrigin === 'null' && secFetchSite === 'same-site');
+  if (!allowedHandoffOrigin) return new Response('Forbidden', { status:403, headers:homeGateHeaders() });
   let form;
   try { form = await request.formData(); } catch { return new Response('Bad request', { status:400, headers:homeGateHeaders() }); }
   const handoff = await readSignedTokenValue(env, String(form.get('handoff') || ''));
@@ -534,7 +538,7 @@ async function proxyHomeOrigin(request, env, url, sessionRaw) {
   }
   out.set('Strict-Transport-Security', HSTS_HEADER_VALUE);
   out.set('X-Content-Type-Options', 'nosniff');
-  out.set('Referrer-Policy', 'no-referrer');
+  out.set('Referrer-Policy', 'same-origin');
   out.set('Cache-Control', 'private, no-store, max-age=0');
   out.set('Pragma', 'no-cache');
   out.set('X-Kalenel-Home-Gate', 'github+home-assistant');
