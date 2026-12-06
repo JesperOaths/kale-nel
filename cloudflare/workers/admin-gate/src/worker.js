@@ -309,14 +309,15 @@ function sanitizeHomeReturnTo(value) {
 }
 
 function isHomeAllowedGithubAccount(env, github) {
-  if (isAllowedGithubAccount(env, github)) return true;
   const id = normalizeGithubId(github?.id);
   const login = normalizeGithubLogin(github?.login);
   const allowedIds = [
+    normalizeGithubId(env.HOME_OWNER_GITHUB_ID),
     ...allowlistValues(env.HOME_APPROVED_GITHUB_IDS, normalizeGithubId),
     normalizeGithubId(env.HOME_APPROVED_GITHUB_ID)
   ].filter(Boolean);
   const allowedLogins = [
+    normalizeGithubLogin(env.HOME_OWNER_GITHUB_LOGIN),
     ...allowlistValues(env.HOME_APPROVED_GITHUB_LOGINS, normalizeGithubLogin),
     normalizeGithubLogin(env.HOME_APPROVED_GITHUB_LOGIN)
   ].filter(Boolean);
