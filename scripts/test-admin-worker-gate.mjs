@@ -287,9 +287,31 @@ const savedFetchForHome = globalThis.fetch;
 globalThis.fetch = async (url, options = {}) => {
   const value = String(url);
   if (value === 'https://github.com/login/oauth/access_token') return Response.json({ access_token:'home-oauth-token' });
-  if (value === 'https://api.github.com/user') return Response.json({ id:'99999', login:'home-friend' });
+  if (value === 'https://api.github.com/user') return Response.json({ id:'99999', login:'home-friend', two_factor_authentication:true });
   return savedFetchForHome(url, options);
 };
+
+let homeNo2faCallbackStatus = 0;
+const savedFetchForHomeNo2fa = globalThis.fetch;
+globalThis.fetch = async (url, options = {}) => {
+  const value = String(url);
+  if (value === 'https://github.com/login/oauth/access_token') return Response.json({ access_token:'home-no2fa-token' });
+  if (value === 'https://api.github.com/user') return Response.json({ id:'99999', login:'home-friend', two_factor_authentication:false });
+  return savedFetchForHomeNo2fa(url, options);
+};
+try {
+  const no2faCallback = await req(
+    'https://admin.kalenel.nl/oauth/callback?state=' + encodeURIComponent(homeOauthState) + '&code=fake-home-no2fa-code',
+    { headers:{ Cookie:homeOauthCookie } },
+    homeEnv
+  );
+  homeNo2faCallbackStatus = no2faCallback.status;
+  assert.equal(await no2faCallback.text(), 'GitHub two-factor authentication is required for the Home Hub.');
+} finally {
+  globalThis.fetch = savedFetchForHomeNo2fa;
+}
+assert.equal(homeNo2faCallbackStatus, 403, 'allowlisted GitHub account without 2FA must be denied');
+
 let homeHandoffToken = '';
 try {
   const callbackUrl = 'https://admin.kalenel.nl/oauth/callback?state=' + encodeURIComponent(homeOauthState) + '&code=fake-home-code';
