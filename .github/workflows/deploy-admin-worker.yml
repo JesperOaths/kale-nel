@@ -231,6 +231,42 @@ jobs:
             printf '%s' "$HOME_GATEWAY_SHARED_SECRET" | npx --yes wrangler@4.118.0 secret put HOME_GATEWAY_SHARED_SECRET --config cloudflare/workers/admin-gate/wrangler.toml
           fi
 
+      - name: Ensure Cloudflare workers.dev account subdomain exists
+        shell: bash
+        run: |
+          set -euo pipefail
+          api="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/subdomain"
+          auth="Authorization: Bearer ${CLOUDFLARE_API_TOKEN}"
+          get_res="$(curl --silent --show-error --max-time 20 -H "$auth" "$api" || true)"
+          has_sub="$(printf '%s' "$get_res" | node --input-type=module -e '
+            let raw=""; process.stdin.setEncoding("utf8"); process.stdin.on("data",c=>raw+=c);
+            process.stdin.on("end",()=>{try{const j=JSON.parse(raw||"{}"); if(j.success===true&&j.result?.subdomain) process.stdout.write("1");}catch{}});
+          ')"
+          if [[ "$has_sub" == "1" ]]; then
+            echo "Cloudflare workers.dev account subdomain already initialized."
+            exit 0
+          fi
+
+          for candidate in "kalenel-edge" "kalenel-${CLOUDFLARE_ACCOUNT_ID:0:8}"; do
+            put_body="$(mktemp)"
+            put_status="$(curl --silent --show-error --max-time 20 -X PUT -H "$auth" -H "Content-Type: application/json" --data "{\"subdomain\":\"${candidate}\"}" --output "$put_body" --write-out '%{http_code}' "$api" || true)"
+            ok="$(node --input-type=module -e '
+              import fs from "node:fs";
+              try{const j=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); if(j.success===true&&j.result?.subdomain) process.stdout.write("1");}catch{}
+            ' "$put_body")"
+            if [[ "$ok" == "1" ]]; then
+              echo "Initialized Cloudflare workers.dev account subdomain (HTTP ${put_status})."
+              exit 0
+            fi
+            err_json="$(node --input-type=module -e '
+              import fs from "node:fs";
+              try{const j=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); process.stdout.write(JSON.stringify(j.errors||j));}catch{process.stdout.write("[]");}
+            ' "$put_body")"
+            echo "Subdomain init attempt HTTP=${put_status} errors=${err_json}" >&2
+          done
+          echo "Failed to initialize Cloudflare workers.dev account subdomain." >&2
+          exit 1
+
       - name: Deploy Worker and static assets
         run: npx --yes wrangler@4.118.0 deploy --config cloudflare/workers/admin-gate/wrangler.toml
 
