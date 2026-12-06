@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import worker, { __test } from '../cloudflare/workers/admin-gate/src/worker.js';
+import worker, { __test, createHomeOriginRegistryHandler } from '../cloudflare/workers/admin-gate/src/worker.js';
 
 const FRONTEND_VERSION = fs.readFileSync(new URL('../VERSION', import.meta.url), 'utf8').trim();
 const WORKER_SOURCE = fs.readFileSync(new URL('../cloudflare/workers/admin-gate/src/worker.js', import.meta.url), 'utf8');
@@ -251,11 +251,35 @@ assert.equal(malformedClientSecret.status, 403);
 assert.equal(malformedClientSecret.headers.get('X-Kalenel-Fail-Closed'), 'true');
 
 
+function makeHomeOriginRegistryBinding() {
+  const store = new Map();
+  let fetchCount = 0;
+  const handler = createHomeOriginRegistryHandler({
+    async get(key) { return store.get(key); },
+    async put(key, value) { store.set(key, value); },
+    async delete(key) { return store.delete(key); }
+  });
+  return {
+    getFetchCount() { return fetchCount; },
+    idFromName(name) { return name; },
+    get() {
+      return {
+        fetch(url, init) {
+          fetchCount += 1;
+          return handler(new Request(url, init));
+        }
+      };
+    }
+  };
+}
+
+const homeRegistry = makeHomeOriginRegistryBinding();
 const homeEnv = env({
   HOME_OWNER_GITHUB_LOGIN: 'bruis-approved',
   HOME_APPROVED_GITHUB_LOGIN: 'home-friend',
   HOME_ORIGIN_READ_TOKEN: 'test-home-origin-read-token-32chars',
-  HOME_GATEWAY_SHARED_SECRET: 'test-home-gateway-shared-secret-32'
+  HOME_GATEWAY_SHARED_SECRET: 'test-home-gateway-shared-secret-32',
+  HOME_ORIGIN_REGISTRY: homeRegistry
 });
 const homeIsolationEnv = env({
   APPROVED_GITHUB_LOGINS: 'bruis-approved,other-admin',
@@ -403,7 +427,7 @@ const noFetchSiteNullOriginHandoff = await req('https://home.kalenel.nl/_home/ha
 assert.equal(noFetchSiteNullOriginHandoff.status, 403, 'null Origin handoff without Sec-Fetch-Site must be rejected');
 const homeSessionCookie = extractCookie(handoffResponse.headers.get('Set-Cookie'), '__Host-kalenel_home_session');
 assert.ok(homeSessionCookie, 'home session cookie missing');
-assert.match(handoffResponse.headers.get('Set-Cookie'), /Max-Age=1800/);
+assert.match(handoffResponse.headers.get('Set-Cookie'), /Max-Age=604800/);
 assert.match(handoffResponse.headers.get('Set-Cookie'), /HttpOnly/);
 assert.match(handoffResponse.headers.get('Set-Cookie'), /Secure/);
 assert.match(handoffResponse.headers.get('Set-Cookie'), /SameSite=Strict/);
@@ -437,15 +461,54 @@ const browserSessionProbe = await req('https://home.kalenel.nl/_home/session-che
 }, homeEnv);
 assert.equal(browserSessionProbe.status, 404);
 
+const unauthOriginRegister = await req('https://home.kalenel.nl/_home/origin-register', {
+  method:'POST',
+  body:JSON.stringify({ tunnel_url:'https://unit-test-home.trycloudflare.com', instance_id:'a'.repeat(32) })
+}, homeEnv);
+assert.equal(unauthOriginRegister.status, 404, 'unauthenticated origin-register must stay 404');
+
+const unauthOriginOffline = await req('https://home.kalenel.nl/_home/origin-offline', {
+  method:'POST',
+  body:JSON.stringify({ instance_id:'a'.repeat(32) })
+}, homeEnv);
+assert.equal(unauthOriginOffline.status, 404, 'unauthenticated origin-offline must stay 404');
+
+const unauthOriginStatus = await req('https://home.kalenel.nl/_home/origin-status', {
+  method:'POST'
+}, homeEnv);
+assert.equal(unauthOriginStatus.status, 404, 'unauthenticated origin-status must stay 404');
+
+__test.clearHomeOriginCache();
+const originInstanceId = '0123456789abcdef0123456789abcdef';
+const regRes = await req('https://home.kalenel.nl/_home/origin-register', {
+  method:'POST',
+  headers:{ 'X-Kalenel-Origin-Secret':homeEnv.HOME_GATEWAY_SHARED_SECRET, 'Content-Type':'application/json' },
+  body:JSON.stringify({ tunnel_url:'https://unit-test-home.trycloudflare.com', instance_id:originInstanceId })
+}, homeEnv);
+assert.equal(regRes.status, 200);
+const regJson = await regRes.json();
+assert.equal(regJson.ok, true);
+assert.equal(regJson.origin, 'https://unit-test-home.trycloudflare.com');
+
+const statusRes = await req('https://home.kalenel.nl/_home/origin-status', {
+  method:'POST',
+  headers:{ 'X-Kalenel-Home-Read-Token':homeEnv.HOME_ORIGIN_READ_TOKEN }
+}, homeEnv);
+assert.equal(statusRes.status, 200);
+const statusJson = await statusRes.json();
+assert.equal(statusJson.ok, true);
+assert.equal(statusJson.fresh, true);
+assert.equal(statusJson.source, 'cloudflare-durable-object');
+assert.equal(statusJson.origin, 'https://unit-test-home.trycloudflare.com');
+
 const homeCookieValue = homeSessionCookie.split('=',2)[1];
 let capturedOriginRequest = null;
-let capturedOriginLookupHeaders = null;
+const doFetchCountBeforeProxy = homeRegistry.getFetchCount();
 const savedFetchForProxy = globalThis.fetch;
 globalThis.fetch = async (url, options = {}) => {
   const value = String(url);
-  if (value.includes('/functions/v1/c720p-security-control?action=home_origin')) {
-    capturedOriginLookupHeaders = new Headers(options.headers || {});
-    return Response.json({ ok:true, fresh:true, origin:'https://unit-test-home.trycloudflare.com' });
+  if (value.includes('supabase.co')) {
+    throw new Error('homeOrigin must not call Supabase when decoupled');
   }
   if (value.startsWith('https://unit-test-home.trycloudflare.com/')) {
     capturedOriginRequest = { value, options };
@@ -474,8 +537,7 @@ try {
   assert.match(proxied.headers.get('Strict-Transport-Security') || '', /max-age=31536000/);
   assert.equal(proxied.headers.get('X-Content-Type-Options'), 'nosniff');
   assert.equal(proxied.headers.get('Referrer-Policy'), 'same-origin');
-  assert.ok(capturedOriginLookupHeaders);
-  assert.equal(capturedOriginLookupHeaders.get('X-Kalenel-Home-Read-Token'), homeEnv.HOME_ORIGIN_READ_TOKEN);
+  assert.equal(homeRegistry.getFetchCount(), doFetchCountBeforeProxy, 'register populated cache so proxy hit cache without calling DO');
   assert.ok(capturedOriginRequest);
   assert.equal(capturedOriginRequest.value, 'https://unit-test-home.trycloudflare.com/api/states?test=1');
   const forwarded = new Headers(capturedOriginRequest.options.headers);
@@ -484,9 +546,55 @@ try {
   assert.equal(forwarded.get('X-Kalenel-Origin-Secret'), homeEnv.HOME_GATEWAY_SHARED_SECRET);
   assert.equal(forwarded.get('Authorization'), 'Bearer fake-ha-access-token');
   assert.equal(forwarded.get('Cookie'), 'ha_pref=keep-me');
+
+  // Clear isolate cache and verify DO status fallback + second-request cache hit
+  __test.clearHomeOriginCache();
+  const doCountAfterClear = homeRegistry.getFetchCount();
+  const proxied2 = await req('https://home.kalenel.nl/api/states?test=2', {
+    headers:{ Cookie:homeSessionCookie, 'CF-Connecting-IP':'203.0.113.44' }
+  }, homeEnv);
+  assert.equal(proxied2.status, 200);
+  assert.equal(homeRegistry.getFetchCount(), doCountAfterClear + 1, 'cold cache must query DO once');
+
+  const proxied3 = await req('https://home.kalenel.nl/api/states?test=3', {
+    headers:{ Cookie:homeSessionCookie, 'CF-Connecting-IP':'203.0.113.44' }
+  }, homeEnv);
+  assert.equal(proxied3.status, 200);
+  assert.equal(homeRegistry.getFetchCount(), doCountAfterClear + 1, 'warm cache must avoid repeated DO hits');
+
+  const wrongOffline = await req('https://home.kalenel.nl/_home/origin-offline', {
+    method:'POST',
+    headers:{ 'X-Kalenel-Origin-Secret':homeEnv.HOME_GATEWAY_SHARED_SECRET, 'Content-Type':'application/json' },
+    body:JSON.stringify({ instance_id:'f'.repeat(32) })
+  }, homeEnv);
+  assert.equal(wrongOffline.status, 200);
+  const stillRegistered = await req('https://home.kalenel.nl/_home/origin-status', {
+    method:'POST',
+    headers:{ 'X-Kalenel-Home-Read-Token':homeEnv.HOME_ORIGIN_READ_TOKEN }
+  }, homeEnv);
+  assert.equal(stillRegistered.status, 200, 'offline with wrong instance_id must not clear active origin');
+
+  const rightOffline = await req('https://home.kalenel.nl/_home/origin-offline', {
+    method:'POST',
+    headers:{ 'X-Kalenel-Origin-Secret':homeEnv.HOME_GATEWAY_SHARED_SECRET, 'Content-Type':'application/json' },
+    body:JSON.stringify({ instance_id:originInstanceId })
+  }, homeEnv);
+  assert.equal(rightOffline.status, 200);
+  const offlineProxied = await req('https://home.kalenel.nl/api/states?test=4', {
+    headers:{ Cookie:homeSessionCookie, 'CF-Connecting-IP':'203.0.113.44' }
+  }, homeEnv);
+  assert.equal(offlineProxied.status, 503, 'cleared origin must return 503');
+  __test.clearHomeOriginCache();
 } finally {
   globalThis.fetch = savedFetchForProxy;
 }
+
+// Re-register active origin for downstream WebSocket checks
+await req('https://home.kalenel.nl/_home/origin-register', {
+  method:'POST',
+  headers:{ 'X-Kalenel-Origin-Secret':homeEnv.HOME_GATEWAY_SHARED_SECRET, 'Content-Type':'application/json' },
+  body:JSON.stringify({ tunnel_url:'https://unit-test-home.trycloudflare.com', instance_id:originInstanceId })
+}, homeEnv);
 
 const crossOriginWs = await req('https://home.kalenel.nl/api/websocket', {
   headers:{ Cookie:homeSessionCookie, Upgrade:'websocket', Origin:'https://evil.example', 'CF-Connecting-IP':'203.0.113.44' }

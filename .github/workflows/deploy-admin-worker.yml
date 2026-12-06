@@ -299,15 +299,26 @@ jobs:
             sleep 3
           done
 
-          origin_json="$(curl --silent --show-error --fail --max-time 20 -X POST -H "X-Kalenel-Home-Read-Token: ${HOME_ORIGIN_READ_TOKEN}" 'https://uiqntazgnrxwliaidkmy.supabase.co/functions/v1/c720p-security-control?action=home_origin')"
-          origin="$(printf '%s' "$origin_json" | node --input-type=module -e '
-            let raw=""; process.stdin.setEncoding("utf8"); process.stdin.on("data",c=>raw+=c);
-            process.stdin.on("end",()=>{const j=JSON.parse(raw||"{}"); const o=String(j.origin||""); if(j.ok===true&&j.fresh===true&&/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/i.test(o)) process.stdout.write(o);});
-          ')"
-          [[ -n "$origin" ]] || { echo "Fresh Home Hub tunnel origin is not registered." >&2; exit 1; }
+          unauth_origin_s="$(curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{http_code}' -X POST 'https://home.kalenel.nl/_home/origin-status' || true)"
+          [[ "$unauth_origin_s" == "404" ]] || { echo "Expected unauth origin-status to return 404, got $unauth_origin_s" >&2; exit 1; }
+          unauth_reg_s="$(curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{http_code}' -X POST -H 'Content-Type: application/json' --data '{}' 'https://home.kalenel.nl/_home/origin-register' || true)"
+          [[ "$unauth_reg_s" == "404" ]] || { echo "Expected unauth origin-register to return 404, got $unauth_reg_s" >&2; exit 1; }
+
+          origin=""
+          for attempt in {1..20}; do
+            origin_json="$(curl --silent --show-error --max-time 20 -X POST -H "X-Kalenel-Home-Read-Token: ${HOME_ORIGIN_READ_TOKEN}" 'https://home.kalenel.nl/_home/origin-status' || true)"
+            origin="$(printf '%s' "$origin_json" | node --input-type=module -e '
+              let raw=""; process.stdin.setEncoding("utf8"); process.stdin.on("data",c=>raw+=c);
+              process.stdin.on("end",()=>{try{const j=JSON.parse(raw||"{}"); const o=String(j.origin||""); if(j.ok===true&&j.fresh===true&&j.source==="cloudflare-durable-object"&&/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/i.test(o)) process.stdout.write(o);}catch{}});
+            ')"
+            [[ -z "$origin" ]] || break
+            echo "origin_attempt=$attempt waiting for Cloudflare DO home origin..."
+            sleep 3
+          done
+          [[ -n "$origin" ]] || { echo "Fresh Home Hub tunnel origin is not registered in Cloudflare Durable Object." >&2; exit 1; }
           direct_s="$(curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{http_code}' "$origin/" || true)"
           [[ "$direct_s" == "401" ]] || { echo "Direct temporary origin must deny unauthenticated hub access; got $direct_s." >&2; exit 1; }
-          echo "Home Hub outer OAuth entry, session introspection denial, and direct-origin denial verified."
+          echo "Home Hub outer OAuth entry, session introspection denial, Durable Object registry, and direct-origin denial verified."
 
       - name: Verify live public login shop and League bundle
         shell: bash

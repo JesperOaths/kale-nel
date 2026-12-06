@@ -3,9 +3,12 @@ const PUBLIC_HOST = 'kalenel.nl';
 const HOME_HOST = 'home.kalenel.nl';
 const HOME_SESSION_COOKIE = '__Host-kalenel_home_session';
 const HOME_OAUTH_COOKIE = '__Host-kalenel_home_oauth';
-const HOME_SESSION_TTL_SECONDS = 30 * 60;
+const HOME_SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
 const HOME_HANDOFF_TTL_SECONDS = 45;
-const HOME_ORIGIN_CONTROL_URL = 'https://uiqntazgnrxwliaidkmy.supabase.co/functions/v1/c720p-security-control?action=home_origin';
+const HOME_ORIGIN_FRESH_SECONDS = 180;
+const HOME_ORIGIN_CACHE_TTL_MS = 20_000;
+const HOME_ORIGIN_TUNNEL_RE = /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/i;
+const HOME_ORIGIN_INSTANCE_RE = /^[a-f0-9]{32,64}$/i;
 const HOME_ORIGIN_READ_HEADER = 'X-Kalenel-Home-Read-Token';
 const HOME_INTROSPECTION_HEADER = 'X-Kalenel-Home-Introspection';
 const HOME_GATEWAY_SESSION_HEADER = 'X-Kalenel-Home-Session';
@@ -363,7 +366,7 @@ function homeGateHeaders(init = {}) {
 function homeLoginPage(url, reason = 'session_required', status = 401) {
   const returnTo = sanitizeHomeReturnTo(url.pathname + url.search);
   const login = 'https://' + ADMIN_HOST + '/home-login?return_to=' + encodeURIComponent(returnTo);
-  const body = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kalenel · Private Home Hub</title><style>body{font-family:Inter,system-ui,sans-serif;background:#080b10;color:#f5f8fb;display:grid;place-items:center;min-height:100vh;margin:0}.card{width:min(520px,calc(100vw - 36px));padding:30px;border:1px solid #65c7ff55;border-radius:20px;background:linear-gradient(145deg,#141c27,#080c12);box-shadow:0 20px 70px #0008}.eyebrow{font-size:12px;letter-spacing:.18em;color:#8fdcff;font-weight:900}h1{font-size:28px;margin:8px 0 12px}.muted{color:#aab8c7;line-height:1.55}.locks{margin:18px 0;padding:14px;border:1px solid #ffffff16;border-radius:14px;background:#ffffff08;font-size:13px;line-height:1.7}a{display:inline-block;margin-top:8px;color:#03111a;background:#8fdcff;padding:12px 17px;border-radius:12px;text-decoration:none;font-weight:900}.tiny{margin-top:16px;font-size:11px;color:#748696}</style></head><body><main class="card"><div class="eyebrow">KALENEL</div><h1>Private Home Hub</h1><p class="muted">Restricted access. Only individually approved GitHub identities can pass this outer gate.</p><div class="locks">1. Kalenel GitHub identity allowlist<br>2. Short-lived signed Home session<br>3. Home Assistant account + MFA<br>4. Security Hub relay token for camera controls and media</div><a href="' + escapeHtml(login) + '">Sign in securely with GitHub</a><div class="tiny">No public registration · Session expires after 30 minutes · ' + escapeHtml(reason) + '</div></main></body></html>';
+  const body = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kalenel · Private Home Hub</title><style>body{font-family:Inter,system-ui,sans-serif;background:#080b10;color:#f5f8fb;display:grid;place-items:center;min-height:100vh;margin:0}.card{width:min(520px,calc(100vw - 36px));padding:30px;border:1px solid #65c7ff55;border-radius:20px;background:linear-gradient(145deg,#141c27,#080c12);box-shadow:0 20px 70px #0008}.eyebrow{font-size:12px;letter-spacing:.18em;color:#8fdcff;font-weight:900}h1{font-size:28px;margin:8px 0 12px}.muted{color:#aab8c7;line-height:1.55}.locks{margin:18px 0;padding:14px;border:1px solid #ffffff16;border-radius:14px;background:#ffffff08;font-size:13px;line-height:1.7}a{display:inline-block;margin-top:8px;color:#03111a;background:#8fdcff;padding:12px 17px;border-radius:12px;text-decoration:none;font-weight:900}.tiny{margin-top:16px;font-size:11px;color:#748696}</style></head><body><main class="card"><div class="eyebrow">KALENEL</div><h1>Private Home Hub</h1><p class="muted">Restricted access. Only individually approved GitHub identities can pass this outer gate.</p><div class="locks">1. Kalenel GitHub identity allowlist<br>2. Short-lived signed Home session<br>3. Home Assistant account + MFA<br>4. Security Hub relay token for camera controls and media</div><a href="' + escapeHtml(login) + '">Sign in securely with GitHub</a><div class="tiny">No public registration · Session stays signed in for 7 days · ' + escapeHtml(reason) + '</div></main></body></html>';
   return new Response(body, { status, headers: homeGateHeaders({ 'Content-Type': 'text/html; charset=utf-8' }) });
 }
 
@@ -471,21 +474,117 @@ function removeCookie(raw, name) {
   return String(raw || '').split(';').map(x => x.trim()).filter(Boolean).filter(part => part.split('=',1)[0] !== name).join('; ');
 }
 
-async function homeOrigin(env) {
-  try {
-    const headers = { Accept:'application/json','User-Agent':'kalenel-home-worker' };
-    const readToken = trimWrappedSecret(env?.HOME_ORIGIN_READ_TOKEN);
-    if (readToken) headers[HOME_ORIGIN_READ_HEADER] = readToken;
-    const response = await fetch(HOME_ORIGIN_CONTROL_URL, {
-      method:'POST',
-      headers,
-      body:''
-    });
-    const data = await response.json().catch(() => ({}));
-    const origin = String(data?.origin || '').replace(/\/+$/,'');
-    if (!response.ok || data?.ok !== true || data?.fresh !== true || !/^https:\/\/[a-z0-9-]+[.]trycloudflare[.]com$/i.test(origin)) return '';
-    return origin;
-  } catch { return ''; }
+function doJson(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
+  });
+}
+
+export function createHomeOriginRegistryHandler(storage) {
+  return async (request) => {
+    const url = new URL(request.url);
+    if (request.method === 'GET' && url.pathname === '/status') {
+      const row = await storage.get('home_origin');
+      const tunnelUrl = String(row?.tunnel_url || '').trim().replace(/\/+$/, '');
+      const valid = HOME_ORIGIN_TUNNEL_RE.test(tunnelUrl);
+      const lastSeenMs = typeof row?.last_seen_ms === 'number' ? row.last_seen_ms : null;
+      const age = lastSeenMs !== null ? Math.max(0, (Date.now() - lastSeenMs) / 1000) : null;
+      const fresh = valid && age !== null && age <= HOME_ORIGIN_FRESH_SECONDS;
+      return doJson({
+        ok: fresh,
+        origin: fresh ? tunnelUrl : null,
+        fresh,
+        last_seen_age_seconds: age === null ? null : Math.round(age * 10) / 10,
+        tunnel_updated_at: row?.tunnel_updated_at || null,
+        last_seen_at: row?.last_seen_at || null,
+        source: 'cloudflare-durable-object'
+      }, fresh ? 200 : 503);
+    }
+
+    if (request.method === 'POST' && url.pathname === '/register') {
+      const body = await request.json().catch(() => null);
+      const tunnelUrl = String(body?.tunnel_url || '').trim().replace(/\/+$/, '');
+      const instanceId = String(body?.instance_id || '').trim().toLowerCase();
+      if (!HOME_ORIGIN_TUNNEL_RE.test(tunnelUrl)) return doJson({ ok: false, error: 'invalid_tunnel_url' }, 400);
+      if (!HOME_ORIGIN_INSTANCE_RE.test(instanceId)) return doJson({ ok: false, error: 'invalid_instance' }, 400);
+      const existing = await storage.get('home_origin');
+      const nowIso = new Date().toISOString();
+      const tunnelUpdatedAt = (existing?.tunnel_url === tunnelUrl && existing?.tunnel_updated_at)
+        ? existing.tunnel_updated_at
+        : nowIso;
+      await storage.put('home_origin', {
+        tunnel_url: tunnelUrl,
+        instance_id: instanceId,
+        tunnel_updated_at: tunnelUpdatedAt,
+        last_seen_at: nowIso,
+        last_seen_ms: Date.now()
+      });
+      return doJson({ ok: true, origin: tunnelUrl, fresh: true }, 200);
+    }
+
+    if (request.method === 'POST' && url.pathname === '/offline') {
+      const body = await request.json().catch(() => null);
+      const instanceId = String(body?.instance_id || '').trim().toLowerCase();
+      if (!HOME_ORIGIN_INSTANCE_RE.test(instanceId)) return doJson({ ok: false, error: 'invalid_instance' }, 400);
+      const existing = await storage.get('home_origin');
+      if (existing && existing.instance_id === instanceId) {
+        await storage.delete('home_origin');
+      }
+      return doJson({ ok: true }, 200);
+    }
+
+    return doJson({ ok: false, error: 'not_found' }, 404);
+  };
+}
+
+let homeOriginCache = { origin: '', expiresAt: 0 };
+let homeOriginInflight = null;
+
+function clearHomeOriginCache() {
+  homeOriginCache = { origin: '', expiresAt: 0 };
+  homeOriginInflight = null;
+}
+
+function homeOriginStub(env) {
+  if (!env?.HOME_ORIGIN_REGISTRY) return null;
+  return env.HOME_ORIGIN_REGISTRY.get(env.HOME_ORIGIN_REGISTRY.idFromName('primary'));
+}
+
+function hasValidHomeSecret(envValue, provided) {
+  const expected = trimWrappedSecret(envValue);
+  const actual = String(provided || '');
+  return expected.length >= 32 && actual.length === expected.length && constantTimeEqual(actual, expected);
+}
+
+async function homeOrigin(env, { bypassCache = false } = {}) {
+  if (!bypassCache && homeOriginCache.origin && Date.now() < homeOriginCache.expiresAt) {
+    return homeOriginCache.origin;
+  }
+  if (!bypassCache && homeOriginInflight) {
+    return await homeOriginInflight;
+  }
+  const loader = (async () => {
+    try {
+      const stub = homeOriginStub(env);
+      if (!stub) return '';
+      const response = await stub.fetch('https://do.internal/status', { method: 'GET' });
+      const data = await response.json().catch(() => ({}));
+      const origin = String(data?.origin || '').replace(/\/+$/, '');
+      if (!response.ok || data?.ok !== true || data?.fresh !== true || !HOME_ORIGIN_TUNNEL_RE.test(origin)) {
+        homeOriginCache = { origin: '', expiresAt: 0 };
+        return '';
+      }
+      homeOriginCache = { origin, expiresAt: Date.now() + HOME_ORIGIN_CACHE_TTL_MS };
+      return origin;
+    } catch {
+      return '';
+    } finally {
+      if (homeOriginInflight === loader) homeOriginInflight = null;
+    }
+  })();
+  homeOriginInflight = loader;
+  return await loader;
 }
 
 function validEdgeClientIp(value) {
@@ -493,16 +592,7 @@ function validEdgeClientIp(value) {
   return v.length >= 3 && v.length <= 64 && /^[0-9a-f:.]+$/i.test(v) ? v : '';
 }
 
-async function proxyHomeOrigin(request, env, url, sessionRaw) {
-  const isWs = (request.headers.get('Upgrade') || '').toLowerCase() === 'websocket';
-  if (isWs && request.headers.get('Origin') !== 'https://' + HOME_HOST) {
-    return new Response('Forbidden WebSocket origin', { status:403, headers:homeGateHeaders({ 'Content-Type':'text/plain; charset=utf-8' }) });
-  }
-  const origin = await homeOrigin(env);
-  if (!origin) return homeLoginPage(url, 'home_origin_offline', 503);
-  const clientIp = validEdgeClientIp(request.headers.get('CF-Connecting-IP'));
-  if (!clientIp) return new Response('Home gateway unavailable', { status:503, headers:homeGateHeaders({ 'Content-Type':'text/plain; charset=utf-8' }) });
-  const target = new URL(url.pathname + url.search, origin);
+function buildHomeUpstreamInit(request, env, sessionRaw, clientIp) {
   const headers = new Headers(request.headers);
   headers.delete('Host');
   headers.delete(HOME_GATEWAY_SESSION_HEADER);
@@ -516,12 +606,51 @@ async function proxyHomeOrigin(request, env, url, sessionRaw) {
   if (gatewaySecret) headers.set(HOME_GATEWAY_ORIGIN_SECRET_HEADER, gatewaySecret);
   headers.set('X-Forwarded-Proto', 'https');
   headers.set('X-Forwarded-Host', HOME_HOST);
-
-  const init = { method:request.method, headers, redirect:'manual' };
+  const init = { method: request.method, headers, redirect: 'manual' };
   if (request.method !== 'GET' && request.method !== 'HEAD') init.body = request.body;
-  let upstream;
-  try { upstream = await fetch(target.toString(), init); }
-  catch { return new Response('Home origin unavailable', { status:502, headers:homeGateHeaders({ 'Content-Type':'text/plain; charset=utf-8' }) }); }
+  return init;
+}
+
+async function proxyHomeOrigin(request, env, url, sessionRaw) {
+  const isWs = (request.headers.get('Upgrade') || '').toLowerCase() === 'websocket';
+  if (isWs && request.headers.get('Origin') !== 'https://' + HOME_HOST) {
+    return new Response('Forbidden WebSocket origin', { status:403, headers:homeGateHeaders({ 'Content-Type':'text/plain; charset=utf-8' }) });
+  }
+  let origin = await homeOrigin(env);
+  if (!origin) return homeLoginPage(url, 'home_origin_offline', 503);
+  const clientIp = validEdgeClientIp(request.headers.get('CF-Connecting-IP'));
+  if (!clientIp) return new Response('Home gateway unavailable', { status:503, headers:homeGateHeaders({ 'Content-Type':'text/plain; charset=utf-8' }) });
+
+  let upstream = null;
+  let upstreamFailed = false;
+  try {
+    const target = new URL(url.pathname + url.search, origin);
+    upstream = await fetch(target.toString(), buildHomeUpstreamInit(request, env, sessionRaw, clientIp));
+  } catch {
+    upstreamFailed = true;
+  }
+
+  if (upstreamFailed || upstream?.status === 530) {
+    clearHomeOriginCache();
+    if ((request.method === 'GET' || request.method === 'HEAD') && !isWs) {
+      const refreshed = await homeOrigin(env, { bypassCache: true });
+      if (refreshed && refreshed !== origin) {
+        origin = refreshed;
+        upstream = null;
+        upstreamFailed = false;
+        try {
+          const retryTarget = new URL(url.pathname + url.search, origin);
+          upstream = await fetch(retryTarget.toString(), buildHomeUpstreamInit(request, env, sessionRaw, clientIp));
+        } catch {
+          upstreamFailed = true;
+        }
+      }
+    }
+  }
+
+  if (upstreamFailed || !upstream) {
+    return new Response('Home origin unavailable', { status:502, headers:homeGateHeaders({ 'Content-Type':'text/plain; charset=utf-8' }) });
+  }
 
   if (isWs) {
     if (!upstream.webSocket) return new Response('WebSocket upstream unavailable', { status:502, headers:homeGateHeaders({ 'Content-Type':'text/plain; charset=utf-8' }) });
@@ -556,6 +685,49 @@ async function handleHomeHost(request, env, url) {
       return new Response(null, { status:404, headers:homeGateHeaders() });
     }
     return new Response(null, { status:(await homeSession(request, env)) ? 204 : 401, headers:homeGateHeaders() });
+  }
+  if (url.pathname === '/_home/origin-register') {
+    if (request.method !== 'POST' || !hasValidHomeSecret(env?.HOME_GATEWAY_SHARED_SECRET, request.headers.get(HOME_GATEWAY_ORIGIN_SECRET_HEADER))) {
+      return new Response(null, { status:404, headers:homeGateHeaders() });
+    }
+    const stub = homeOriginStub(env);
+    if (!stub) return new Response(JSON.stringify({ ok:false, error:'origin_registry_unconfigured' }), { status:503, headers:homeGateHeaders({ 'Content-Type':'application/json; charset=utf-8' }) });
+    const bodyText = await request.text().catch(() => '');
+    const res = await stub.fetch('https://do.internal/register', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:bodyText });
+    const text = await res.text();
+    if (res.status === 200) {
+      try {
+        const parsed = JSON.parse(text);
+        if (HOME_ORIGIN_TUNNEL_RE.test(String(parsed?.origin || ''))) {
+          homeOriginCache = { origin: String(parsed.origin), expiresAt: Date.now() + HOME_ORIGIN_CACHE_TTL_MS };
+        }
+      } catch {}
+    }
+    return new Response(text, { status:res.status, headers:homeGateHeaders({ 'Content-Type':'application/json; charset=utf-8' }) });
+  }
+  if (url.pathname === '/_home/origin-offline') {
+    if (request.method !== 'POST' || !hasValidHomeSecret(env?.HOME_GATEWAY_SHARED_SECRET, request.headers.get(HOME_GATEWAY_ORIGIN_SECRET_HEADER))) {
+      return new Response(null, { status:404, headers:homeGateHeaders() });
+    }
+    clearHomeOriginCache();
+    const stub = homeOriginStub(env);
+    if (!stub) return new Response(JSON.stringify({ ok:false, error:'origin_registry_unconfigured' }), { status:503, headers:homeGateHeaders({ 'Content-Type':'application/json; charset=utf-8' }) });
+    const bodyText = await request.text().catch(() => '');
+    const res = await stub.fetch('https://do.internal/offline', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:bodyText });
+    const text = await res.text();
+    return new Response(text, { status:res.status, headers:homeGateHeaders({ 'Content-Type':'application/json; charset=utf-8' }) });
+  }
+  if (url.pathname === '/_home/origin-status') {
+    const readAuthorized = hasValidHomeSecret(env?.HOME_ORIGIN_READ_TOKEN, request.headers.get(HOME_ORIGIN_READ_HEADER));
+    const gatewayAuthorized = hasValidHomeSecret(env?.HOME_GATEWAY_SHARED_SECRET, request.headers.get(HOME_GATEWAY_ORIGIN_SECRET_HEADER));
+    if (request.method !== 'POST' || (!readAuthorized && !gatewayAuthorized)) {
+      return new Response(null, { status:404, headers:homeGateHeaders() });
+    }
+    const stub = homeOriginStub(env);
+    if (!stub) return new Response(JSON.stringify({ ok:false, error:'origin_registry_unconfigured' }), { status:503, headers:homeGateHeaders({ 'Content-Type':'application/json; charset=utf-8' }) });
+    const res = await stub.fetch('https://do.internal/status', { method:'GET' });
+    const text = await res.text();
+    return new Response(text, { status:res.status, headers:homeGateHeaders({ 'Content-Type':'application/json; charset=utf-8' }) });
   }
   if (url.pathname === '/logout' && (request.method === 'GET' || request.method === 'HEAD')) return homeLogout();
 
@@ -1299,4 +1471,4 @@ function applySecurityHeaders(headers) {
   headers.set('Content-Security-Policy', "default-src 'self' https://uiqntazgnrxwliaidkmy.supabase.co; connect-src 'self' https://uiqntazgnrxwliaidkmy.supabase.co https://api.github.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://github.com");
 }
 
-export const __test = { signedCookie, expireCookie, sanitizeReturnTo, isProtectedPublicPath, isAllowedGithubAccount, adminAssetPath, canonicalAdminRedirectTarget, canonicalizeAdminReturnTo, sanitizeHomeReturnTo, isHomeAllowedGithubAccount, signedTokenValue, readSignedTokenValue, removeCookie, readAttemptCookie };
+export const __test = { signedCookie, expireCookie, sanitizeReturnTo, isProtectedPublicPath, isAllowedGithubAccount, adminAssetPath, canonicalAdminRedirectTarget, canonicalizeAdminReturnTo, sanitizeHomeReturnTo, isHomeAllowedGithubAccount, signedTokenValue, readSignedTokenValue, removeCookie, readAttemptCookie, clearHomeOriginCache };

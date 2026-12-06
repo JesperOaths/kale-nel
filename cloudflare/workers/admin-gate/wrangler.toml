@@ -1,5 +1,5 @@
 name = "kalenel-admin-gate"
-main = "src/worker.js"
+main = "src/entrypoint.js"
 compatibility_date = "2026-07-29"
 workers_dev = false
 
@@ -33,3 +33,12 @@ HOME_OWNER_GITHUB_LOGIN = "JesperOaths"
 
 # All OAuth and allowlist values, including GITHUB_CLIENT_ID, are installed as Worker secrets
 # by scripts/setup-admin-worker-secrets.ps1. None are stored in Git.
+
+[durable_objects]
+bindings = [
+  { name = "HOME_ORIGIN_REGISTRY", class_name = "HomeOriginRegistry" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["HomeOriginRegistry"]
