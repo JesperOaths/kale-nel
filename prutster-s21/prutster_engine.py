@@ -316,7 +316,7 @@ class PrutsterEngine:
         starting_tokens = payload.get("startingTokens", 2)
         if type(starting_tokens) is not int or not 0 <= starting_tokens <= MAX_TOKENS:
             raise GameError("Starting tokens must be 0..5.")
-        clip_seconds = payload.get("clipSeconds", 35)
+        clip_seconds = payload.get("clipSeconds", 30)
         if type(clip_seconds) is not int or not 20 <= clip_seconds <= 45:
             raise GameError("Clip duration must be between 20 and 45 seconds.")
 

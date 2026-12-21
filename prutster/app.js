@@ -3,6 +3,7 @@
   const STORE_KEY = "prutster_active_session_v1";
   const SETUP_KEY = "prutster_last_setup_v1";
   const PLAYER_COLORS = ["#ff4d6d", "#ffb830", "#2de2e6", "#9b5de5", "#00f5d4", "#ff7b00", "#f15bb5", "#4cc9f0"];
+  const CLIP_CHOICES = [20, 30, 40];
   const GENRES = [
     ["pop", "Pop"],
     ["rock", "Rock"],
@@ -58,13 +59,20 @@
 
   const setupConfig = loadSetupConfig();
 
+  function snapClipSeconds(val) {
+    const n = Number(val);
+    if (CLIP_CHOICES.includes(n)) return n;
+    if (!Number.isFinite(n)) return 30;
+    return n <= 25 ? 20 : n <= 35 ? 30 : 40;
+  }
+
   function loadSetupConfig() {
     const defaults = {
       edition: "normal",
       mode: "original",
       targetCards: 10,
       startingTokens: 2,
-      clipSeconds: 35,
+      clipSeconds: 30,
       genres: [],
       decades: [],
       players: [
@@ -75,7 +83,7 @@
     try {
       const saved = JSON.parse(localStorage.getItem(SETUP_KEY) || "null");
       if (saved && Array.isArray(saved.players) && saved.players.length >= 2) {
-        return { ...defaults, ...saved };
+        return { ...defaults, ...saved, clipSeconds: snapClipSeconds(saved.clipSeconds) };
       }
     } catch {}
     return defaults;
@@ -189,18 +197,23 @@
     }
   }
 
+  function setDeckPlayingVisual(playing) {
+    $("turntable-deck").classList.toggle("playing", playing);
+    $("vinyl-disc").classList.toggle("spinning", playing);
+    $("tonearm").classList.toggle("engaged", playing);
+    $("eq-bars").classList.toggle("active", playing);
+  }
+
   function stopAudio(clear = false) {
     try { audioEl.pause(); } catch {}
-    $("vinyl-disc").classList.remove("spinning");
-    $("tonearm").classList.remove("engaged");
-    $("eq-bars").classList.remove("active");
+    setDeckPlayingVisual(false);
     $("btn-play-pause").textContent = "▶ PLAY CLIP";
     if (clear) {
       audioEl.removeAttribute("src");
       currentAudioKey = "";
       currentBlobUrl = "";
       $("audio-scrubber").value = "0";
-      $("audio-timer-label").textContent = "0:00 / " + formatSec(state?.clipSeconds || 35);
+      $("audio-timer-label").textContent = "0:00 / " + formatSec(state?.clipSeconds || 30);
     }
   }
 
@@ -266,28 +279,22 @@
   }
 
   audioEl.addEventListener("play", () => {
-    $("vinyl-disc").classList.add("spinning");
-    $("tonearm").classList.add("engaged");
-    $("eq-bars").classList.add("active");
+    setDeckPlayingVisual(true);
     $("btn-play-pause").textContent = "⏸ PAUSE";
   });
 
   audioEl.addEventListener("pause", () => {
-    $("vinyl-disc").classList.remove("spinning");
-    $("tonearm").classList.remove("engaged");
-    $("eq-bars").classList.remove("active");
+    setDeckPlayingVisual(false);
     $("btn-play-pause").textContent = "▶ PLAY CLIP";
   });
 
   audioEl.addEventListener("ended", () => {
-    $("vinyl-disc").classList.remove("spinning");
-    $("tonearm").classList.remove("engaged");
-    $("eq-bars").classList.remove("active");
+    setDeckPlayingVisual(false);
     $("btn-play-pause").textContent = "↺ PLAY AGAIN";
   });
 
   audioEl.addEventListener("timeupdate", () => {
-    const dur = audioEl.duration || state?.clipSeconds || 35;
+    const dur = audioEl.duration || state?.clipSeconds || 30;
     const cur = audioEl.currentTime || 0;
     $("audio-scrubber").value = String(Math.round((cur / Math.max(1, dur)) * 1000));
     $("audio-timer-label").textContent = formatSec(cur) + " / " + formatSec(dur);
@@ -479,17 +486,10 @@
   }
 
   // ---------- GAME ACTIONS ----------
-  function setPendingUi(isPending) {
-    document.querySelectorAll("#view-game button").forEach((b) => {
-      b.dataset.prevBusy = b.disabled ? "1" : "0";
-    });
-    $("view-game").classList.toggle("is-busy", isPending);
-  }
-
   async function sendAction(op, payload = {}) {
     if (busy || !token) return;
     busy = true;
-    setPendingUi(true);
+    $("view-game").classList.add("is-busy");
     try {
       const res = await apiFetch("/action", {
         method: "POST",
@@ -502,7 +502,7 @@
       toast(err.message || "Action failed");
     } finally {
       busy = false;
-      setPendingUi(false);
+      $("view-game").classList.remove("is-busy");
     }
   }
 
@@ -534,7 +534,7 @@
           mode: cfg.mode,
           targetCards: cfg.targetCards,
           startingTokens: cfg.startingTokens,
-          clipSeconds: cfg.clipSeconds,
+          clipSeconds: snapClipSeconds(cfg.clipSeconds),
           genres: cfg.genres,
           decades: cfg.decades,
           players: cleanedPlayers
@@ -567,6 +567,17 @@
     era.className = "hit-card-era";
     era.textContent = isMystery ? "YOUR PICK" : `${decade}s`;
 
+    el.appendChild(era);
+
+    if (!isMystery && card.cover) {
+      const img = document.createElement("img");
+      img.className = "hit-card-thumb";
+      img.src = card.cover;
+      img.alt = card.title || "Album Art";
+      img.loading = "lazy";
+      el.appendChild(img);
+    }
+
     const yr = document.createElement("div");
     yr.className = "hit-card-year";
     yr.textContent = isMystery ? "?" : String(card.year);
@@ -579,7 +590,40 @@
     artist.className = "hit-card-artist";
     artist.textContent = isMystery ? "Locked in" : card.artist;
 
-    el.append(era, yr, title, artist);
+    el.append(yr, title, artist);
+    return el;
+  }
+
+  function buildFlippedRowCard(rev, res) {
+    const el = document.createElement("div");
+    const isCorrect = res.outcome === "active_win";
+    el.className = "hit-card flipped-card " + (isCorrect ? "flipped-correct" : "flipped-wrong");
+
+    const badge = document.createElement("div");
+    badge.className = "flipped-status-badge";
+    badge.textContent = isCorrect ? "✓ CORRECT" : "✗ MISSED";
+
+    const artWrap = document.createElement("div");
+    artWrap.className = "hit-card-art-wrap";
+    const img = document.createElement("img");
+    img.className = "hit-card-art";
+    img.src = rev.cover || "./assets/prutster-vinyl-label.jpg";
+    img.alt = rev.title || "Revealed Record";
+    artWrap.appendChild(img);
+
+    const yr = document.createElement("div");
+    yr.className = "hit-card-year";
+    yr.textContent = String(rev.year);
+
+    const title = document.createElement("div");
+    title.className = "hit-card-title";
+    title.textContent = rev.title;
+
+    const artist = document.createElement("div");
+    artist.className = "hit-card-artist";
+    artist.textContent = rev.artist;
+
+    el.append(badge, artWrap, yr, title, artist);
     return el;
   }
 
@@ -631,12 +675,25 @@
     const canActivePick = s.phase === "listening";
     const inChallenge = s.phase === "challenge";
     const isRevealed = s.phase === "revealed";
+    const rev = isRevealed ? cur.reveal : null;
+    const res = rev?.resolution || null;
 
-    $("phase-pill").textContent = canActivePick
-      ? "Tap a gap"
-      : inChallenge
-        ? (armedChallengerId ? "⚡ Tap a gap to steal!" : "Steal or Reveal!")
-        : "Revealed";
+    if (canActivePick) {
+      $("phase-pill").textContent = "Tap a gap";
+    } else if (inChallenge) {
+      if (armedChallengerId) {
+        const ap = s.players.find((p) => p.id === armedChallengerId);
+        $("phase-pill").textContent = `⚡ ${ap?.name || "Steal"}: Tap a gap!`;
+      } else {
+        $("phase-pill").textContent = "Steal or Reveal!";
+      }
+    } else if (isRevealed && res) {
+      $("phase-pill").textContent = res.outcome === "active_win"
+        ? "Correct spot!"
+        : res.outcome === "stolen"
+          ? `⚡ Stolen by ${res.winnerName}!`
+          : "Wrong spot";
+    }
 
     const slotLabel = (idx) => {
       if (timeline.length === 0) return "Place Here";
@@ -645,17 +702,41 @@
       return timeline[idx - 1].year + " – " + timeline[idx].year;
     };
 
+    const armedPlayer = armedChallengerId ? s.players.find((p) => p.id === armedChallengerId) : null;
+    const winningSteal = isRevealed && res?.outcome === "stolen"
+      ? (res.challengeResults || []).find((c) => c.won)
+      : null;
+
+    let scrollFocusEl = null;
+
     for (let i = 0; i <= timeline.length; i++) {
       const challengeOnSlot = cur.challenges.find((c) => c.slotIndex === i);
       const isPlacedHere = cur.placedSlot === i && !isRevealed;
+      const isRevealedHere = isRevealed && cur.placedSlot === i && rev && res;
+      const isWinningStealSlot = Boolean(winningSteal && winningSteal.slotIndex === i);
 
-      if (isPlacedHere) {
+      if (isRevealedHere) {
+        const flippedEl = buildFlippedRowCard(rev, res);
+        track.appendChild(flippedEl);
+        scrollFocusEl = flippedEl;
+      } else if (isPlacedHere) {
         const mysteryCard = buildTimelineCard({ year: 2000 }, true);
         mysteryCard.style.borderColor = activePlayer.color;
         if (s.mode === "expert" && cur.exactYear) {
           mysteryCard.querySelector(".hit-card-year").textContent = String(cur.exactYear);
         }
         track.appendChild(mysteryCard);
+        scrollFocusEl = mysteryCard;
+      } else if (isWinningStealSlot) {
+        const winSlot = document.createElement("div");
+        winSlot.className = "slot-btn steal-winner-slot";
+        const icon = document.createElement("span");
+        icon.className = "slot-plus";
+        icon.textContent = "⚡";
+        const txt = document.createElement("span");
+        txt.textContent = `STOLEN\n${winningSteal.playerName}`;
+        winSlot.append(icon, txt);
+        track.appendChild(winSlot);
       } else if (canActivePick || (inChallenge && (armedChallengerId || challengeOnSlot))) {
         const slotBtn = document.createElement("button");
         slotBtn.type = "button";
@@ -668,7 +749,9 @@
         icon.textContent = armedChallengerId ? "⚡" : "+";
 
         const txt = document.createElement("span");
-        txt.textContent = slotLabel(i);
+        txt.textContent = armedPlayer
+          ? `STEAL\n${armedPlayer.name}`
+          : slotLabel(i);
         slotBtn.append(icon, txt);
 
         if (challengeOnSlot) {
@@ -696,7 +779,6 @@
           } else if (inChallenge && armedChallengerId) {
             const pid = armedChallengerId;
             armedChallengerId = null;
-            stealPickerOpen = false;
             playSfx("challenge");
             await sendAction("challenge", { playerId: pid, slotIndex: i });
           }
@@ -708,11 +790,14 @@
         track.appendChild(buildTimelineCard(timeline[i], false));
       }
     }
-  }
 
-  function eligibleChallengers() {
-    if (!state || state.mode === "coop") return [];
-    return state.players.filter((p, idx) => idx !== state.activePlayerIndex && (p.tokens >= 1 || state.current.challenges.some((c) => c.playerId === p.id)));
+    if (scrollFocusEl) {
+      requestAnimationFrame(() => {
+        try {
+          scrollFocusEl.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+        } catch {}
+      });
+    }
   }
 
   function renderDocks() {
@@ -748,26 +833,28 @@
       const opps = s.players.filter((_, idx) => idx !== s.activePlayerIndex);
       const canAnySteal = opps.some((p) => p.tokens >= 1) || cur.challenges.length > 0;
       $("btn-steal-mode").disabled = !canAnySteal;
-      $("btn-steal-mode").classList.toggle("armed", Boolean(armedChallengerId) || stealPickerOpen || cur.challenges.length > 0);
+      const isStealActive = Boolean(armedChallengerId) || stealPickerOpen || cur.challenges.length > 0;
+      $("btn-steal-mode").classList.toggle("armed", isStealActive);
 
       const stealTitleEl = $("btn-steal-mode").querySelector(".coin-act-title");
       const stealCostEl = $("btn-steal-mode").querySelector(".coin-act-cost");
-      if (opps.length === 1 && cur.challenges.some((c) => c.playerId === opps[0].id)) {
-        stealTitleEl.textContent = "✕ CANCEL STEAL";
-        stealCostEl.textContent = `${opps[0].name} placed`;
-      } else if (armedChallengerId) {
+      if (armedChallengerId) {
         const ap = s.players.find((p) => p.id === armedChallengerId);
-        stealTitleEl.textContent = `⚡ TAP GAP (${ap?.name || "Steal"})`;
-        stealCostEl.textContent = "Cancel";
+        stealTitleEl.textContent = `⚡ ${ap?.name || "STEAL"} ARMED`;
+        stealCostEl.textContent = "Tap any open gap";
+      } else if (cur.challenges.length > 0) {
+        stealTitleEl.textContent = `⚡ STEAL (${cur.challenges.length} placed)`;
+        stealCostEl.textContent = "Tap to add / edit";
       } else {
         stealTitleEl.textContent = "⚡ STEAL CARD";
-        stealCostEl.textContent = "−1 🪙";
+        stealCostEl.textContent = "−1 🪙 · Pick player";
       }
 
+      const pickerWrap = $("steal-picker-wrap");
       const cWrap = $("challenger-buttons");
       cWrap.replaceChildren();
-      const showPicker = !coop && (opps.length > 1 || stealPickerOpen || cur.challenges.length > 0);
-      cWrap.hidden = !showPicker;
+      const showPicker = !coop && (stealPickerOpen || Boolean(armedChallengerId) || cur.challenges.length > 0);
+      pickerWrap.hidden = !showPicker;
 
       if (showPicker) {
         opps.forEach((p) => {
@@ -780,8 +867,10 @@
           btn.appendChild(makeSvgAvatar(p.avatar, p.color, 20));
           const lbl = document.createElement("span");
           lbl.textContent = existing
-            ? `${p.name} · Cancel Steal`
-            : `${p.name} · 🪙${p.tokens}`;
+            ? `${p.name} · ✕ Cancel`
+            : isArmed
+              ? `⚡ ${p.name} (Tap gap)`
+              : `${p.name} · 🪙${p.tokens}`;
           btn.appendChild(lbl);
           btn.addEventListener("click", async () => {
             if (existing) {
@@ -806,11 +895,11 @@
 
       vb.className = "verdict-banner " + (res.outcome === "active_win" ? "win" : res.outcome === "stolen" ? "stolen" : "missed");
       if (res.outcome === "active_win") {
-        vh.textContent = `NAILED IT! ${res.winnerName} keeps ${rev.year}`;
+        vh.textContent = `✓ NAILED IT! ${res.winnerName} keeps ${rev.year}`;
       } else if (res.outcome === "stolen") {
         vh.textContent = `⚡ STOLEN! ${res.winnerName} wins ${rev.year}`;
       } else {
-        vh.textContent = `MISSED · ${rev.year}`;
+        vh.textContent = `✗ MISSED · ${rev.year}`;
       }
 
       const bonusBtn = $("btn-bonus-toggle");
@@ -853,7 +942,7 @@
     $("deck-left-pill").textContent = `${s.remainingDeck} left`;
 
     const isRevealed = s.phase === "revealed";
-    $("vinyl-wrap").hidden = isRevealed;
+    $("turntable-deck").hidden = isRevealed;
     $("reveal-card-hero").hidden = !isRevealed;
     $("expert-year-box").hidden = s.mode !== "expert" || isRevealed;
 
@@ -1006,7 +1095,7 @@
   $("clip-pills").addEventListener("click", (e) => {
     const chip = e.target.closest(".chip");
     if (!chip) return;
-    setupConfig.clipSeconds = Number(chip.dataset.clip);
+    setupConfig.clipSeconds = snapClipSeconds(chip.dataset.clip);
     saveSetupConfig();
     syncSetupButtons();
   });
@@ -1062,29 +1151,11 @@
   });
 
   $("btn-steal-hint").addEventListener("click", () => {
-    toast("Place the card first, then tap ⚡ STEAL CARD!");
+    toast("Place the card first, then tap ⚡ STEAL CARD to pick who steals!");
   });
 
-  $("btn-steal-mode").addEventListener("click", async () => {
+  $("btn-steal-mode").addEventListener("click", () => {
     if (!state || state.phase !== "challenge" || state.mode === "coop") return;
-    const opps = state.players.filter((_, idx) => idx !== state.activePlayerIndex);
-    if (opps.length === 1) {
-      const opp = opps[0];
-      const existing = state.current.challenges.find((c) => c.playerId === opp.id);
-      if (existing) {
-        armedChallengerId = null;
-        await sendAction("unchallenge", { playerId: opp.id });
-        return;
-      }
-      if (opp.tokens < 1) {
-        toast(`${opp.name} needs 1 coin to steal`);
-        return;
-      }
-      armedChallengerId = armedChallengerId === opp.id ? null : opp.id;
-      renderTimeline();
-      renderDocks();
-      return;
-    }
     stealPickerOpen = !stealPickerOpen;
     if (!stealPickerOpen) armedChallengerId = null;
     renderTimeline();
@@ -1167,7 +1238,7 @@
       edition: state.edition || setupConfig.edition || "normal",
       mode: state.mode,
       targetCards: state.targetCards,
-      clipSeconds: state.clipSeconds,
+      clipSeconds: snapClipSeconds(state.clipSeconds),
       genres: state.genres,
       decades: state.decades,
       players: samePlayers

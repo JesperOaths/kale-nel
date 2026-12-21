@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#140c24">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#120a22">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Prutster · Music Timeline Party</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23140c24' stroke='%23ffb830' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%23ff4d6d'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23140c24'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=20261221r4">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23120a22' stroke='%23ffb830' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%23ff4d6d'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23120a22'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css?v=20261221r5">
 </head>
 <body>
   <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
@@ -57,17 +57,17 @@
             </button>
           </div>
 
-          <div class="block-head" style="margin-top: 18px;">
+          <div class="block-head" style="margin-top: 16px;">
             <h2>Mode</h2>
           </div>
           <div id="mode-selector" class="mode-grid">
             <button type="button" class="mode-card selected" data-mode="original">
               <strong>Original</strong>
-              <span>Year order + 🪙 bonus</span>
+              <span>Order + 🪙 bonus</span>
             </button>
             <button type="button" class="mode-card" data-mode="pro">
               <strong>Pro</strong>
-              <span>Order + Artist &amp; Title</span>
+              <span>Order + Title &amp; Artist</span>
             </button>
             <button type="button" class="mode-card" data-mode="expert">
               <strong>Expert</strong>
@@ -79,7 +79,7 @@
             </button>
           </div>
 
-          <div class="config-row-3" style="margin-top: 18px;">
+          <div class="config-row-3" style="margin-top: 16px;">
             <div class="config-block compact">
               <h3>Cards</h3>
               <div id="target-pills" class="pill-group">
@@ -101,9 +101,9 @@
             <div class="config-block compact">
               <h3>Clip</h3>
               <div id="clip-pills" class="pill-group">
-                <button type="button" class="chip chip-lg" data-clip="25">25s</button>
-                <button type="button" class="chip chip-lg selected" data-clip="35">35s</button>
-                <button type="button" class="chip chip-lg" data-clip="45">45s</button>
+                <button type="button" class="chip chip-lg" data-clip="20">20s</button>
+                <button type="button" class="chip chip-lg selected" data-clip="30">30s</button>
+                <button type="button" class="chip chip-lg" data-clip="40">40s</button>
               </div>
             </div>
           </div>
@@ -163,14 +163,42 @@
     </header>
 
     <div class="table-stage">
-      <!-- LEFT / PLAYER & VINYL -->
+      <!-- LEFT / STUDIO TURNTABLE & PLAYER -->
       <aside class="turntable-panel">
         <div id="mystery-stage" class="mystery-stage">
-          <div id="vinyl-wrap" class="vinyl-wrap">
-            <div class="vinyl-disc" id="vinyl-disc">
-              <img src="./assets/prutster-vinyl-label.jpg" alt="Mystery Vinyl" class="vinyl-label-img">
+          <div id="turntable-deck" class="turntable-deck">
+            <div class="deck-chrome">
+              <span class="deck-led" id="deck-led"></span>
+              <span class="deck-rpm">45 RPM</span>
             </div>
-            <div class="tonearm" id="tonearm"></div>
+            <div class="platter-halo" id="platter-halo"></div>
+            <div id="vinyl-wrap" class="vinyl-wrap">
+              <div class="platter-rim"></div>
+              <div class="vinyl-disc" id="vinyl-disc">
+                <img src="./assets/prutster-vinyl-label.jpg" alt="Mystery Vinyl" class="vinyl-label-img">
+                <span class="spindle-cap"></span>
+              </div>
+              <div class="vinyl-sheen"></div>
+              <div class="tonearm-wrap" id="tonearm">
+                <svg class="tonearm-svg" viewBox="0 0 80 180" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="armMetal" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stop-color="#ffffff"/>
+                      <stop offset="55%" stop-color="#b5adc9"/>
+                      <stop offset="100%" stop-color="#5d5475"/>
+                    </linearGradient>
+                  </defs>
+                  <circle cx="52" cy="26" r="17" fill="#1d142f" stroke="url(#armMetal)" stroke-width="3"/>
+                  <rect x="47" y="4" width="10" height="12" rx="3" fill="#8b82a3"/>
+                  <circle cx="52" cy="26" r="7" fill="url(#armMetal)"/>
+                  <path d="M52 26 C52 72, 46 105, 29 144" fill="none" stroke="url(#armMetal)" stroke-width="6.5" stroke-linecap="round"/>
+                  <g transform="translate(24,140) rotate(24)">
+                    <rect x="-7" y="0" width="14" height="24" rx="4" fill="#261b3d" stroke="#ffb830" stroke-width="1.8"/>
+                    <circle cx="0" cy="18" r="2.8" fill="#2de2e6"/>
+                  </g>
+                </svg>
+              </div>
+            </div>
           </div>
 
           <div id="reveal-card-hero" class="reveal-card-hero" hidden>
@@ -187,9 +215,9 @@
         <div class="audio-controls-card">
           <div class="audio-status-row">
             <div class="eq-bars" id="eq-bars">
-              <span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
             </div>
-            <span id="audio-timer-label">0:00 / 0:35</span>
+            <span id="audio-timer-label">0:00 / 0:30</span>
           </div>
           <input id="audio-scrubber" class="audio-scrubber" type="range" min="0" max="1000" value="0" aria-label="Playback position">
           <button id="btn-play-pause" class="btn btn-primary btn-play-mega" type="button">▶ PLAY CLIP</button>
@@ -200,7 +228,7 @@
         </div>
       </aside>
 
-      <!-- RIGHT / TIMELINE + GIANT COINS & ACTIONS -->
+      <!-- RIGHT / TIMELINE + COINS & ACTIONS -->
       <section class="timeline-panel">
         <div class="timeline-header">
           <div class="timeline-title-wrap">
@@ -236,7 +264,7 @@
           </button>
           <button id="btn-steal-hint" class="btn btn-coin steal" type="button">
             <span class="coin-act-title">⚡ STEAL CARD</span>
-            <span class="coin-act-cost">−1 🪙 · After place</span>
+            <span class="coin-act-cost">−1 🪙 · Pick player</span>
           </button>
           <button id="btn-buy-card" class="btn btn-coin gold" type="button">
             <span class="coin-act-title">🃏 FREE CARD</span>
@@ -249,12 +277,15 @@
           <div class="challenge-controls-row">
             <button id="btn-steal-mode" class="btn btn-coin steal" type="button">
               <span class="coin-act-title">⚡ STEAL CARD</span>
-              <span class="coin-act-cost">−1 🪙</span>
+              <span class="coin-act-cost">−1 🪙 · Pick player</span>
             </button>
             <button id="btn-change-slot" class="btn btn-outline btn-action-md" type="button">↩ MOVE</button>
             <button id="btn-skip-challenge" class="btn btn-outline btn-action-md" type="button">⏭ SKIP −1🪙</button>
           </div>
-          <div id="challenger-buttons" class="challenger-buttons" hidden></div>
+          <div id="steal-picker-wrap" class="steal-picker-wrap" hidden>
+            <div class="steal-picker-head">Who is stealing? (−1 🪙)</div>
+            <div id="challenger-buttons" class="challenger-buttons"></div>
+          </div>
           <button id="btn-reveal-now" class="btn btn-gold btn-mega" type="button">REVEAL CARD</button>
         </div>
 
@@ -299,9 +330,9 @@
       </div>
       <div class="modal-body rules-list">
         <p><strong>Place Card:</strong> Listen and tap a timeline gap where the song's release year fits. Ties count on either side.</p>
-        <p><strong>⚡ Steal Card (−1 🪙):</strong> After the active player places a card, any other player can pay 1 coin and pick a different gap to steal the card if the active player misses.</p>
+        <p><strong>⚡ Steal Card (−1 🪙):</strong> After placing, tap <strong>Steal Card</strong>, pick which player is stealing, and tap a different gap.</p>
         <p><strong>⏭ Skip (−1 🪙):</strong> Swap the current mystery song for a new track.</p>
-        <p><strong>🃏 Free Card (−3 🪙):</strong> Spend 3 coins before placing to add a free card directly to your timeline.</p>
+        <p><strong>🃏 Free Card (−3 🪙):</strong> Spend 3 coins before placing for an instant card in your timeline.</p>
         <p><strong>+1 🪙 Artist &amp; Title:</strong> Name both Artist &amp; Title aloud before Reveal for +1 coin (max 5 held).</p>
       </div>
     </div>
@@ -319,6 +350,6 @@
     </div>
   </dialog>
 
-  <script src="./app.js?v=20261221r4" defer></script>
+  <script src="./app.js?v=20261221r5" defer></script>
 </body>
 </html>
