@@ -1,202 +1,1202 @@
 [
-  { "rank": 1, "year": 1961, "artist": "Chubby Checker", "title": "Let's Twist Again" },
-  { "rank": 2, "year": 1961, "artist": "Harry Belafonte", "title": "Jump in the Line" },
-  { "rank": 3, "year": 1963, "artist": "The Ronettes", "title": "Be My Baby" },
-  { "rank": 4, "year": 1964, "artist": "Roy Orbison", "title": "Oh, Pretty Woman" },
-  { "rank": 5, "year": 1965, "artist": "The Righteous Brothers", "title": "Unchained Melody" },
-  { "rank": 6, "year": 1966, "artist": "Nancy Sinatra", "title": "These Boots Are Made for Walkin'" },
-  { "rank": 7, "year": 1967, "artist": "The Foundations", "title": "Build Me Up Buttercup" },
-  { "rank": 8, "year": 1967, "artist": "The Monkees", "title": "I'm a Believer" },
-  { "rank": 9, "year": 1967, "artist": "The Turtles", "title": "Happy Together" },
-  { "rank": 10, "year": 1969, "artist": "Shocking Blue", "title": "Venus" },
-  { "rank": 11, "year": 1970, "artist": "Carpenters", "title": "(They Long To Be) Close To You" },
-  { "rank": 12, "year": 1973, "artist": "Chris Norman", "title": "Stumblin' In" },
-  { "rank": 13, "year": 1974, "artist": "Barry White", "title": "You're The First, The Last, My Everything" },
-  { "rank": 14, "year": 1974, "artist": "Blue Swede", "title": "Hooked On A Feeling" },
-  { "rank": 15, "year": 1974, "artist": "George McCrae", "title": "Rock Your Baby" },
-  { "rank": 16, "year": 1975, "artist": "ABBA", "title": "Mamma Mia" },
-  { "rank": 17, "year": 1975, "artist": "ABBA", "title": "SOS" },
-  { "rank": 18, "year": 1975, "artist": "Elton John", "title": "Don't Go Breaking My Heart" },
-  { "rank": 19, "year": 1975, "artist": "KC & The Sunshine Band", "title": "That's the Way (I Like It)" },
-  { "rank": 20, "year": 1976, "artist": "ABBA", "title": "Dancing Queen" },
-  { "rank": 21, "year": 1976, "artist": "ABBA", "title": "Money, Money, Money" },
-  { "rank": 22, "year": 1976, "artist": "Boney M.", "title": "Daddy Cool" },
-  { "rank": 23, "year": 1976, "artist": "Boney M.", "title": "Sunny" },
-  { "rank": 24, "year": 1976, "artist": "Rose Royce", "title": "Car Wash" },
-  { "rank": 25, "year": 1976, "artist": "Thelma Houston", "title": "Don't Leave Me This Way" },
-  { "rank": 26, "year": 1977, "artist": "ABBA", "title": "Take A Chance On Me" },
-  { "rank": 27, "year": 1977, "artist": "Baccara", "title": "Yes Sir, I Can Boogie" },
-  { "rank": 28, "year": 1977, "artist": "Bee Gees", "title": "Stayin Alive" },
-  { "rank": 29, "year": 1977, "artist": "Boney M.", "title": "Ma Baker" },
-  { "rank": 30, "year": 1977, "artist": "Dolly Parton", "title": "Here You Come Again" },
-  { "rank": 31, "year": 1978, "artist": "Bee Gees", "title": "Night Fever" },
-  { "rank": 32, "year": 1978, "artist": "Boney M.", "title": "Rasputin" },
-  { "rank": 33, "year": 1978, "artist": "Boney M.", "title": "Rivers of Babylon" },
-  { "rank": 34, "year": 1978, "artist": "Eruption", "title": "One Way Ticket" },
-  { "rank": 35, "year": 1978, "artist": "John Travolta", "title": "You're The One That I Want" },
-  { "rank": 36, "year": 1978, "artist": "Patrick Hernandez", "title": "Born to Be Alive" },
-  { "rank": 37, "year": 1978, "artist": "Rod Stewart", "title": "Da Ya Think I'm Sexy?" },
-  { "rank": 38, "year": 1978, "artist": "The Jacksons", "title": "Blame It on the Boogie" },
-  { "rank": 39, "year": 1979, "artist": "ABBA", "title": "Gimme! Gimme! Gimme! (A Man After Midnight)" },
-  { "rank": 40, "year": 1979, "artist": "Anita Ward", "title": "Ring My Bell" },
-  { "rank": 41, "year": 1979, "artist": "The Buggles", "title": "Video Killed The Radio Star" },
-  { "rank": 42, "year": 1980, "artist": "ABBA", "title": "Lay All Your Love On Me" },
-  { "rank": 43, "year": 1980, "artist": "ABBA", "title": "The Winner Takes It All" },
-  { "rank": 44, "year": 1980, "artist": "Air Supply", "title": "All Out of Love" },
-  { "rank": 45, "year": 1980, "artist": "Barbra Streisand", "title": "Woman in Love" },
-  { "rank": 46, "year": 1980, "artist": "Kool & The Gang", "title": "Celebration" },
-  { "rank": 47, "year": 1980, "artist": "Lipps Inc.", "title": "Funkytown" },
-  { "rank": 48, "year": 1981, "artist": "Kim Carnes", "title": "Bette Davis Eyes" },
-  { "rank": 49, "year": 1981, "artist": "Men At Work", "title": "Down Under" },
-  { "rank": 50, "year": 1981, "artist": "Soft Cell", "title": "Tainted Love" },
-  { "rank": 51, "year": 1982, "artist": "Air Supply", "title": "Making Love Out of Nothing at All" },
-  { "rank": 52, "year": 1982, "artist": "Bonnie Tyler", "title": "Total Eclipse of the Heart" },
-  { "rank": 53, "year": 1982, "artist": "Culture Club", "title": "Do You Really Want To Hurt Me" },
-  { "rank": 54, "year": 1982, "artist": "Daryl Hall & John Oates", "title": "Maneater" },
-  { "rank": 55, "year": 1982, "artist": "Dexys Midnight Runners", "title": "Come On Eileen" },
-  { "rank": 56, "year": 1982, "artist": "Musical Youth", "title": "Pass The Dutchie" },
-  { "rank": 57, "year": 1982, "artist": "Survivor", "title": "Eye of the Tiger" },
-  { "rank": 58, "year": 1982, "artist": "TOTO", "title": "Africa" },
-  { "rank": 59, "year": 1982, "artist": "The Pointer Sisters", "title": "I'm So Excited" },
-  { "rank": 60, "year": 1982, "artist": "The Weather Girls", "title": "It's Raining Men" },
-  { "rank": 61, "year": 1983, "artist": "Culture Club", "title": "Karma Chameleon" },
-  { "rank": 62, "year": 1983, "artist": "Cyndi Lauper", "title": "Girls Just Want to Have Fun" },
-  { "rank": 63, "year": 1983, "artist": "Elton John", "title": "I'm Still Standing" },
-  { "rank": 64, "year": 1983, "artist": "Lionel Richie", "title": "All Night Long (All Night)" },
-  { "rank": 65, "year": 1984, "artist": "Alphaville", "title": "Big in Japan" },
-  { "rank": 66, "year": 1984, "artist": "Alphaville", "title": "Forever Young" },
-  { "rank": 67, "year": 1984, "artist": "Billy Ocean", "title": "Caribbean Queen (No More Love On the Run)" },
-  { "rank": 68, "year": 1984, "artist": "George Michael", "title": "Careless Whisper" },
-  { "rank": 69, "year": 1984, "artist": "Kenny Loggins", "title": "Footloose" },
-  { "rank": 70, "year": 1984, "artist": "Laura Branigan", "title": "Self Control" },
-  { "rank": 71, "year": 1985, "artist": "Baltimora", "title": "Tarzan Boy" },
-  { "rank": 72, "year": 1985, "artist": "Dead Or Alive", "title": "You Spin Me Round (Like a Record)" },
-  { "rank": 73, "year": 1985, "artist": "Falco", "title": "Jeanny" },
-  { "rank": 74, "year": 1985, "artist": "Katrina & The Waves", "title": "Walking On Sunshine" },
-  { "rank": 75, "year": 1985, "artist": "a-ha", "title": "Take on Me" },
-  { "rank": 76, "year": 1986, "artist": "Berlin", "title": "Take My Breath Away" },
-  { "rank": 77, "year": 1986, "artist": "Bon Jovi", "title": "Livin' On A Prayer" },
-  { "rank": 78, "year": 1986, "artist": "Bonnie Tyler", "title": "Holding Out for a Hero" },
-  { "rank": 79, "year": 1986, "artist": "Chris de Burgh", "title": "The Lady In Red" },
-  { "rank": 80, "year": 1986, "artist": "Europe", "title": "The Final Countdown" },
-  { "rank": 81, "year": 1986, "artist": "Spandau Ballet", "title": "True" },
-  { "rank": 82, "year": 1987, "artist": "Bill Medley", "title": "(I've Had) The Time Of My Life" },
-  { "rank": 83, "year": 1987, "artist": "Gipsy Kings", "title": "Bamboléo" },
-  { "rank": 84, "year": 1987, "artist": "Rick Astley", "title": "Never Gonna Give You Up" },
-  { "rank": 85, "year": 1987, "artist": "Salt-N-Pepa", "title": "Push It" },
-  { "rank": 86, "year": 1987, "artist": "Whitney Houston", "title": "I Wanna Dance with Somebody (Who Loves Me)" },
-  { "rank": 87, "year": 1988, "artist": "The Proclaimers", "title": "I'm Gonna Be (500 Miles)" },
-  { "rank": 88, "year": 1989, "artist": "Debbie Gibson", "title": "Lost in Your Eyes" },
-  { "rank": 89, "year": 1989, "artist": "Madonna", "title": "Like a Prayer" },
-  { "rank": 90, "year": 1989, "artist": "Technotronic", "title": "Pump Up The Jam" },
-  { "rank": 91, "year": 1990, "artist": "C & C Music Factory", "title": "Gonna Make You Sweat (Everybody Dance Now)" },
-  { "rank": 92, "year": 1990, "artist": "Deee-Lite", "title": "Groove Is in the Heart" },
-  { "rank": 93, "year": 1990, "artist": "MC Hammer", "title": "U Can't Touch This" },
-  { "rank": 94, "year": 1991, "artist": "Cher", "title": "The Shoop Shoop Song (It's In His Kiss)" },
-  { "rank": 95, "year": 1991, "artist": "Spin Doctors", "title": "Two Princes" },
-  { "rank": 96, "year": 1992, "artist": "4 Non Blondes", "title": "What's Up?" },
-  { "rank": 97, "year": 1992, "artist": "Ace of Base", "title": "Happy Nation" },
-  { "rank": 98, "year": 1992, "artist": "SNAP!", "title": "Rhythm Is a Dancer" },
-  { "rank": 99, "year": 1992, "artist": "Whitney Houston", "title": "I Will Always Love You" },
-  { "rank": 100, "year": 1993, "artist": "Ace of Base", "title": "All That She Wants" },
-  { "rank": 101, "year": 1993, "artist": "Ace of Base", "title": "The Sign" },
-  { "rank": 102, "year": 1993, "artist": "Captain Hollywood Project", "title": "More And More" },
-  { "rank": 103, "year": 1993, "artist": "Culture Beat", "title": "Mr. Vain" },
-  { "rank": 104, "year": 1994, "artist": "2 Brothers On The 4th Floor", "title": "Dreams (Will Come Alive)" },
-  { "rank": 105, "year": 1994, "artist": "All-4-One", "title": "I Swear" },
-  { "rank": 106, "year": 1994, "artist": "Rednex", "title": "Cotton Eye Joe" },
-  { "rank": 107, "year": 1994, "artist": "Reel 2 Real", "title": "I Like to Move It" },
-  { "rank": 108, "year": 1994, "artist": "Whigfield", "title": "Saturday Night" },
-  { "rank": 109, "year": 1995, "artist": "Corona", "title": "The Rhythm Of The Night" },
-  { "rank": 110, "year": 1995, "artist": "Deep Blue Something", "title": "Breakfast At Tiffany's" },
-  { "rank": 111, "year": 1995, "artist": "La Bouche", "title": "Be My Lover" },
-  { "rank": 112, "year": 1996, "artist": "Backstreet Boys", "title": "We've Got It Goin' On" },
-  { "rank": 113, "year": 1996, "artist": "Spice Girls", "title": "Wannabe" },
-  { "rank": 114, "year": 1996, "artist": "The Cardigans", "title": "Lovefool" },
-  { "rank": 115, "year": 1997, "artist": "*NSYNC", "title": "I Want You Back" },
-  { "rank": 116, "year": 1997, "artist": "Aqua", "title": "Barbie Girl" },
-  { "rank": 117, "year": 1997, "artist": "Aqua", "title": "Doctor Jones" },
-  { "rank": 118, "year": 1997, "artist": "Backstreet Boys", "title": "Everybody (Backstreet's Back)" },
-  { "rank": 119, "year": 1997, "artist": "Bellini", "title": "Samba de Janeiro" },
-  { "rank": 120, "year": 1997, "artist": "Céline Dion", "title": "My Heart Will Go On" },
-  { "rank": 121, "year": 1997, "artist": "Gala", "title": "Freed From Desire" },
-  { "rank": 122, "year": 1997, "artist": "Natalie Imbruglia", "title": "Torn" },
-  { "rank": 123, "year": 1997, "artist": "Robbie Williams", "title": "Angels" },
-  { "rank": 124, "year": 1997, "artist": "Savage Garden", "title": "Truly Madly Deeply" },
-  { "rank": 125, "year": 1997, "artist": "Shania Twain", "title": "You're Still The One" },
-  { "rank": 126, "year": 1997, "artist": "Sixpence None The Richer", "title": "Kiss Me" },
-  { "rank": 127, "year": 1997, "artist": "Will Smith", "title": "Men In Black" },
-  { "rank": 128, "year": 1998, "artist": "Alice Deejay", "title": "Better Off Alone" },
-  { "rank": 129, "year": 1998, "artist": "Cartoons", "title": "Witch Doctor" },
-  { "rank": 130, "year": 1998, "artist": "Cher", "title": "Believe" },
-  { "rank": 131, "year": 1998, "artist": "Eiffel 65", "title": "Blue (Da Ba Dee)" },
-  { "rank": 132, "year": 1998, "artist": "The Offspring", "title": "Pretty Fly (For A White Guy)" },
-  { "rank": 133, "year": 1999, "artist": "Backstreet Boys", "title": "I Want It That Way" },
-  { "rank": 134, "year": 1999, "artist": "Britney Spears", "title": "(You Drive Me) Crazy" },
-  { "rank": 135, "year": 1999, "artist": "Britney Spears", "title": "...Baby One More Time" },
-  { "rank": 136, "year": 1999, "artist": "Darude", "title": "Sandstorm" },
-  { "rank": 137, "year": 1999, "artist": "GIGI D'AGOSTINO", "title": "Bla Bla Bla" },
-  { "rank": 138, "year": 1999, "artist": "Lou Bega", "title": "Mambo No. 5 (a Little Bit of...)" },
-  { "rank": 139, "year": 1999, "artist": "Vengaboys", "title": "We Like To Party! (The Vengabus)" },
-  { "rank": 140, "year": 2000, "artist": "*NSYNC", "title": "Bye Bye Bye" },
-  { "rank": 141, "year": 2000, "artist": "A Touch Of Class", "title": "Around the World (La La La La La)" },
-  { "rank": 142, "year": 2000, "artist": "Baha Men", "title": "Who Let The Dogs Out" },
-  { "rank": 143, "year": 2000, "artist": "Shaggy", "title": "It Wasn't Me" },
-  { "rank": 144, "year": 2000, "artist": "Sisqo", "title": "Thong Song" },
-  { "rank": 145, "year": 2000, "artist": "Wheatus", "title": "Teenage Dirtbag" },
-  { "rank": 146, "year": 2001, "artist": "GIGI D'AGOSTINO", "title": "L'Amour Toujours" },
-  { "rank": 147, "year": 2001, "artist": "Lasgo", "title": "Something" },
-  { "rank": 148, "year": 2001, "artist": "Nickelback", "title": "How You Remind Me" },
-  { "rank": 149, "year": 2001, "artist": "Smash Mouth", "title": "I'm A Believer" },
-  { "rank": 150, "year": 2002, "artist": "Avril Lavigne", "title": "Complicated" },
-  { "rank": 151, "year": 2002, "artist": "Avril Lavigne", "title": "Sk8er Boi" },
-  { "rank": 152, "year": 2002, "artist": "DJ Sammy", "title": "Heaven" },
-  { "rank": 153, "year": 2002, "artist": "Jennifer Lopez", "title": "Jenny from the Block" },
-  { "rank": 154, "year": 2002, "artist": "Kylie Minogue", "title": "Can't Get You out of My Head" },
-  { "rank": 155, "year": 2002, "artist": "Vanessa Carlton", "title": "A Thousand Miles" },
-  { "rank": 156, "year": 2002, "artist": "t.A.T.u.", "title": "All The Things She Said" },
-  { "rank": 157, "year": 2003, "artist": "Atomic Kitten", "title": "The Tide Is High" },
-  { "rank": 158, "year": 2003, "artist": "Britney Spears", "title": "Toxic" },
-  { "rank": 159, "year": 2003, "artist": "The Darkness", "title": "I Believe in a Thing Called Love" },
-  { "rank": 160, "year": 2004, "artist": "Daddy Yankee", "title": "Gasolina" },
-  { "rank": 161, "year": 2004, "artist": "Eamon", "title": "Fuck It (I Don't Want You Back)" },
-  { "rank": 162, "year": 2004, "artist": "Eric Prydz", "title": "Call on Me" },
-  { "rank": 163, "year": 2004, "artist": "Kelly Clarkson", "title": "Since U Been Gone" },
-  { "rank": 164, "year": 2004, "artist": "O-Zone", "title": "Dragostea din tei" },
-  { "rank": 165, "year": 2004, "artist": "USHER", "title": "Yeah!" },
-  { "rank": 166, "year": 2005, "artist": "Cascada", "title": "Everytime We Touch" },
-  { "rank": 167, "year": 2005, "artist": "Crazy Frog", "title": "Axel F" },
-  { "rank": 168, "year": 2005, "artist": "James Blunt", "title": "You're Beautiful" },
-  { "rank": 169, "year": 2005, "artist": "Nickelback", "title": "Rockstar" },
-  { "rank": 170, "year": 2005, "artist": "Shakira", "title": "Hips Don't Lie" },
-  { "rank": 171, "year": 2006, "artist": "Fergie", "title": "Glamorous" },
-  { "rank": 172, "year": 2006, "artist": "Gwen Stefani", "title": "The Sweet Escape" },
-  { "rank": 173, "year": 2006, "artist": "Justin Timberlake", "title": "SexyBack" },
-  { "rank": 174, "year": 2007, "artist": "Alex Gaudino", "title": "Destination Calabria" },
-  { "rank": 175, "year": 2008, "artist": "Flo Rida", "title": "Low" },
-  { "rank": 176, "year": 2008, "artist": "Lady Gaga", "title": "Just Dance" },
-  { "rank": 177, "year": 2008, "artist": "Sean Kingston", "title": "Beautiful Girls" },
-  { "rank": 178, "year": 2009, "artist": "Black Eyed Peas", "title": "I Gotta Feeling" },
-  { "rank": 179, "year": 2009, "artist": "Cascada", "title": "Evacuate The Dancefloor" },
-  { "rank": 180, "year": 2009, "artist": "Flo Rida", "title": "Right Round" },
-  { "rank": 181, "year": 2009, "artist": "Kesha", "title": "TiK ToK" },
-  { "rank": 182, "year": 2009, "artist": "Lady Gaga", "title": "Bad Romance" },
-  { "rank": 183, "year": 2009, "artist": "Owl City", "title": "Fireflies" },
-  { "rank": 184, "year": 2010, "artist": "Nicki Minaj", "title": "Super Bass" },
-  { "rank": 185, "year": 2010, "artist": "Train", "title": "Hey, Soul Sister" },
-  { "rank": 186, "year": 2011, "artist": "Jessie J", "title": "Price Tag" },
-  { "rank": 187, "year": 2012, "artist": "Carly Rae Jepsen", "title": "Call Me Maybe" },
-  { "rank": 188, "year": 2012, "artist": "Maroon 5", "title": "Payphone" },
-  { "rank": 189, "year": 2013, "artist": "Katy Perry", "title": "Dark Horse" },
-  { "rank": 190, "year": 2014, "artist": "Becky G", "title": "Shower" },
-  { "rank": 191, "year": 2015, "artist": "Charli xcx", "title": "Boom Clap" },
-  { "rank": 192, "year": 2015, "artist": "Justin Bieber", "title": "Sorry" },
-  { "rank": 193, "year": 2015, "artist": "Mark Ronson", "title": "Uptown Funk" },
-  { "rank": 194, "year": 2016, "artist": "Ava Max", "title": "So Am I" },
-  { "rank": 195, "year": 2018, "artist": "Ava Max", "title": "Sweet but Psycho" },
-  { "rank": 196, "year": 2019, "artist": "Shawn Mendes", "title": "Señorita" },
-  { "rank": 197, "year": 2020, "artist": "BTS", "title": "Dynamite" },
-  { "rank": 198, "year": 2022, "artist": "David Guetta", "title": "I'm Good (Blue)" },
-  { "rank": 199, "year": 2024, "artist": "ROSÉ", "title": "APT." },
-  { "rank": 200, "year": 2024, "artist": "Sabrina Carpenter", "title": "Espresso" }
+  {
+    "rank": 1,
+    "year": 1974,
+    "artist": "Barry White",
+    "title": "You're The First, The Last, My Everything"
+  },
+  {
+    "rank": 2,
+    "year": 1974,
+    "artist": "Blue Swede",
+    "title": "Hooked On A Feeling"
+  },
+  {
+    "rank": 3,
+    "year": 1974,
+    "artist": "George McCrae",
+    "title": "Rock Your Baby"
+  },
+  {
+    "rank": 4,
+    "year": 1975,
+    "artist": "ABBA",
+    "title": "Mamma Mia"
+  },
+  {
+    "rank": 5,
+    "year": 1975,
+    "artist": "ABBA",
+    "title": "SOS"
+  },
+  {
+    "rank": 6,
+    "year": 1975,
+    "artist": "Elton John",
+    "title": "Don't Go Breaking My Heart"
+  },
+  {
+    "rank": 7,
+    "year": 1975,
+    "artist": "KC & The Sunshine Band",
+    "title": "That's the Way (I Like It)"
+  },
+  {
+    "rank": 8,
+    "year": 1976,
+    "artist": "ABBA",
+    "title": "Dancing Queen"
+  },
+  {
+    "rank": 9,
+    "year": 1976,
+    "artist": "ABBA",
+    "title": "Money, Money, Money"
+  },
+  {
+    "rank": 10,
+    "year": 1976,
+    "artist": "Boney M.",
+    "title": "Daddy Cool"
+  },
+  {
+    "rank": 11,
+    "year": 1976,
+    "artist": "Boney M.",
+    "title": "Sunny"
+  },
+  {
+    "rank": 12,
+    "year": 1976,
+    "artist": "Rose Royce",
+    "title": "Car Wash"
+  },
+  {
+    "rank": 13,
+    "year": 1976,
+    "artist": "Thelma Houston",
+    "title": "Don't Leave Me This Way"
+  },
+  {
+    "rank": 14,
+    "year": 1977,
+    "artist": "ABBA",
+    "title": "Take A Chance On Me"
+  },
+  {
+    "rank": 15,
+    "year": 1977,
+    "artist": "Baccara",
+    "title": "Yes Sir, I Can Boogie"
+  },
+  {
+    "rank": 16,
+    "year": 1977,
+    "artist": "Bee Gees",
+    "title": "Stayin Alive"
+  },
+  {
+    "rank": 17,
+    "year": 1977,
+    "artist": "Boney M.",
+    "title": "Ma Baker"
+  },
+  {
+    "rank": 18,
+    "year": 1977,
+    "artist": "Dolly Parton",
+    "title": "Here You Come Again"
+  },
+  {
+    "rank": 19,
+    "year": 1978,
+    "artist": "Bee Gees",
+    "title": "Night Fever"
+  },
+  {
+    "rank": 20,
+    "year": 1978,
+    "artist": "Boney M.",
+    "title": "Rasputin"
+  },
+  {
+    "rank": 21,
+    "year": 1978,
+    "artist": "Boney M.",
+    "title": "Rivers of Babylon"
+  },
+  {
+    "rank": 22,
+    "year": 1978,
+    "artist": "Eruption",
+    "title": "One Way Ticket"
+  },
+  {
+    "rank": 23,
+    "year": 1978,
+    "artist": "John Travolta",
+    "title": "You're The One That I Want"
+  },
+  {
+    "rank": 24,
+    "year": 1978,
+    "artist": "Patrick Hernandez",
+    "title": "Born to Be Alive"
+  },
+  {
+    "rank": 25,
+    "year": 1978,
+    "artist": "Rod Stewart",
+    "title": "Da Ya Think I'm Sexy?"
+  },
+  {
+    "rank": 26,
+    "year": 1978,
+    "artist": "The Jacksons",
+    "title": "Blame It on the Boogie"
+  },
+  {
+    "rank": 27,
+    "year": 1979,
+    "artist": "ABBA",
+    "title": "Gimme! Gimme! Gimme! (A Man After Midnight)"
+  },
+  {
+    "rank": 28,
+    "year": 1979,
+    "artist": "ABBA",
+    "title": "Voulez-Vous"
+  },
+  {
+    "rank": 29,
+    "year": 1979,
+    "artist": "Anita Ward",
+    "title": "Ring My Bell"
+  },
+  {
+    "rank": 30,
+    "year": 1979,
+    "artist": "Bee Gees",
+    "title": "Tragedy"
+  },
+  {
+    "rank": 31,
+    "year": 1979,
+    "artist": "KISS",
+    "title": "I Was Made For Lovin' You"
+  },
+  {
+    "rank": 32,
+    "year": 1979,
+    "artist": "Sister Sledge",
+    "title": "We Are Family"
+  },
+  {
+    "rank": 33,
+    "year": 1979,
+    "artist": "The Buggles",
+    "title": "Video Killed The Radio Star"
+  },
+  {
+    "rank": 34,
+    "year": 1980,
+    "artist": "ABBA",
+    "title": "Lay All Your Love On Me"
+  },
+  {
+    "rank": 35,
+    "year": 1980,
+    "artist": "ABBA",
+    "title": "The Winner Takes It All"
+  },
+  {
+    "rank": 36,
+    "year": 1980,
+    "artist": "Air Supply",
+    "title": "All Out of Love"
+  },
+  {
+    "rank": 37,
+    "year": 1980,
+    "artist": "Barbra Streisand",
+    "title": "Woman in Love"
+  },
+  {
+    "rank": 38,
+    "year": 1980,
+    "artist": "Kool & The Gang",
+    "title": "Celebration"
+  },
+  {
+    "rank": 39,
+    "year": 1980,
+    "artist": "Lipps Inc.",
+    "title": "Funkytown"
+  },
+  {
+    "rank": 40,
+    "year": 1981,
+    "artist": "Kim Carnes",
+    "title": "Bette Davis Eyes"
+  },
+  {
+    "rank": 41,
+    "year": 1981,
+    "artist": "Men At Work",
+    "title": "Down Under"
+  },
+  {
+    "rank": 42,
+    "year": 1981,
+    "artist": "Soft Cell",
+    "title": "Tainted Love"
+  },
+  {
+    "rank": 43,
+    "year": 1982,
+    "artist": "Air Supply",
+    "title": "Making Love Out of Nothing at All"
+  },
+  {
+    "rank": 44,
+    "year": 1982,
+    "artist": "Bonnie Tyler",
+    "title": "Total Eclipse of the Heart"
+  },
+  {
+    "rank": 45,
+    "year": 1982,
+    "artist": "Culture Club",
+    "title": "Do You Really Want To Hurt Me"
+  },
+  {
+    "rank": 46,
+    "year": 1982,
+    "artist": "Daryl Hall & John Oates",
+    "title": "Maneater"
+  },
+  {
+    "rank": 47,
+    "year": 1982,
+    "artist": "Dexys Midnight Runners",
+    "title": "Come On Eileen"
+  },
+  {
+    "rank": 48,
+    "year": 1982,
+    "artist": "Musical Youth",
+    "title": "Pass The Dutchie"
+  },
+  {
+    "rank": 49,
+    "year": 1982,
+    "artist": "Survivor",
+    "title": "Eye of the Tiger"
+  },
+  {
+    "rank": 50,
+    "year": 1982,
+    "artist": "The Pointer Sisters",
+    "title": "I'm So Excited"
+  },
+  {
+    "rank": 51,
+    "year": 1982,
+    "artist": "The Weather Girls",
+    "title": "It's Raining Men"
+  },
+  {
+    "rank": 52,
+    "year": 1982,
+    "artist": "TOTO",
+    "title": "Africa"
+  },
+  {
+    "rank": 53,
+    "year": 1983,
+    "artist": "Culture Club",
+    "title": "Karma Chameleon"
+  },
+  {
+    "rank": 54,
+    "year": 1983,
+    "artist": "Cyndi Lauper",
+    "title": "Girls Just Want to Have Fun"
+  },
+  {
+    "rank": 55,
+    "year": 1983,
+    "artist": "Elton John",
+    "title": "I'm Still Standing"
+  },
+  {
+    "rank": 56,
+    "year": 1983,
+    "artist": "Lionel Richie",
+    "title": "All Night Long (All Night)"
+  },
+  {
+    "rank": 57,
+    "year": 1984,
+    "artist": "Alphaville",
+    "title": "Big in Japan"
+  },
+  {
+    "rank": 58,
+    "year": 1984,
+    "artist": "Alphaville",
+    "title": "Forever Young"
+  },
+  {
+    "rank": 59,
+    "year": 1984,
+    "artist": "Billy Ocean",
+    "title": "Caribbean Queen (No More Love On the Run)"
+  },
+  {
+    "rank": 60,
+    "year": 1984,
+    "artist": "George Michael",
+    "title": "Careless Whisper"
+  },
+  {
+    "rank": 61,
+    "year": 1984,
+    "artist": "Kenny Loggins",
+    "title": "Footloose"
+  },
+  {
+    "rank": 62,
+    "year": 1984,
+    "artist": "Laura Branigan",
+    "title": "Self Control"
+  },
+  {
+    "rank": 63,
+    "year": 1985,
+    "artist": "a-ha",
+    "title": "Take on Me"
+  },
+  {
+    "rank": 64,
+    "year": 1985,
+    "artist": "Baltimora",
+    "title": "Tarzan Boy"
+  },
+  {
+    "rank": 65,
+    "year": 1985,
+    "artist": "Dead Or Alive",
+    "title": "You Spin Me Round (Like a Record)"
+  },
+  {
+    "rank": 66,
+    "year": 1985,
+    "artist": "Falco",
+    "title": "Jeanny"
+  },
+  {
+    "rank": 67,
+    "year": 1985,
+    "artist": "Katrina & The Waves",
+    "title": "Walking On Sunshine"
+  },
+  {
+    "rank": 68,
+    "year": 1986,
+    "artist": "Berlin",
+    "title": "Take My Breath Away"
+  },
+  {
+    "rank": 69,
+    "year": 1986,
+    "artist": "Bon Jovi",
+    "title": "Livin' On A Prayer"
+  },
+  {
+    "rank": 70,
+    "year": 1986,
+    "artist": "Bonnie Tyler",
+    "title": "Holding Out for a Hero"
+  },
+  {
+    "rank": 71,
+    "year": 1986,
+    "artist": "Chris de Burgh",
+    "title": "The Lady In Red"
+  },
+  {
+    "rank": 72,
+    "year": 1986,
+    "artist": "Europe",
+    "title": "The Final Countdown"
+  },
+  {
+    "rank": 73,
+    "year": 1986,
+    "artist": "Spandau Ballet",
+    "title": "True"
+  },
+  {
+    "rank": 74,
+    "year": 1987,
+    "artist": "Bill Medley",
+    "title": "(I've Had) The Time Of My Life"
+  },
+  {
+    "rank": 75,
+    "year": 1987,
+    "artist": "Gipsy Kings",
+    "title": "Bamboléo"
+  },
+  {
+    "rank": 76,
+    "year": 1987,
+    "artist": "Rick Astley",
+    "title": "Never Gonna Give You Up"
+  },
+  {
+    "rank": 77,
+    "year": 1987,
+    "artist": "Salt-N-Pepa",
+    "title": "Push It"
+  },
+  {
+    "rank": 78,
+    "year": 1987,
+    "artist": "Whitney Houston",
+    "title": "I Wanna Dance with Somebody (Who Loves Me)"
+  },
+  {
+    "rank": 79,
+    "year": 1988,
+    "artist": "The Proclaimers",
+    "title": "I'm Gonna Be (500 Miles)"
+  },
+  {
+    "rank": 80,
+    "year": 1989,
+    "artist": "Debbie Gibson",
+    "title": "Lost in Your Eyes"
+  },
+  {
+    "rank": 81,
+    "year": 1989,
+    "artist": "Madonna",
+    "title": "Like a Prayer"
+  },
+  {
+    "rank": 82,
+    "year": 1989,
+    "artist": "Technotronic",
+    "title": "Pump Up The Jam"
+  },
+  {
+    "rank": 83,
+    "year": 1989,
+    "artist": "Tina Turner",
+    "title": "The Best"
+  },
+  {
+    "rank": 84,
+    "year": 1990,
+    "artist": "C & C Music Factory",
+    "title": "Gonna Make You Sweat (Everybody Dance Now)"
+  },
+  {
+    "rank": 85,
+    "year": 1990,
+    "artist": "Deee-Lite",
+    "title": "Groove Is in the Heart"
+  },
+  {
+    "rank": 86,
+    "year": 1990,
+    "artist": "MC Hammer",
+    "title": "U Can't Touch This"
+  },
+  {
+    "rank": 87,
+    "year": 1991,
+    "artist": "Cher",
+    "title": "The Shoop Shoop Song (It's In His Kiss)"
+  },
+  {
+    "rank": 88,
+    "year": 1991,
+    "artist": "Spin Doctors",
+    "title": "Two Princes"
+  },
+  {
+    "rank": 89,
+    "year": 1992,
+    "artist": "4 Non Blondes",
+    "title": "What's Up?"
+  },
+  {
+    "rank": 90,
+    "year": 1992,
+    "artist": "Ace of Base",
+    "title": "Happy Nation"
+  },
+  {
+    "rank": 91,
+    "year": 1992,
+    "artist": "SNAP!",
+    "title": "Rhythm Is a Dancer"
+  },
+  {
+    "rank": 92,
+    "year": 1992,
+    "artist": "Whitney Houston",
+    "title": "I Will Always Love You"
+  },
+  {
+    "rank": 93,
+    "year": 1993,
+    "artist": "Ace of Base",
+    "title": "All That She Wants"
+  },
+  {
+    "rank": 94,
+    "year": 1993,
+    "artist": "Ace of Base",
+    "title": "The Sign"
+  },
+  {
+    "rank": 95,
+    "year": 1993,
+    "artist": "Captain Hollywood Project",
+    "title": "More And More"
+  },
+  {
+    "rank": 96,
+    "year": 1993,
+    "artist": "Culture Beat",
+    "title": "Mr. Vain"
+  },
+  {
+    "rank": 97,
+    "year": 1994,
+    "artist": "2 Brothers On The 4th Floor",
+    "title": "Dreams (Will Come Alive)"
+  },
+  {
+    "rank": 98,
+    "year": 1994,
+    "artist": "All-4-One",
+    "title": "I Swear"
+  },
+  {
+    "rank": 99,
+    "year": 1994,
+    "artist": "Rednex",
+    "title": "Cotton Eye Joe"
+  },
+  {
+    "rank": 100,
+    "year": 1994,
+    "artist": "Reel 2 Real",
+    "title": "I Like to Move It"
+  },
+  {
+    "rank": 101,
+    "year": 1994,
+    "artist": "Whigfield",
+    "title": "Saturday Night"
+  },
+  {
+    "rank": 102,
+    "year": 1995,
+    "artist": "Corona",
+    "title": "The Rhythm Of The Night"
+  },
+  {
+    "rank": 103,
+    "year": 1995,
+    "artist": "Deep Blue Something",
+    "title": "Breakfast At Tiffany's"
+  },
+  {
+    "rank": 104,
+    "year": 1995,
+    "artist": "La Bouche",
+    "title": "Be My Lover"
+  },
+  {
+    "rank": 105,
+    "year": 1996,
+    "artist": "Backstreet Boys",
+    "title": "We've Got It Goin' On"
+  },
+  {
+    "rank": 106,
+    "year": 1996,
+    "artist": "Spice Girls",
+    "title": "Wannabe"
+  },
+  {
+    "rank": 107,
+    "year": 1996,
+    "artist": "The Cardigans",
+    "title": "Lovefool"
+  },
+  {
+    "rank": 108,
+    "year": 1997,
+    "artist": "*NSYNC",
+    "title": "I Want You Back"
+  },
+  {
+    "rank": 109,
+    "year": 1997,
+    "artist": "Aqua",
+    "title": "Barbie Girl"
+  },
+  {
+    "rank": 110,
+    "year": 1997,
+    "artist": "Aqua",
+    "title": "Doctor Jones"
+  },
+  {
+    "rank": 111,
+    "year": 1997,
+    "artist": "Backstreet Boys",
+    "title": "Everybody (Backstreet's Back)"
+  },
+  {
+    "rank": 112,
+    "year": 1997,
+    "artist": "Bellini",
+    "title": "Samba de Janeiro"
+  },
+  {
+    "rank": 113,
+    "year": 1997,
+    "artist": "Céline Dion",
+    "title": "My Heart Will Go On"
+  },
+  {
+    "rank": 114,
+    "year": 1997,
+    "artist": "Gala",
+    "title": "Freed From Desire"
+  },
+  {
+    "rank": 115,
+    "year": 1997,
+    "artist": "Natalie Imbruglia",
+    "title": "Torn"
+  },
+  {
+    "rank": 116,
+    "year": 1997,
+    "artist": "Robbie Williams",
+    "title": "Angels"
+  },
+  {
+    "rank": 117,
+    "year": 1997,
+    "artist": "Savage Garden",
+    "title": "Truly Madly Deeply"
+  },
+  {
+    "rank": 118,
+    "year": 1997,
+    "artist": "Shania Twain",
+    "title": "You're Still The One"
+  },
+  {
+    "rank": 119,
+    "year": 1997,
+    "artist": "Sixpence None The Richer",
+    "title": "Kiss Me"
+  },
+  {
+    "rank": 120,
+    "year": 1997,
+    "artist": "Will Smith",
+    "title": "Men In Black"
+  },
+  {
+    "rank": 121,
+    "year": 1997,
+    "artist": "Will Smith",
+    "title": "Miami"
+  },
+  {
+    "rank": 122,
+    "year": 1998,
+    "artist": "Alice Deejay",
+    "title": "Better Off Alone"
+  },
+  {
+    "rank": 123,
+    "year": 1998,
+    "artist": "Cartoons",
+    "title": "Witch Doctor"
+  },
+  {
+    "rank": 124,
+    "year": 1998,
+    "artist": "Cher",
+    "title": "Believe"
+  },
+  {
+    "rank": 125,
+    "year": 1998,
+    "artist": "Eiffel 65",
+    "title": "Blue (Da Ba Dee)"
+  },
+  {
+    "rank": 126,
+    "year": 1998,
+    "artist": "The Offspring",
+    "title": "Pretty Fly (For A White Guy)"
+  },
+  {
+    "rank": 127,
+    "year": 1999,
+    "artist": "Backstreet Boys",
+    "title": "I Want It That Way"
+  },
+  {
+    "rank": 128,
+    "year": 1999,
+    "artist": "Britney Spears",
+    "title": "...Baby One More Time"
+  },
+  {
+    "rank": 129,
+    "year": 1999,
+    "artist": "Britney Spears",
+    "title": "(You Drive Me) Crazy"
+  },
+  {
+    "rank": 130,
+    "year": 1999,
+    "artist": "Darude",
+    "title": "Sandstorm"
+  },
+  {
+    "rank": 131,
+    "year": 1999,
+    "artist": "GIGI D'AGOSTINO",
+    "title": "Bla Bla Bla"
+  },
+  {
+    "rank": 132,
+    "year": 1999,
+    "artist": "Lou Bega",
+    "title": "Mambo No. 5 (a Little Bit of...)"
+  },
+  {
+    "rank": 133,
+    "year": 1999,
+    "artist": "Vengaboys",
+    "title": "We Like To Party! (The Vengabus)"
+  },
+  {
+    "rank": 134,
+    "year": 2000,
+    "artist": "*NSYNC",
+    "title": "Bye Bye Bye"
+  },
+  {
+    "rank": 135,
+    "year": 2000,
+    "artist": "A Touch Of Class",
+    "title": "Around the World (La La La La La)"
+  },
+  {
+    "rank": 136,
+    "year": 2000,
+    "artist": "Baha Men",
+    "title": "Who Let The Dogs Out"
+  },
+  {
+    "rank": 137,
+    "year": 2000,
+    "artist": "Shaggy",
+    "title": "It Wasn't Me"
+  },
+  {
+    "rank": 138,
+    "year": 2000,
+    "artist": "Sisqo",
+    "title": "Thong Song"
+  },
+  {
+    "rank": 139,
+    "year": 2000,
+    "artist": "Wheatus",
+    "title": "Teenage Dirtbag"
+  },
+  {
+    "rank": 140,
+    "year": 2001,
+    "artist": "Destiny's Child",
+    "title": "Survivor"
+  },
+  {
+    "rank": 141,
+    "year": 2001,
+    "artist": "GIGI D'AGOSTINO",
+    "title": "L'Amour Toujours"
+  },
+  {
+    "rank": 142,
+    "year": 2001,
+    "artist": "Lasgo",
+    "title": "Something"
+  },
+  {
+    "rank": 143,
+    "year": 2001,
+    "artist": "Nickelback",
+    "title": "How You Remind Me"
+  },
+  {
+    "rank": 144,
+    "year": 2001,
+    "artist": "Smash Mouth",
+    "title": "I'm A Believer"
+  },
+  {
+    "rank": 145,
+    "year": 2002,
+    "artist": "Avril Lavigne",
+    "title": "Complicated"
+  },
+  {
+    "rank": 146,
+    "year": 2002,
+    "artist": "Avril Lavigne",
+    "title": "Sk8er Boi"
+  },
+  {
+    "rank": 147,
+    "year": 2002,
+    "artist": "DJ Sammy",
+    "title": "Heaven"
+  },
+  {
+    "rank": 148,
+    "year": 2002,
+    "artist": "Jennifer Lopez",
+    "title": "Jenny from the Block"
+  },
+  {
+    "rank": 149,
+    "year": 2002,
+    "artist": "Kylie Minogue",
+    "title": "Can't Get You out of My Head"
+  },
+  {
+    "rank": 150,
+    "year": 2002,
+    "artist": "Nelly",
+    "title": "Dilemma"
+  },
+  {
+    "rank": 151,
+    "year": 2002,
+    "artist": "t.A.T.u.",
+    "title": "All The Things She Said"
+  },
+  {
+    "rank": 152,
+    "year": 2002,
+    "artist": "Vanessa Carlton",
+    "title": "A Thousand Miles"
+  },
+  {
+    "rank": 153,
+    "year": 2003,
+    "artist": "Atomic Kitten",
+    "title": "The Tide Is High"
+  },
+  {
+    "rank": 154,
+    "year": 2003,
+    "artist": "Britney Spears",
+    "title": "Toxic"
+  },
+  {
+    "rank": 155,
+    "year": 2003,
+    "artist": "The Darkness",
+    "title": "I Believe in a Thing Called Love"
+  },
+  {
+    "rank": 156,
+    "year": 2004,
+    "artist": "Daddy Yankee",
+    "title": "Gasolina"
+  },
+  {
+    "rank": 157,
+    "year": 2004,
+    "artist": "Eamon",
+    "title": "Fuck It (I Don't Want You Back)"
+  },
+  {
+    "rank": 158,
+    "year": 2004,
+    "artist": "Eric Prydz",
+    "title": "Call on Me"
+  },
+  {
+    "rank": 159,
+    "year": 2004,
+    "artist": "Kelly Clarkson",
+    "title": "Since U Been Gone"
+  },
+  {
+    "rank": 160,
+    "year": 2004,
+    "artist": "O-Zone",
+    "title": "Dragostea din tei"
+  },
+  {
+    "rank": 161,
+    "year": 2004,
+    "artist": "USHER",
+    "title": "Yeah!"
+  },
+  {
+    "rank": 162,
+    "year": 2005,
+    "artist": "Cascada",
+    "title": "Everytime We Touch"
+  },
+  {
+    "rank": 163,
+    "year": 2005,
+    "artist": "Crazy Frog",
+    "title": "Axel F"
+  },
+  {
+    "rank": 164,
+    "year": 2005,
+    "artist": "James Blunt",
+    "title": "You're Beautiful"
+  },
+  {
+    "rank": 165,
+    "year": 2005,
+    "artist": "Nickelback",
+    "title": "Rockstar"
+  },
+  {
+    "rank": 166,
+    "year": 2005,
+    "artist": "Shakira",
+    "title": "Hips Don't Lie"
+  },
+  {
+    "rank": 167,
+    "year": 2006,
+    "artist": "Fergie",
+    "title": "Glamorous"
+  },
+  {
+    "rank": 168,
+    "year": 2006,
+    "artist": "Gwen Stefani",
+    "title": "The Sweet Escape"
+  },
+  {
+    "rank": 169,
+    "year": 2006,
+    "artist": "Justin Timberlake",
+    "title": "SexyBack"
+  },
+  {
+    "rank": 170,
+    "year": 2006,
+    "artist": "Nelly Furtado",
+    "title": "Promiscuous"
+  },
+  {
+    "rank": 171,
+    "year": 2007,
+    "artist": "Alex Gaudino",
+    "title": "Destination Calabria"
+  },
+  {
+    "rank": 172,
+    "year": 2008,
+    "artist": "Flo Rida",
+    "title": "Low"
+  },
+  {
+    "rank": 173,
+    "year": 2008,
+    "artist": "Lady Gaga",
+    "title": "Just Dance"
+  },
+  {
+    "rank": 174,
+    "year": 2008,
+    "artist": "Rihanna",
+    "title": "Don't Stop The Music"
+  },
+  {
+    "rank": 175,
+    "year": 2008,
+    "artist": "Sean Kingston",
+    "title": "Beautiful Girls"
+  },
+  {
+    "rank": 176,
+    "year": 2009,
+    "artist": "Black Eyed Peas",
+    "title": "I Gotta Feeling"
+  },
+  {
+    "rank": 177,
+    "year": 2009,
+    "artist": "Cascada",
+    "title": "Evacuate The Dancefloor"
+  },
+  {
+    "rank": 178,
+    "year": 2009,
+    "artist": "Flo Rida",
+    "title": "Right Round"
+  },
+  {
+    "rank": 179,
+    "year": 2009,
+    "artist": "Iyaz",
+    "title": "Replay"
+  },
+  {
+    "rank": 180,
+    "year": 2009,
+    "artist": "Kesha",
+    "title": "TiK ToK"
+  },
+  {
+    "rank": 181,
+    "year": 2009,
+    "artist": "Lady Gaga",
+    "title": "Bad Romance"
+  },
+  {
+    "rank": 182,
+    "year": 2009,
+    "artist": "Owl City",
+    "title": "Fireflies"
+  },
+  {
+    "rank": 183,
+    "year": 2010,
+    "artist": "Nicki Minaj",
+    "title": "Super Bass"
+  },
+  {
+    "rank": 184,
+    "year": 2010,
+    "artist": "Train",
+    "title": "Hey, Soul Sister"
+  },
+  {
+    "rank": 185,
+    "year": 2011,
+    "artist": "Jessie J",
+    "title": "Price Tag"
+  },
+  {
+    "rank": 186,
+    "year": 2012,
+    "artist": "Carly Rae Jepsen",
+    "title": "Call Me Maybe"
+  },
+  {
+    "rank": 187,
+    "year": 2012,
+    "artist": "Maroon 5",
+    "title": "Payphone"
+  },
+  {
+    "rank": 188,
+    "year": 2013,
+    "artist": "Katy Perry",
+    "title": "Dark Horse"
+  },
+  {
+    "rank": 189,
+    "year": 2014,
+    "artist": "Becky G",
+    "title": "Shower"
+  },
+  {
+    "rank": 190,
+    "year": 2015,
+    "artist": "Charli xcx",
+    "title": "Boom Clap"
+  },
+  {
+    "rank": 191,
+    "year": 2015,
+    "artist": "Justin Bieber",
+    "title": "Sorry"
+  },
+  {
+    "rank": 192,
+    "year": 2015,
+    "artist": "Mark Ronson",
+    "title": "Uptown Funk"
+  },
+  {
+    "rank": 193,
+    "year": 2016,
+    "artist": "Ava Max",
+    "title": "So Am I"
+  },
+  {
+    "rank": 194,
+    "year": 2018,
+    "artist": "Ava Max",
+    "title": "Sweet but Psycho"
+  },
+  {
+    "rank": 195,
+    "year": 2018,
+    "artist": "Camila Cabello",
+    "title": "Havana"
+  },
+  {
+    "rank": 196,
+    "year": 2019,
+    "artist": "Shawn Mendes",
+    "title": "Señorita"
+  },
+  {
+    "rank": 197,
+    "year": 2020,
+    "artist": "BTS",
+    "title": "Dynamite"
+  },
+  {
+    "rank": 198,
+    "year": 2022,
+    "artist": "David Guetta",
+    "title": "I'm Good (Blue)"
+  },
+  {
+    "rank": 199,
+    "year": 2024,
+    "artist": "ROSÉ",
+    "title": "APT."
+  },
+  {
+    "rank": 200,
+    "year": 2024,
+    "artist": "Sabrina Carpenter",
+    "title": "Espresso"
+  }
 ]
