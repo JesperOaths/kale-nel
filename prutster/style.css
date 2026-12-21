@@ -419,7 +419,12 @@ button:disabled {
   gap: 12px;
 }
 
-.pill-group,
+.pill-group {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
 .filter-chips {
   display: flex;
   flex-wrap: wrap;
@@ -442,9 +447,11 @@ button:disabled {
 
 .chip-lg {
   min-height: 52px;
-  min-width: 52px;
-  flex: 1;
-  font-size: 1.04rem;
+  min-width: 0;
+  padding: 8px 6px;
+  flex: 1 1 0;
+  font-size: 1.02rem;
+  white-space: nowrap;
 }
 
 .chip.selected {
@@ -1118,46 +1125,111 @@ body.edition-guilty .edition-tag {
   max-width: 100%;
   min-width: 0;
   min-height: clamp(205px, 32dvh, 265px);
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
   display: flex;
-  align-items: center;
-  padding: 10px 6px;
+  flex-direction: column;
+  padding: 10px;
   background: rgba(0, 0, 0, 0.28);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 20px;
 }
 
 .timeline-track {
-  display: inline-flex;
-  align-items: stretch;
-  gap: 12px;
-  width: max-content;
-  min-width: 100%;
+  margin: auto 0;
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  margin: 0;
-  padding: 4px 12px;
+  align-items: stretch;
+  gap: var(--tl-gap, 10px);
+  --card-w: clamp(142px, 14.5vw, 174px);
+  --card-h: clamp(186px, 26dvh, 224px);
+  --slot-w: clamp(92px, 9.5vw, 112px);
+  --year-fs: clamp(1.9rem, 3.1dvh, 2.45rem);
+  --title-fs: 0.94rem;
+  --artist-fs: 0.84rem;
+  --art-sz: 64px;
+  --thumb-sz: 54px;
+  --tl-gap: 10px;
+}
+
+.timeline-track.density-compact {
+  --card-w: clamp(114px, 11vw, 138px);
+  --card-h: clamp(138px, 19dvh, 170px);
+  --slot-w: clamp(64px, 6.2vw, 80px);
+  --year-fs: clamp(1.4rem, 2.3dvh, 1.85rem);
+  --title-fs: 0.8rem;
+  --artist-fs: 0.72rem;
+  --art-sz: 44px;
+  --thumb-sz: 38px;
+  --tl-gap: 8px;
+}
+
+.timeline-track.density-dense {
+  --card-w: clamp(96px, 9.2vw, 116px);
+  --card-h: clamp(108px, 14.5dvh, 134px);
+  --slot-w: clamp(52px, 4.8vw, 64px);
+  --year-fs: clamp(1.18rem, 1.9dvh, 1.5rem);
+  --title-fs: 0.72rem;
+  --artist-fs: 0.66rem;
+  --art-sz: 34px;
+  --thumb-sz: 30px;
+  --tl-gap: 6px;
+}
+
+.timeline-track.density-ultra {
+  --card-w: clamp(82px, 7.8vw, 100px);
+  --card-h: clamp(86px, 11.8dvh, 108px);
+  --slot-w: clamp(44px, 4.2vw, 56px);
+  --year-fs: clamp(1.04rem, 1.65dvh, 1.28rem);
+  --title-fs: 0.66rem;
+  --artist-fs: 0.6rem;
+  --art-sz: 26px;
+  --thumb-sz: 24px;
+  --tl-gap: 5px;
 }
 
 .hit-card {
-  width: clamp(148px, 15vw, 178px);
-  min-height: clamp(192px, 27dvh, 232px);
-  border-radius: 18px;
+  width: var(--card-w, clamp(142px, 14.5vw, 174px));
+  min-height: var(--card-h, clamp(186px, 26dvh, 224px));
+  border-radius: 16px;
   background: var(--card-cream);
   color: var(--card-ink);
-  padding: 11px 10px;
+  padding: 10px 8px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   align-items: center;
   text-align: center;
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.44);
-  border-top: 8px solid var(--gold);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.42);
+  border-top: 7px solid var(--gold);
   flex-shrink: 0;
   position: relative;
   overflow: hidden;
+}
+
+.timeline-track.density-dense .hit-card,
+.timeline-track.density-ultra .hit-card {
+  padding: 6px 6px;
+  border-radius: 13px;
+  border-top-width: 5px;
+}
+
+.timeline-track.density-ultra .hit-card-era {
+  display: none;
+}
+
+.timeline-track.density-ultra .hit-card-title {
+  -webkit-line-clamp: 1;
+}
+
+.timeline-track.density-dense .flipped-status-badge,
+.timeline-track.density-ultra .flipped-status-badge {
+  font-size: 0.6rem;
+  padding: 2px 6px;
 }
 
 .hit-card.era-1960 { border-top-color: #d97706; }
@@ -1176,9 +1248,9 @@ body.edition-guilty .edition-tag {
 }
 
 .hit-card-thumb {
-  width: 58px;
-  height: 58px;
-  border-radius: 10px;
+  width: var(--thumb-sz, 54px);
+  height: var(--thumb-sz, 54px);
+  border-radius: 9px;
   object-fit: cover;
   border: 1.5px solid rgba(26, 17, 41, 0.22);
   flex-shrink: 0;
@@ -1204,8 +1276,8 @@ body.edition-guilty .edition-tag {
 
 .hit-card.flipped-card .hit-card-art-wrap {
   position: relative;
-  width: 70px;
-  height: 70px;
+  width: var(--art-sz, 64px);
+  height: var(--art-sz, 64px);
   border-radius: 50%;
   overflow: hidden;
   border: 2px solid rgba(255, 255, 255, 0.5);
@@ -1257,20 +1329,20 @@ body.edition-guilty .edition-tag {
 }
 
 .hit-card-era {
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 900;
   letter-spacing: 0.08em;
   opacity: 0.72;
 }
 
 .hit-card-year {
-  font-size: clamp(1.9rem, 3.2dvh, 2.5rem);
+  font-size: var(--year-fs, clamp(1.9rem, 3.1dvh, 2.45rem));
   font-weight: 900;
   line-height: 1;
 }
 
 .hit-card-title {
-  font-size: 0.94rem;
+  font-size: var(--title-fs, 0.94rem);
   font-weight: 900;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -1280,7 +1352,7 @@ body.edition-guilty .edition-tag {
 }
 
 .hit-card-artist {
-  font-size: 0.84rem;
+  font-size: var(--artist-fs, 0.84rem);
   font-weight: 700;
   opacity: 0.82;
   white-space: nowrap;
@@ -1290,10 +1362,11 @@ body.edition-guilty .edition-tag {
 }
 
 .slot-btn {
-  min-width: clamp(98px, 10vw, 118px);
-  min-height: clamp(192px, 27dvh, 232px);
-  padding: 10px 8px;
-  border-radius: 18px;
+  min-width: var(--slot-w, clamp(92px, 9.5vw, 112px));
+  max-width: calc(var(--slot-w, 112px) + 18px);
+  min-height: var(--card-h, clamp(186px, 26dvh, 224px));
+  padding: 8px 6px;
+  border-radius: 16px;
   background: rgba(45, 226, 230, 0.1);
   border: 3px dashed rgba(45, 226, 230, 0.55);
   color: var(--cyan);
@@ -1301,12 +1374,36 @@ body.edition-guilty .edition-tag {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   flex-shrink: 0;
-  font-size: 0.96rem;
+  font-size: 0.92rem;
   font-weight: 900;
   text-align: center;
   white-space: pre-line;
+}
+
+.timeline-track.density-compact .slot-btn {
+  font-size: 0.82rem;
+  border-radius: 14px;
+}
+
+.timeline-track.density-dense .slot-btn {
+  font-size: 0.74rem;
+  padding: 5px 4px;
+  border-width: 2px;
+  border-radius: 13px;
+}
+
+.timeline-track.density-ultra .slot-btn {
+  font-size: 0.66rem;
+  padding: 4px 3px;
+  border-width: 2px;
+  border-radius: 12px;
+}
+
+.timeline-track.density-dense .slot-plus,
+.timeline-track.density-ultra .slot-plus {
+  font-size: 1.05rem;
 }
 
 .slot-btn:hover:not(:disabled) {

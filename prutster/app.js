@@ -47,6 +47,7 @@
   let stealPickerOpen = false;
   let sfxEnabled = true;
   let wakeLock = null;
+  let lastTimelineCounts = null;
 
   // Audio + background prefetch state
   const audioEl = new Audio();
@@ -575,6 +576,11 @@
       img.src = card.cover;
       img.alt = card.title || "Album Art";
       img.loading = "lazy";
+      img.onerror = () => {
+        if (img.dataset.fallback) return;
+        img.dataset.fallback = "1";
+        img.src = "./assets/prutster-vinyl-label.jpg";
+      };
       el.appendChild(img);
     }
 
@@ -609,6 +615,11 @@
     img.className = "hit-card-art";
     img.src = rev.cover || "./assets/prutster-vinyl-label.jpg";
     img.alt = rev.title || "Revealed Record";
+    img.onerror = () => {
+      if (img.dataset.fallback) return;
+      img.dataset.fallback = "1";
+      img.src = "./assets/prutster-vinyl-label.jpg";
+    };
     artWrap.appendChild(img);
 
     const yr = document.createElement("div");
@@ -708,6 +719,8 @@
       : null;
 
     let scrollFocusEl = null;
+    let cardCount = 0;
+    let slotCount = 0;
 
     for (let i = 0; i <= timeline.length; i++) {
       const challengeOnSlot = cur.challenges.find((c) => c.slotIndex === i);
@@ -718,6 +731,7 @@
       if (isRevealedHere) {
         const flippedEl = buildFlippedRowCard(rev, res);
         track.appendChild(flippedEl);
+        cardCount += 1;
         scrollFocusEl = flippedEl;
       } else if (isPlacedHere) {
         const mysteryCard = buildTimelineCard({ year: 2000 }, true);
@@ -726,6 +740,7 @@
           mysteryCard.querySelector(".hit-card-year").textContent = String(cur.exactYear);
         }
         track.appendChild(mysteryCard);
+        cardCount += 1;
         scrollFocusEl = mysteryCard;
       } else if (isWinningStealSlot) {
         const winSlot = document.createElement("div");
@@ -737,6 +752,7 @@
         txt.textContent = `STOLEN\n${winningSteal.playerName}`;
         winSlot.append(icon, txt);
         track.appendChild(winSlot);
+        slotCount += 1;
       } else if (canActivePick || (inChallenge && (armedChallengerId || challengeOnSlot))) {
         const slotBtn = document.createElement("button");
         slotBtn.type = "button";
@@ -784,20 +800,39 @@
           }
         });
         track.appendChild(slotBtn);
+        slotCount += 1;
       }
 
       if (i < timeline.length) {
         track.appendChild(buildTimelineCard(timeline[i], false));
+        cardCount += 1;
       }
     }
+
+    lastTimelineCounts = { cardCount, slotCount };
+    applyTimelineDensity(track, cardCount, slotCount);
 
     if (scrollFocusEl) {
       requestAnimationFrame(() => {
         try {
-          scrollFocusEl.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+          scrollFocusEl.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
         } catch {}
       });
     }
+  }
+
+  function applyTimelineDensity(track, cardCount, slotCount) {
+    const scroller = $("timeline-scroller");
+    const availW = (scroller && scroller.clientWidth) ? scroller.clientWidth : 760;
+    const total = cardCount + slotCount;
+    const est = cardCount * 168 + slotCount * 106 + Math.max(0, total - 1) * 10;
+    let density = "density-normal";
+    if (est > availW - 24) {
+      if (total <= 10) density = "density-compact";
+      else if (total <= 16) density = "density-dense";
+      else density = "density-ultra";
+    }
+    track.className = "timeline-track " + density;
   }
 
   function renderDocks() {
@@ -955,8 +990,14 @@
       $("reveal-song-title").textContent = rev.title;
       $("reveal-song-artist").textContent = rev.artist;
       if (rev.cover) {
-        $("reveal-cover-img").src = rev.cover;
-        $("reveal-cover-img").hidden = false;
+        const covImg = $("reveal-cover-img");
+        covImg.onerror = () => {
+          covImg.hidden = true;
+          $("reveal-era-fallback").hidden = false;
+          $("reveal-era-fallback").textContent = String(Math.floor(rev.year / 10) * 10) + "s";
+        };
+        covImg.src = rev.cover;
+        covImg.hidden = false;
         $("reveal-era-fallback").hidden = true;
       } else {
         $("reveal-cover-img").hidden = true;
@@ -1286,6 +1327,15 @@
       localStorage.removeItem(STORE_KEY);
     }
   }
+
+  let resizeTimer = null;
+  window.addEventListener("resize", () => {
+    if (!state || state.phase === "finished" || !lastTimelineCounts) return;
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      applyTimelineDensity($("timeline-track"), lastTimelineCounts.cardCount, lastTimelineCounts.slotCount);
+    }, 80);
+  });
 
   boot();
 })();
