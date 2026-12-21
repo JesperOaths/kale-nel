@@ -13,6 +13,7 @@ from pathlib import Path
 import re
 import sqlite3
 import sys
+import threading
 import time
 import unicodedata
 import urllib.error
@@ -40,6 +41,8 @@ DEFAULT_PRUTSTER_DB = Path(os.environ.get(
 ))
 
 _USER_AGENT = "PrutsterS21/1.0 (+https://kalenel.nl/prutster)"
+_ITUNES_LOCK = threading.Lock()
+_ITUNES_NEXT_AT = 0.0
 _YEAR_RE = re.compile(r"(19[4-9]\d|20[0-2]\d)")
 _SPOTIFY_ID_RE = re.compile(r"^spotify:track:([A-Za-z0-9]{22})$")
 _TRIBUTE_HINTS = (
@@ -189,6 +192,7 @@ def fetch_itunes_earliest_year(
     decades: list[str],
 ) -> tuple[int | None, str]:
     """Query iTunes Search API and return the earliest credible original release year."""
+    global _ITUNES_NEXT_AT
     clean_title = strip_title_noise(title) or title
     query = urllib.parse.urlencode({
         "term": f"{artist} {clean_title}",
@@ -196,6 +200,11 @@ def fetch_itunes_earliest_year(
         "limit": 12,
         "country": "NL",
     })
+    with _ITUNES_LOCK:
+        wait = _ITUNES_NEXT_AT - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+        _ITUNES_NEXT_AT = time.monotonic() + 0.35
     try:
         raw = _http_get_text("https://itunes.apple.com/search?" + query, timeout=8.0)
         results = json.loads(raw).get("results") or []
