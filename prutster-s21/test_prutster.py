@@ -9,7 +9,15 @@ import tempfile
 import unittest
 
 from prutster_audio import extract_clip
-from prutster_catalog import catalog_summary, init_prutster_db, load_guilty_pleasure_years, parse_id3_year, resolve_local_year
+from prutster_catalog import (
+    build_catalog,
+    catalog_summary,
+    init_prutster_db,
+    load_guilty_pleasure_years,
+    parse_id3_year,
+    read_extra_tracks,
+    resolve_local_year,
+)
 from prutster_engine import PrutsterEngine, is_chronological_valid
 
 
@@ -235,6 +243,75 @@ class PrutsterTests(unittest.TestCase):
             self.assertEqual((yr, src), (1998, "guilty_db"))
         finally:
             g_engine.close()
+
+    def test_extra_tracks_sync_and_guilty_mode(self) -> None:
+        tunerush_db = Path(self.tmp.name) / "library.sqlite3"
+        with sqlite3.connect(tunerush_db) as tr:
+            tr.executescript(
+                """
+                CREATE TABLE recordings (sha256 TEXT PRIMARY KEY, extension TEXT);
+                CREATE TABLE tunerush_playable_catalog (
+                    spotify_uri TEXT, title TEXT, artist TEXT, genres_json TEXT,
+                    decades_json TEXT, rank INTEGER, sha256 TEXT, duration_ms INTEGER,
+                    playlist INTEGER, position INTEGER
+                );
+                CREATE TABLE catalog (
+                    catalog_id TEXT, title TEXT, artist TEXT, genres_json TEXT,
+                    decades_json TEXT, rank INTEGER, spotify_uri TEXT, sha256 TEXT
+                );
+                """
+            )
+        extra_sha = "ab" * 32
+        _make_synthetic_mp3(self.tracks_dir / f"{extra_sha}.mp3", frames=1000, id3_year=2000)
+        extra_json = Path(self.tmp.name) / "extra_tracks.json"
+        extra_json.write_text(json.dumps([
+            {
+                "sha256": extra_sha,
+                "catalog_id": "prutster-guilty:01:20",
+                "title": "Ik Heb De Hele Nacht Liggen Dromen",
+                "artist": "Wolter Kroes",
+                "year": 2000,
+                "year_source": "guilty_db",
+                "genres": ["pop", "party"],
+                "decades": ["2000"],
+            },
+            {
+                "sha256": "cd" * 32,
+                "catalog_id": "prutster-guilty:missing",
+                "title": "Missing",
+                "artist": "Ghost",
+                "year": 1999,
+            },
+        ]), encoding="utf-8")
+
+        loaded = read_extra_tracks(extra_json, self.tracks_dir)
+        self.assertEqual(len(loaded), 1)
+        self.assertEqual(loaded[0]["sha256"], extra_sha)
+
+        out_db = Path(self.tmp.name) / "extra_prutster.sqlite3"
+        summary1 = build_catalog(
+            tunerush_db=tunerush_db,
+            tracks_dir=self.tracks_dir,
+            csv_path=Path(self.tmp.name) / "none.csv",
+            prutster_db=out_db,
+            extra_tracks_json=extra_json,
+            online=False,
+        )
+        self.assertEqual(summary1["totalTracks"], 1)
+        self.assertEqual(summary1["tracksWithYear"], 1)
+        self.assertEqual(summary1["localResolvedPass"], 1)
+
+        # Idempotent rebuild keeps track and year intact
+        summary2 = build_catalog(
+            tunerush_db=tunerush_db,
+            tracks_dir=self.tracks_dir,
+            csv_path=Path(self.tmp.name) / "none.csv",
+            prutster_db=out_db,
+            extra_tracks_json=extra_json,
+            online=False,
+        )
+        self.assertEqual(summary2["totalTracks"], 1)
+        self.assertEqual(summary2["tracksWithYear"], 1)
 
 
 if __name__ == "__main__":

@@ -39,6 +39,10 @@ DEFAULT_PRUTSTER_DB = Path(os.environ.get(
     "PRUTSTER_DB",
     str(_BASE_HOME / ".prutster" / "prutster.sqlite3"),
 ))
+DEFAULT_EXTRA_TRACKS_JSON = Path(os.environ.get(
+    "PRUTSTER_EXTRA_TRACKS_JSON",
+    str(_BASE_HOME / ".prutster" / "extra_tracks.json"),
+))
 _DIR = Path(__file__).resolve().parent
 DEFAULT_GUILTY_JSON = _DIR / "guilty_pleasures_db.json" if (_DIR / "guilty_pleasures_db.json").is_file() else _DIR / "guilty_pleasures_200.json"
 
@@ -46,6 +50,7 @@ _USER_AGENT = "PrutsterS21/1.0 (+https://kalenel.nl/prutster)"
 _ITUNES_LOCK = threading.Lock()
 _ITUNES_NEXT_AT = 0.0
 _YEAR_RE = re.compile(r"(19[4-9]\d|20[0-2]\d)")
+_SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 _SPOTIFY_ID_RE = re.compile(r"^spotify:track:([A-Za-z0-9]{22})$")
 _TRIBUTE_HINTS = (
     "karaoke", "tribute", "cover band", "made famous by", "originally performed",
@@ -386,6 +391,64 @@ def read_tunerush_source(tunerush_db: Path, tracks_dir: Path) -> tuple[list[dict
     return list(dedup.values()), audit_years
 
 
+def read_extra_tracks(extra_json: Path, tracks_dir: Path) -> list[dict]:
+    """Read Prutster-owned extra tracks from JSON whose MP3s exist in `tracks_dir`."""
+    p = Path(extra_json)
+    if not p.is_file():
+        return []
+    try:
+        items = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    if not isinstance(items, list):
+        return []
+    out: list[dict] = []
+    seen_shas: set[str] = set()
+    for idx, item in enumerate(items):
+        if not isinstance(item, dict):
+            continue
+        sha = str(item.get("sha256") or "").strip().lower()
+        if not _SHA_RE.fullmatch(sha) or sha in seen_shas:
+            continue
+        mp3_path = tracks_dir / f"{sha}.mp3"
+        if not mp3_path.is_file() or mp3_path.is_symlink():
+            continue
+        title = str(item.get("title") or "").strip()
+        artist = str(item.get("artist") or "").strip()
+        if not title or not artist:
+            continue
+        year: int | None = None
+        if item.get("year") is not None:
+            try:
+                y = int(item["year"])
+                if 1940 <= y <= 2029:
+                    year = y
+            except (TypeError, ValueError):
+                year = None
+        genres = sorted(set(str(g) for g in (item.get("genres") or []) if g))
+        decades = sorted(set(str(d) for d in (item.get("decades") or []) if d))
+        if not decades and year is not None:
+            decades = [str((year // 10) * 10)]
+        spotify_uri = str(item.get("spotify_uri") or "").strip()
+        if spotify_uri and not spotify_uri.startswith("spotify:track:"):
+            spotify_uri = ""
+        seen_shas.add(sha)
+        out.append({
+            "sha256": sha,
+            "catalog_id": str(item.get("catalog_id") or f"prutster-extra:{idx + 1}"),
+            "title": title,
+            "artist": artist,
+            "year": year,
+            "year_source": str(item.get("year_source") or "extra_manifest"),
+            "genres": genres,
+            "decades": decades,
+            "spotify_uri": spotify_uri,
+            "rank": int(item.get("rank") or 0),
+            "duration_ms": int(item.get("duration_ms") or 0),
+        })
+    return out
+
+
 def resolve_local_year(
     track: dict,
     audit_years: dict[str, int],
@@ -399,6 +462,15 @@ def resolve_local_year(
 
     if sha in audit_years:
         return audit_years[sha], "audit"
+
+    pre_year = track.get("year")
+    if pre_year is not None:
+        try:
+            py = int(pre_year)
+        except (TypeError, ValueError):
+            py = None
+        if py is not None and 1940 <= py <= 2029:
+            return py, str(track.get("year_source") or "extra_manifest")
 
     csv_key = (norm(track["artist"]), norm(track["title"]))
     if csv_key in csv_years and year_matches_decades(csv_years[csv_key], decades):
@@ -447,13 +519,19 @@ def build_catalog(
     tracks_dir: Path = DEFAULT_TRACKS_DIR,
     csv_path: Path = DEFAULT_CSV_PATH,
     prutster_db: Path = DEFAULT_PRUTSTER_DB,
+    extra_tracks_json: Path = DEFAULT_EXTRA_TRACKS_JSON,
     online: bool = True,
     force: bool = False,
     workers: int = 6,
     limit: int | None = None,
 ) -> dict:
-    """Sync Tune Rush tracks into Prutster's SQLite catalog and enrich release years."""
+    """Sync Tune Rush and Prutster extra tracks into SQLite and enrich release years."""
     tracks, audit_years = read_tunerush_source(tunerush_db, tracks_dir)
+    seen_shas = {t["sha256"] for t in tracks}
+    for extra in read_extra_tracks(extra_tracks_json, tracks_dir):
+        if extra["sha256"] not in seen_shas:
+            tracks.append(extra)
+            seen_shas.add(extra["sha256"])
     csv_years = _load_expansion_csv_years(csv_path)
     guilty_years = load_guilty_pleasure_years()
     conn = init_prutster_db(prutster_db)
