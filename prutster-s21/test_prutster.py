@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 import sqlite3
 import tempfile
+import threading
+import time
 import unittest
 
 from prutster_audio import extract_clip
@@ -312,6 +314,40 @@ class PrutsterTests(unittest.TestCase):
         )
         self.assertEqual(summary2["totalTracks"], 1)
         self.assertEqual(summary2["tracksWithYear"], 1)
+
+    def test_reveal_does_not_block_on_slow_cover_resolver(self) -> None:
+        release = threading.Event()
+        called = threading.Event()
+
+        def slow_cover(*_):
+            called.set()
+            release.wait(timeout=3.0)
+            return "https://i.scdn.co/image/late"
+
+        fast_engine = PrutsterEngine(
+            sessions_db=Path(self.tmp.name) / "slow_sessions.sqlite3",
+            catalog_db=self.catalog_db,
+            tracks_dir=self.tracks_dir,
+            cover_resolver=slow_cover,
+        )
+        try:
+            res = fast_engine.create_session({
+                "players": [{"name": "A"}, {"name": "B"}],
+                "targetCards": 6,
+                "startingTokens": 2,
+                "clipSeconds": 20,
+            })
+            tok = res["token"]
+            called.wait(timeout=1.0)
+            fast_engine.apply_action(tok, {"op": "place", "slotIndex": 0})
+            t0 = time.monotonic()
+            rev = fast_engine.apply_action(tok, {"op": "reveal"})["state"]
+            elapsed = time.monotonic() - t0
+            self.assertLess(elapsed, 0.5)
+            self.assertEqual(rev["phase"], "revealed")
+        finally:
+            release.set()
+            fast_engine.close()
 
 
 if __name__ == "__main__":

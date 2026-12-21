@@ -13,7 +13,7 @@ import random
 import re
 import secrets
 import sqlite3
-from threading import RLock
+from threading import Lock, RLock, Thread
 import time
 import urllib.error
 import urllib.parse
@@ -145,6 +145,8 @@ class PrutsterEngine:
         self.cover_resolver = cover_resolver or resolve_cover_for_revealed
         self.guilty_json = Path(guilty_json)
         self._lock = RLock()
+        self._cover_lock = Lock()
+        self._prefetched_covers: dict[str, str | None] = {}
         self._sessions: dict[str, dict] = {}
 
         self.sessions_db.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -282,6 +284,22 @@ class PrutsterEngine:
             "cover": None,
             "resolution": None,
         }
+        Thread(
+            target=self._prefetch_cover,
+            args=(ticket, track.get("spotifyUri", ""), track.get("artist", ""), track.get("title", "")),
+            daemon=True,
+        ).start()
+
+    def _prefetch_cover(self, ticket: str, spotify_uri: str, artist: str, title: str) -> None:
+        """Resolve reveal artwork asynchronously while players listen to the clip."""
+        try:
+            cover = self.cover_resolver(spotify_uri, artist, title)
+        except Exception:
+            cover = None
+        with self._cover_lock:
+            self._prefetched_covers[ticket] = cover
+            while len(self._prefetched_covers) > 64:
+                self._prefetched_covers.pop(next(iter(self._prefetched_covers)), None)
 
     def create_session(self, payload: dict) -> dict:
         if not isinstance(payload, dict):
@@ -634,10 +652,8 @@ class PrutsterEngine:
                 for ch in cur["challenges"]:
                     c_idx = next(i for i, p in enumerate(s["players"]) if p["id"] == ch["playerId"])
                     self._set_player_tokens(s, c_idx, self._player_tokens(s, c_idx) - 1)
-                track = cur["track"]
-                cur["cover"] = self.cover_resolver(
-                    track.get("spotifyUri", ""), track.get("artist", ""), track.get("title", "")
-                )
+                with self._cover_lock:
+                    cur["cover"] = self._prefetched_covers.pop(cur["ticket"], None)
                 cur["resolution"] = self._compute_resolution(s)
                 s["phase"] = "revealed"
 

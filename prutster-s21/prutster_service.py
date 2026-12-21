@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import http.client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import ipaddress
 import json
@@ -10,10 +11,9 @@ import os
 from pathlib import Path
 import re
 import socket
+import ssl
 import threading
 import time
-import urllib.error
-import urllib.request
 from urllib.parse import parse_qs, urlsplit
 
 from prutster_audio import extract_clip
@@ -27,7 +27,7 @@ SECRET_PATH = Path(os.environ.get(
     "PRUTSTER_SECRET_PATH",
     str(_BASE_HOME / ".prutster" / "worker-secret"),
 ))
-WORKER_THREADS = int(os.environ.get("PRUTSTER_BRIDGE_WORKERS", "2"))
+WORKER_THREADS = int(os.environ.get("PRUTSTER_BRIDGE_WORKERS", "4"))
 LOCAL_UPSTREAM = f"http://127.0.0.1:{PORT}"
 _SECRET_RE = re.compile(r"^[0-9a-f]{64}$")
 _AUDIO_TICKET_RE = re.compile(r"^/api/audio/([A-Za-z0-9_-]{24,48})$")
@@ -203,13 +203,67 @@ class DualStackServer(ThreadingHTTPServer):
         super().server_bind()
 
 
-class NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):
-        return None
+class _KeepAliveClient:
+    """Thread-local persistent HTTP/1.1 or HTTPS connection with transparent reconnect."""
+
+    def __init__(self, scheme: str, host: str, port: int, timeout: float = 25.0):
+        self.scheme = scheme
+        self.host = host
+        self.port = port
+        self.timeout = timeout
+        self._conn: http.client.HTTPConnection | None = None
+        self._ssl_ctx = ssl.create_default_context() if scheme == "https" else None
+
+    def _connect(self) -> http.client.HTTPConnection:
+        if self._conn is None:
+            if self.scheme == "https":
+                self._conn = http.client.HTTPSConnection(
+                    self.host, self.port, timeout=self.timeout, context=self._ssl_ctx
+                )
+            else:
+                self._conn = http.client.HTTPConnection(
+                    self.host, self.port, timeout=self.timeout
+                )
+        return self._conn
+
+    def close(self) -> None:
+        if self._conn is not None:
+            try:
+                self._conn.close()
+            except OSError:
+                pass
+            self._conn = None
+
+    def request(
+        self,
+        method: str,
+        path: str,
+        body: bytes | None = None,
+        headers: dict[str, str] | None = None,
+        timeout: float | None = None,
+    ) -> tuple[int, dict[str, str], bytes]:
+        req_headers = {"Connection": "keep-alive", **(headers or {})}
+        for attempt in range(2):
+            conn = self._connect()
+            try:
+                conn.request(method, path, body=body, headers=req_headers)
+                if conn.sock is not None and timeout is not None:
+                    conn.sock.settimeout(timeout)
+                resp = conn.getresponse()
+                raw = resp.read()
+                out_headers = {k.lower(): v for k, v in resp.getheaders()}
+                if resp.will_close:
+                    self.close()
+                return resp.status, out_headers, raw
+            except (http.client.HTTPException, OSError, TimeoutError):
+                self.close()
+                if attempt == 1:
+                    raise
+        raise RuntimeError("Unreachable keep-alive retry")
 
 
-def _execute_local_job(job: dict) -> tuple[int, str, dict[str, str], bytes]:
-    """Forward a bridged job cleanly to S21's local HTTP server."""
+def _execute_local_job(job: dict, local_client: _KeepAliveClient) -> tuple[int, str, dict[str, str], bytes]:
+    """Forward a bridged job cleanly to S21's local HTTP server over keep-alive."""
     method = str(job.get("method") or "GET").upper()
     path = str(job.get("path") or "/api/health")
     headers = dict(job.get("headers") or {})
@@ -218,50 +272,55 @@ def _execute_local_job(job: dict) -> tuple[int, str, dict[str, str], bytes]:
     if body is not None and "Content-Type" not in headers:
         headers["Content-Type"] = "application/json"
 
-    req = urllib.request.Request(LOCAL_UPSTREAM + path, data=body, headers=headers, method=method)
     try:
-        with urllib.request.urlopen(req, timeout=14) as resp:
-            raw = resp.read()
-            out_headers = {}
-            for h in ("Content-Range", "Accept-Ranges"):
-                if resp.headers.get(h):
-                    out_headers[h] = resp.headers[h]
-            return resp.status, resp.headers.get("Content-Type", "application/json; charset=utf-8"), out_headers, raw
-    except urllib.error.HTTPError as err:
-        raw = err.read()
-        return err.code, err.headers.get("Content-Type", "application/json; charset=utf-8"), {}, raw
+        status, resp_headers, raw = local_client.request(method, path, body=body, headers=headers, timeout=14.0)
+        out_headers = {}
+        for key, canonical in (("content-range", "Content-Range"), ("accept-ranges", "Accept-Ranges")):
+            if resp_headers.get(key):
+                out_headers[canonical] = resp_headers[key]
+        ctype = resp_headers.get("content-type", "application/json; charset=utf-8")
+        return status, ctype, out_headers, raw
     except Exception as err:
         raw = json.dumps({"error": f"S21 upstream error: {type(err).__name__}"}).encode("utf-8")
         return 502, "application/json; charset=utf-8", {}, raw
 
 
 def _bridge_worker_loop(worker_idx: int, secret: str) -> None:
-    """Adaptive long-poll bridge client running inside S21 Termux."""
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
-    poll_url = f"{BRIDGE_BASE}/_prutster/worker/poll"
-    reply_url = f"{BRIDGE_BASE}/_prutster/worker/reply"
+    """Adaptive long-poll keep-alive bridge client running inside S21 Termux."""
+    parsed = urlsplit(BRIDGE_BASE)
+    scheme = (parsed.scheme or "https").lower()
+    host = parsed.hostname or "kalenel.nl"
+    port = parsed.port or (443 if scheme == "https" else 80)
+    prefix = parsed.path.rstrip("/")
+    poll_path = f"{prefix}/_prutster/worker/poll"
+    reply_path = f"{prefix}/_prutster/worker/reply"
+
+    bridge_client = _KeepAliveClient(scheme, host, port, timeout=25.0)
+    local_client = _KeepAliveClient("http", "127.0.0.1", PORT, timeout=14.0)
     errors = 0
     print(f"Prutster bridge worker #{worker_idx} connected to {BRIDGE_BASE}", flush=True)
 
     while True:
         try:
-            req = urllib.request.Request(
-                poll_url,
+            status, headers, raw = bridge_client.request(
+                "GET",
+                poll_path,
                 headers={
                     "X-Prutster-Worker-Secret": secret,
                     "X-Prutster-Worker-Id": f"s21-w{worker_idx}",
                     "Accept": "application/json",
                     "User-Agent": "PrutsterS21Bridge/1.0",
                 },
-                method="GET",
+                timeout=25.0,
             )
-            with opener.open(req, timeout=25) as resp:
-                mode = (resp.headers.get("X-Prutster-Mode") or "idle").lower()
-                if resp.status == 204:
-                    errors = 0
-                    time.sleep(4.0 if mode == "idle" else 0.05)
-                    continue
-                job = json.loads(resp.read())
+            if status >= 400:
+                raise http.client.HTTPException(f"HTTP {status}")
+            mode = (headers.get("x-prutster-mode") or "idle").lower()
+            if status == 204:
+                errors = 0
+                time.sleep(4.0 if mode == "idle" else 0.05)
+                continue
+            job = json.loads(raw)
 
             job_id = str(job.get("id") or "")
             if not job_id:
@@ -269,11 +328,11 @@ def _bridge_worker_loop(worker_idx: int, secret: str) -> None:
                 continue
 
             started = time.monotonic()
-            status, content_type, extra_headers, raw_body = _execute_local_job(job)
+            j_status, content_type, extra_headers, raw_body = _execute_local_job(job, local_client)
             reply_headers = {
                 "X-Prutster-Worker-Secret": secret,
                 "X-Prutster-Job-Id": job_id,
-                "X-Prutster-Status": str(status),
+                "X-Prutster-Status": str(j_status),
                 "X-Prutster-Content-Type": content_type,
                 "Content-Type": content_type,
                 "User-Agent": "PrutsterS21Bridge/1.0",
@@ -283,24 +342,20 @@ def _bridge_worker_loop(worker_idx: int, secret: str) -> None:
             if "Content-Range" in extra_headers:
                 reply_headers["X-Prutster-Content-Range"] = extra_headers["Content-Range"]
 
-            rep_req = urllib.request.Request(
-                reply_url, data=raw_body, headers=reply_headers, method="POST"
+            r_status, _, _ = bridge_client.request(
+                "POST", reply_path, body=raw_body, headers=reply_headers, timeout=15.0
             )
-            with opener.open(rep_req, timeout=15) as rep_res:
-                _ = rep_res.read(256)
+            if r_status >= 400:
+                raise http.client.HTTPException(f"Reply HTTP {r_status}")
 
             elapsed_ms = round((time.monotonic() - started) * 1000)
-            print(f"Prutster w{worker_idx} handled status={status} bytes={len(raw_body)} ms={elapsed_ms}", flush=True)
+            print(f"Prutster w{worker_idx} handled status={j_status} bytes={len(raw_body)} ms={elapsed_ms}", flush=True)
             errors = 0
-        except urllib.error.HTTPError as err:
-            errors += 1
-            if errors <= 3 or errors % 15 == 0:
-                print(f"Prutster bridge HTTP {err.code}; retrying", flush=True)
-            time.sleep(min(20.0, 2.0 + errors * 2.0))
         except Exception as err:
+            bridge_client.close()
             errors += 1
             if errors <= 3 or errors % 15 == 0:
-                print(f"Prutster bridge retry ({type(err).__name__})", flush=True)
+                print(f"Prutster bridge retry ({type(err).__name__}: {err})", flush=True)
             time.sleep(min(20.0, 2.0 + errors * 2.0))
 
 
