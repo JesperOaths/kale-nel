@@ -50,7 +50,12 @@ const PUBLIC_AUTH_ORIGIN_BUILD = '20261002-login-static-r17';
 const PUBLIC_SHOP_ORIGIN_BUILD = '20261002-shop-static-r13';
 const PUBLIC_LEAGUE_ORIGIN_BUILD = '20261002-league-public-r4';
 const PUBLIC_BOOBS_ORIGIN_BUILD = '20261007-boobs-public-r1';
+const PUBLIC_PRUTSTER_ORIGIN_BUILD = '20261221-prutster-r1';
 const PUBLIC_CRITICAL_ASSET_BUILD = '20261002-worker-bundle-first-r2';
+const PRUTSTER_WORKER_SECRET_HEADER = 'X-Prutster-Worker-Secret';
+const PRUTSTER_DO_NAME = 'prutster-s21-v1';
+const PRUTSTER_MAX_AUDIO_BYTES = 2_621_440;
+const PRUTSTER_MAX_CLIENT_BODY_BYTES = 8192;
 const PUBLIC_LOGIN_BOOTSTRAP_ASSETS = new Set([
   '/login.html',
   '/gejast-config.js',
@@ -109,21 +114,24 @@ function criticalPublicAssetPath(pathname) {
   const p=String(pathname||'');
   if(p==='/shop') return '/shop/';
   if(p==='/league') return '/league/';
+  if(p==='/prutster') return '/prutster/';
   if(p==='/shop/' || p==='/shop/index.html') return '/shop/index.html';
   if(p==='/league/' || p==='/league/index.html') return '/league/index.html';
+  if(p==='/prutster/' || p==='/prutster/index.html') return '/prutster/index.html';
   if(p.startsWith('/shop/') || p.startsWith('/league/')) return p;
+  if(p.startsWith('/prutster/') && !p.startsWith('/prutster/api/')) return p;
   if(PUBLIC_LOGIN_BOOTSTRAP_ASSETS.has(p)) return p;
   return '';
 }
 function publicCriticalDocument(pathname) {
   const p=String(pathname||'');
-  return p==='/login.html' || p==='/shop/' || p==='/shop/index.html' || isLeagueDocument(p);
+  return p==='/login.html' || p==='/shop/' || p==='/shop/index.html' || isLeagueDocument(p) || p==='/prutster/' || p==='/prutster/index.html';
 }
 async function publicBundledFirstResponse(request, env, url) {
   const method=String(request.method||'GET').toUpperCase();
   const mapped=criticalPublicAssetPath(url.pathname);
   if(!mapped || (method!=='GET'&&method!=='HEAD')) return null;
-  if(mapped==='/shop/' || mapped==='/league/') return canonicalRedirect(mapped);
+  if(mapped==='/shop/' || mapped==='/league/' || mapped==='/prutster/') return canonicalRedirect(mapped);
   if(!env.ASSETS || typeof env.ASSETS.fetch!=='function') return null;
   const assetUrl=new URL(url.toString());
   assetUrl.pathname=mapped;
@@ -201,6 +209,8 @@ export default {
 
 async function handlePublicApex(request, env, url) {
   if (!isSafePath(url.pathname)) return notFound();
+  if (url.pathname.startsWith('/_prutster/worker/')) return await handlePrutsterWorker(request, env, url);
+  if (url.pathname.startsWith('/prutster/api/')) return await handlePrutsterClientApi(request, env, url);
   if (isSecurityPath(url.pathname)) return await handlePublicSecurity(request, env, url);
 
   // Critical public bootstraps are served from the Worker's own static bundle first.
@@ -208,6 +218,14 @@ async function handlePublicApex(request, env, url) {
   // independent of transient Supabase/origin latency and avoids proxying request bodies.
   const bundled=await publicBundledFirstResponse(request,env,url);
   if(bundled)return bundled;
+
+  if (url.pathname === '/prutster' && (request.method === 'GET' || request.method === 'HEAD')) {
+    return canonicalRedirect('/prutster/');
+  }
+  if (url.pathname.startsWith('/prutster/')) {
+    const freshDoc = (request.method === 'GET' || request.method === 'HEAD') && (url.pathname === '/prutster/' || url.pathname === '/prutster/index.html');
+    return await publicOriginResponse(request, url, { noStore: freshDoc, cacheBustKey: freshDoc ? '__kalenel_prutster_public' : '', cacheBustValue: PUBLIC_PRUTSTER_ORIGIN_BUILD });
+  }
 
   // League/Bruisienator is intentionally public. This fallback remains ahead of
   // protected-pattern routing so a missing bundled asset can never turn into a login gate.
@@ -482,8 +500,12 @@ function doJson(data, status = 200) {
 }
 
 export function createHomeOriginRegistryHandler(storage) {
+  const prutster = createPrutsterBridgeState();
   return async (request) => {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/prutster/')) {
+      return await prutster.handle(request, url);
+    }
     if (request.method === 'GET' && url.pathname === '/status') {
       const row = await storage.get('home_origin');
       const tunnelUrl = String(row?.tunnel_url || '').trim().replace(/\/+$/, '');
@@ -549,6 +571,285 @@ function clearHomeOriginCache() {
 function homeOriginStub(env) {
   if (!env?.HOME_ORIGIN_REGISTRY) return null;
   return env.HOME_ORIGIN_REGISTRY.get(env.HOME_ORIGIN_REGISTRY.idFromName('primary'));
+}
+
+function prutsterStub(env) {
+  if (!env?.HOME_ORIGIN_REGISTRY) return null;
+  return env.HOME_ORIGIN_REGISTRY.get(env.HOME_ORIGIN_REGISTRY.idFromName(PRUTSTER_DO_NAME));
+}
+
+function prutsterClientRoute(pathname, method) {
+  const m = String(method || 'GET').toUpperCase();
+  if (pathname === '/prutster/api/health' && (m === 'GET' || m === 'HEAD')) return '/api/health';
+  if (pathname === '/prutster/api/session' && m === 'POST') return '/api/session';
+  if (pathname === '/prutster/api/state' && m === 'GET') return '/api/state';
+  if (pathname === '/prutster/api/action' && m === 'POST') return '/api/action';
+  const audioMatch = pathname.match(/^\/prutster(\/api\/audio\/[A-Za-z0-9_-]{24,48})$/);
+  if (audioMatch && (m === 'GET' || m === 'HEAD')) return audioMatch[1];
+  return null;
+}
+
+function prutsterJson(body, status = 200) {
+  const headers = new Headers({
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store'
+  });
+  applyPublicSecurityHeaders(headers);
+  return new Response(JSON.stringify(body), { status, headers });
+}
+
+async function handlePrutsterWorker(request, env, url) {
+  const expectedSecret = trimWrappedSecret(env?.PRUTSTER_WORKER_SECRET);
+  const providedSecret = request.headers.get(PRUTSTER_WORKER_SECRET_HEADER) || '';
+  if (expectedSecret.length < 32 || !constantTimeEqual(providedSecret, expectedSecret)) {
+    return notFound();
+  }
+  const stub = prutsterStub(env);
+  if (!stub) return prutsterJson({ ok: false, error: 'prutster_bridge_unconfigured' }, 503);
+
+  if (url.pathname === '/_prutster/worker/poll') {
+    if (request.method !== 'GET') return methodNotAllowed();
+    const headers = new Headers();
+    const workerId = request.headers.get('X-Prutster-Worker-Id') || '';
+    if (workerId) headers.set('X-Prutster-Worker-Id', workerId.slice(0, 40));
+    return await stub.fetch('https://do.internal/prutster/worker/poll', { method: 'GET', headers });
+  }
+  if (url.pathname === '/_prutster/worker/reply') {
+    if (request.method !== 'POST') return methodNotAllowed();
+    const buf = await request.arrayBuffer().catch(() => null);
+    if (!buf || buf.byteLength > PRUTSTER_MAX_AUDIO_BYTES) {
+      return prutsterJson({ ok: false, error: 'invalid_reply_payload' }, 413);
+    }
+    const headers = new Headers();
+    for (const h of ['X-Prutster-Job-Id', 'X-Prutster-Status', 'X-Prutster-Content-Type', 'X-Prutster-Accept-Ranges', 'X-Prutster-Content-Range']) {
+      const val = request.headers.get(h);
+      if (val) headers.set(h, val.slice(0, 200));
+    }
+    return await stub.fetch('https://do.internal/prutster/worker/reply', { method: 'POST', headers, body: buf });
+  }
+  return notFound();
+}
+
+async function handlePrutsterClientApi(request, env, url) {
+  const method = String(request.method || 'GET').toUpperCase();
+  if (method === 'OPTIONS') return prutsterJson({ error: 'cross_origin_forbidden' }, 403);
+  const targetPath = prutsterClientRoute(url.pathname, method);
+  if (!targetPath) return prutsterJson({ error: 'not_found' }, 404);
+  if (method === 'POST') {
+    const origin = request.headers.get('Origin') || '';
+    if (origin && origin !== `https://${PUBLIC_HOST}` && origin !== `https://www.${PUBLIC_HOST}`) {
+      return prutsterJson({ error: 'origin_forbidden' }, 403);
+    }
+  }
+  const stub = prutsterStub(env);
+  if (!stub) return prutsterJson({ error: 'prutster_bridge_unconfigured' }, 503);
+
+  let bodyBuf;
+  if (method === 'POST') {
+    bodyBuf = await request.arrayBuffer().catch(() => null);
+    if (!bodyBuf || bodyBuf.byteLength === 0 || bodyBuf.byteLength > PRUTSTER_MAX_CLIENT_BODY_BYTES) {
+      return prutsterJson({ error: 'invalid_request_size' }, 400);
+    }
+  }
+
+  let search = '';
+  if (targetPath.startsWith('/api/audio/')) {
+    const part = url.searchParams.get('part');
+    if (part === '1' || part === '2') search = `?part=${part}`;
+  }
+
+  const forwardHeaders = new Headers({
+    'X-Prutster-Client-Method': method,
+    'X-Prutster-Client-Path': targetPath + search
+  });
+  for (const h of ['Authorization', 'Range', 'Content-Type']) {
+    const v = request.headers.get(h);
+    if (v) forwardHeaders.set(h, v.slice(0, 256));
+  }
+
+  const res = await stub.fetch('https://do.internal/prutster/client', {
+    method: method === 'POST' ? 'POST' : 'GET',
+    headers: forwardHeaders,
+    body: bodyBuf
+  });
+  const headers = new Headers(res.headers);
+  applyPublicSecurityHeaders(headers);
+  headers.set('Cache-Control', 'no-store');
+  return new Response(method === 'HEAD' ? null : res.body, {
+    status: res.status,
+    statusText: res.statusText,
+    headers
+  });
+}
+
+function bytesToBase64(bytes) {
+  let out = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    out += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(out);
+}
+
+function createPrutsterBridgeState() {
+  const queue = [];
+  const pollWaiters = [];
+  const pendingReplies = new Map();
+  let lastWorkerSeenMs = 0;
+  let activeUntilMs = 0;
+
+  function dispatchJob(jobPayload) {
+    while (pollWaiters.length > 0) {
+      const waiter = pollWaiters.shift();
+      clearTimeout(waiter.timer);
+      if (waiter.aborted) continue;
+      waiter.resolve(doJson(jobPayload, 200));
+      return true;
+    }
+    return false;
+  }
+
+  return {
+    async handle(request, url) {
+      if (url.pathname === '/prutster/worker/poll' && request.method === 'GET') {
+        const nowMs = Date.now();
+        lastWorkerSeenMs = nowMs;
+        if (queue.length > 0) {
+          const job = queue.shift();
+          const res = doJson(job, 200);
+          res.headers.set('X-Prutster-Mode', 'active');
+          return res;
+        }
+        if (nowMs >= activeUntilMs) {
+          return new Response(null, {
+            status: 204,
+            headers: { 'Cache-Control': 'no-store', 'X-Prutster-Mode': 'idle' }
+          });
+        }
+        return await new Promise((resolve) => {
+          const entry = {
+            aborted: false,
+            resolve(resp) {
+              resp.headers.set('X-Prutster-Mode', 'active');
+              resolve(resp);
+            },
+            timer: null
+          };
+          entry.timer = setTimeout(() => {
+            const idx = pollWaiters.indexOf(entry);
+            if (idx >= 0) pollWaiters.splice(idx, 1);
+            entry.resolve(new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } }));
+          }, 20_000);
+          if (request.signal && typeof request.signal.addEventListener === 'function') {
+            request.signal.addEventListener('abort', () => {
+              entry.aborted = true;
+              clearTimeout(entry.timer);
+              const idx = pollWaiters.indexOf(entry);
+              if (idx >= 0) pollWaiters.splice(idx, 1);
+              entry.resolve(new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } }));
+            }, { once: true });
+          }
+          pollWaiters.push(entry);
+        });
+      }
+
+      if (url.pathname === '/prutster/worker/reply' && request.method === 'POST') {
+        lastWorkerSeenMs = Date.now();
+        const jobId = String(request.headers.get('X-Prutster-Job-Id') || '');
+        const status = Math.min(599, Math.max(100, Number(request.headers.get('X-Prutster-Status') || '200') || 200));
+        const contentType = request.headers.get('X-Prutster-Content-Type') || 'application/json; charset=utf-8';
+        const acceptRanges = request.headers.get('X-Prutster-Accept-Ranges') || '';
+        const contentRange = request.headers.get('X-Prutster-Content-Range') || '';
+        const body = await request.arrayBuffer();
+        const entry = pendingReplies.get(jobId);
+        if (!entry) {
+          return doJson({ ok: false, expired: true }, 200);
+        }
+        pendingReplies.delete(jobId);
+        clearTimeout(entry.timer);
+        entry.resolve({ status, contentType, acceptRanges, contentRange, body });
+        return doJson({ ok: true }, 200);
+      }
+
+      if (url.pathname === '/prutster/client') {
+        const nowMs = Date.now();
+        activeUntilMs = nowMs + 600_000;
+        const clientMethod = String(request.headers.get('X-Prutster-Client-Method') || 'GET').toUpperCase();
+        const clientPath = String(request.headers.get('X-Prutster-Client-Path') || '/api/health');
+        const forwardHeaders = {};
+        for (const h of ['Authorization', 'Range', 'Content-Type']) {
+          const val = request.headers.get(h);
+          if (val) forwardHeaders[h] = val;
+        }
+        let bodyBase64 = null;
+        if (clientMethod === 'POST') {
+          const buf = await request.arrayBuffer();
+          bodyBase64 = bytesToBase64(new Uint8Array(buf));
+        }
+
+        if (queue.length >= 32) {
+          return doJson({ error: 'prutster_queue_busy' }, 503);
+        }
+        const jobId = crypto.randomUUID();
+        const isHealth = clientPath === '/api/health';
+        const s21RecentlySeen = lastWorkerSeenMs > 0 && (nowMs - lastWorkerSeenMs) < 30_000;
+        const waitMs = (isHealth && !s21RecentlySeen) ? 5_500 : 22_000;
+        const jobPayload = { id: jobId, method: clientMethod, path: clientPath, headers: forwardHeaders, bodyBase64 };
+
+        const reply = await new Promise((resolve) => {
+          const entry = {
+            resolve,
+            timer: setTimeout(() => {
+              pendingReplies.delete(jobId);
+              const qIdx = queue.findIndex((item) => item.id === jobId);
+              if (qIdx >= 0) queue.splice(qIdx, 1);
+              if (isHealth) {
+                resolve({
+                  status: 200,
+                  contentType: 'application/json; charset=utf-8',
+                  acceptRanges: '',
+                  contentRange: '',
+                  body: new TextEncoder().encode(JSON.stringify({
+                    service: 'prutster-s21',
+                    online: false,
+                    ready: false,
+                    reason: 's21_offline'
+                  }))
+                });
+              } else {
+                resolve({
+                  status: 504,
+                  contentType: 'application/json; charset=utf-8',
+                  acceptRanges: '',
+                  contentRange: '',
+                  body: new TextEncoder().encode(JSON.stringify({
+                    error: 'S21 phone is currently offline or timed out.'
+                  }))
+                });
+              }
+            }, waitMs)
+          };
+          pendingReplies.set(jobId, entry);
+          if (!dispatchJob(jobPayload)) {
+            queue.push(jobPayload);
+          }
+        });
+
+        const outHeaders = new Headers({
+          'Content-Type': reply.contentType,
+          'Cache-Control': 'no-store'
+        });
+        if (reply.acceptRanges) outHeaders.set('Accept-Ranges', reply.acceptRanges);
+        if (reply.contentRange) outHeaders.set('Content-Range', reply.contentRange);
+        return new Response(clientMethod === 'HEAD' ? null : reply.body, {
+          status: reply.status,
+          headers: outHeaders
+        });
+      }
+
+      return doJson({ ok: false, error: 'not_found' }, 404);
+    }
+  };
 }
 
 function hasValidHomeSecret(envValue, provided) {

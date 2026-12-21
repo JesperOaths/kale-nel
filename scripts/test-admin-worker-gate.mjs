@@ -36,6 +36,8 @@ function env(extra = {}) {
         if (url.pathname === '/shop/store.js') return new Response('window.__SHOP_STATIC_FIRST__=true;', { status: 200, headers: { 'Content-Type': 'application/javascript' } });
         if (url.pathname === '/league/index.html') return new Response('<!doctype html><title>Bruisienator · League analysis</title>', { status: 200, headers: { 'Content-Type': 'text/html' } });
         if (url.pathname === '/league/app.js') return new Response('window.__LEAGUE_PUBLIC__=true;', { status: 200, headers: { 'Content-Type': 'application/javascript' } });
+        if (url.pathname === '/prutster/index.html') return new Response('<!doctype html><title>Prutster · Hitster</title>', { status: 200, headers: { 'Content-Type': 'text/html' } });
+        if (url.pathname === '/prutster/app.js') return new Response('window.__PRUTSTER__=true;', { status: 200, headers: { 'Content-Type': 'application/javascript' } });
         if (url.pathname === '/VERSION') return new Response(FRONTEND_VERSION, { status: 200, headers: { 'Content-Type': 'text/plain' } });
         return new Response('missing', { status: 404 });
       }
@@ -642,7 +644,102 @@ assert.equal(expiredHome.status, 401);
 
 console.log('home worker gate tests passed');
 
+// --- Prutster S21 Bridge & Static Route Tests ---
+const prutsterCanonical = await req('https://kalenel.nl/prutster', { redirect: 'manual' });
+assert.equal(prutsterCanonical.status, 302);
+assert.equal(prutsterCanonical.headers.get('Location'), '/prutster/');
 
+const prutsterIndex = await req('https://kalenel.nl/prutster/');
+assert.equal(prutsterIndex.status, 200);
+assert.equal(prutsterIndex.headers.get('X-Kalenel-Public-Source'), 'worker-assets');
+assert.match(await prutsterIndex.text(), /Prutster/);
+
+const prutsterEnv = {
+  ...homeEnv,
+  HOME_ORIGIN_REGISTRY: makeHomeOriginRegistryBinding(),
+  PRUTSTER_WORKER_SECRET: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+};
+
+const unauthPoll = await req('https://kalenel.nl/_prutster/worker/poll', {}, prutsterEnv);
+assert.equal(unauthPoll.status, 404, 'worker poll without secret must return 404');
+const badSecretPoll = await req('https://kalenel.nl/_prutster/worker/poll', {
+  headers: { 'X-Prutster-Worker-Secret': 'wrong' }
+}, prutsterEnv);
+assert.equal(badSecretPoll.status, 404, 'worker poll with wrong secret must return 404');
+
+const crossOriginPrutster = await req('https://kalenel.nl/prutster/api/session', {
+  method: 'POST',
+  headers: { Origin: 'https://evil.example', 'Content-Type': 'application/json' },
+  body: '{}'
+}, prutsterEnv);
+assert.equal(crossOriginPrutster.status, 403, 'cross-origin Prutster POST must be blocked');
+
+// Idle poll returns 204 with X-Prutster-Mode: idle
+const idlePoll = await req('https://kalenel.nl/_prutster/worker/poll', {
+  headers: { 'X-Prutster-Worker-Secret': prutsterEnv.PRUTSTER_WORKER_SECRET }
+}, prutsterEnv);
+assert.equal(idlePoll.status, 204);
+assert.equal(idlePoll.headers.get('X-Prutster-Mode'), 'idle');
+
+// Round-trip 1 (queued): client requests session -> queued -> worker picks it up -> replies JSON
+const clientSessionPromise = req('https://kalenel.nl/prutster/api/session', {
+  method: 'POST',
+  headers: { Origin: 'https://kalenel.nl', 'Content-Type': 'application/json' },
+  body: JSON.stringify({ players: [{ name: 'A' }, { name: 'B' }] })
+}, prutsterEnv);
+await new Promise((r) => setTimeout(r, 15));
+const workerJobRes = await req('https://kalenel.nl/_prutster/worker/poll', {
+  headers: { 'X-Prutster-Worker-Secret': prutsterEnv.PRUTSTER_WORKER_SECRET }
+}, prutsterEnv);
+assert.equal(workerJobRes.status, 200);
+const workerJob = await workerJobRes.json();
+assert.equal(workerJob.method, 'POST');
+assert.equal(workerJob.path, '/api/session');
+
+const workerReplyRes = await req('https://kalenel.nl/_prutster/worker/reply', {
+  method: 'POST',
+  headers: {
+    'X-Prutster-Worker-Secret': prutsterEnv.PRUTSTER_WORKER_SECRET,
+    'X-Prutster-Job-Id': workerJob.id,
+    'X-Prutster-Status': '200',
+    'X-Prutster-Content-Type': 'application/json; charset=utf-8'
+  },
+  body: JSON.stringify({ token: 'tok123', state: { phase: 'listening' } })
+}, prutsterEnv);
+assert.equal(workerReplyRes.status, 200);
+const clientSessionRes = await clientSessionPromise;
+assert.equal(clientSessionRes.status, 200);
+assert.equal((await clientSessionRes.json()).token, 'tok123');
+
+// Round-trip 2 (active long-poll wakeup + binary audio/mpeg reply)
+const ticket = 'AbCdEfGhIjKlMnOpQrStUvWxYz123456';
+const waitingPollPromise = req('https://kalenel.nl/_prutster/worker/poll', {
+  headers: { 'X-Prutster-Worker-Secret': prutsterEnv.PRUTSTER_WORKER_SECRET }
+}, prutsterEnv);
+const clientAudioPromise = req(`https://kalenel.nl/prutster/api/audio/${ticket}?part=2`, {}, prutsterEnv);
+const audioJobRes = await waitingPollPromise;
+assert.equal(audioJobRes.status, 200);
+assert.equal(audioJobRes.headers.get('X-Prutster-Mode'), 'active');
+const audioJob = await audioJobRes.json();
+assert.equal(audioJob.path, `/api/audio/${ticket}?part=2`);
+const fakeMp3 = new Uint8Array([0xff, 0xfb, 0x90, 0x00, 0x11, 0x22]);
+await req('https://kalenel.nl/_prutster/worker/reply', {
+  method: 'POST',
+  headers: {
+    'X-Prutster-Worker-Secret': prutsterEnv.PRUTSTER_WORKER_SECRET,
+    'X-Prutster-Job-Id': audioJob.id,
+    'X-Prutster-Status': '200',
+    'X-Prutster-Content-Type': 'audio/mpeg',
+    'X-Prutster-Accept-Ranges': 'bytes'
+  },
+  body: fakeMp3
+}, prutsterEnv);
+const clientAudioRes = await clientAudioPromise;
+assert.equal(clientAudioRes.status, 200);
+assert.equal(clientAudioRes.headers.get('Content-Type'), 'audio/mpeg');
+assert.deepEqual(new Uint8Array(await clientAudioRes.arrayBuffer()), fakeMp3);
+
+console.log('prutster bridge worker tests passed');
 console.log('admin worker gate tests passed');
 
 async function follow(url, cookieHeaders = {}, max = 5) {

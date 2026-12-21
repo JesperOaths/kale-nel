@@ -9,6 +9,7 @@ on:
       - 'VERSION'
       - 'login.html'
       - 'league/**'
+      - 'prutster/**'
       - 'shop/**'
       - 'logo-small.png'
       - 'site-bg-desktop.webp'
@@ -222,6 +223,7 @@ jobs:
         env:
           HOME_ORIGIN_READ_TOKEN: ${{ secrets.HOME_ORIGIN_READ_TOKEN }}
           HOME_GATEWAY_SHARED_SECRET: ${{ secrets.HOME_GATEWAY_SHARED_SECRET }}
+          PRUTSTER_WORKER_SECRET: ${{ secrets.PRUTSTER_WORKER_SECRET }}
         run: |
           set -euo pipefail
           if [[ -n "${HOME_ORIGIN_READ_TOKEN:-}" ]]; then
@@ -229,6 +231,9 @@ jobs:
           fi
           if [[ -n "${HOME_GATEWAY_SHARED_SECRET:-}" ]]; then
             printf '%s' "$HOME_GATEWAY_SHARED_SECRET" | npx --yes wrangler@4.118.0 secret put HOME_GATEWAY_SHARED_SECRET --config cloudflare/workers/admin-gate/wrangler.toml
+          fi
+          if [[ -n "${PRUTSTER_WORKER_SECRET:-}" ]]; then
+            printf '%s' "$PRUTSTER_WORKER_SECRET" | npx --yes wrangler@4.118.0 secret put PRUTSTER_WORKER_SECRET --config cloudflare/workers/admin-gate/wrangler.toml
           fi
 
       - name: Ensure Cloudflare workers.dev account subdomain exists

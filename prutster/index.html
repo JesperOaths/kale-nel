@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#140c24">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Prutster · Personal Music Timeline Party Game</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23140c24' stroke='%23ffb830' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%23ff4d6d'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23140c24'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css?v=20261221r1">
+</head>
+<body>
+  <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+
+  <!-- ================= SETUP / LOBBY SCREEN ================= -->
+  <main id="view-setup" class="view view-setup">
+    <div class="setup-shell">
+      <section class="setup-hero-card">
+        <div class="hero-art-wrap">
+          <img src="./assets/prutster-hero.jpg" alt="Prutster Disco Vinyl Turntable" class="hero-art">
+        </div>
+        <div class="hero-brand">
+          <div class="brand-badge">GALAXY S21 · TUNE RUSH EDITION</div>
+          <h1 class="brand-title">PRUTSTER</h1>
+          <p class="brand-sub">Build your music timeline on one shared tablet. Listen, drop the vinyl in the right era, call <strong>Prutster!</strong> to steal with tokens, and race to the crown.</p>
+        </div>
+        <div id="s21-status-pill" class="s21-pill s21-checking">
+          <span class="s21-dot"></span>
+          <span id="s21-status-text">Checking S21 music engine…</span>
+          <button id="btn-retry-s21" class="btn-mini" type="button" hidden>Retry</button>
+        </div>
+      </section>
+
+      <section class="setup-config-card">
+        <div id="resume-banner" class="resume-banner" hidden>
+          <div>
+            <strong>Saved Party Found</strong>
+            <div id="resume-meta" class="muted-text"></div>
+          </div>
+          <div class="resume-actions">
+            <button id="btn-resume-game" class="btn btn-gold" type="button">Resume Party</button>
+            <button id="btn-discard-save" class="btn btn-ghost" type="button">Discard</button>
+          </div>
+        </div>
+
+        <div class="config-block">
+          <div class="block-head">
+            <h2>Players / Teams</h2>
+            <button id="btn-add-player" class="btn btn-small btn-outline" type="button">+ Add Player</button>
+          </div>
+          <div id="player-roster" class="roster-grid"></div>
+        </div>
+
+        <div class="config-block">
+          <h2>Rules Preset</h2>
+          <div id="mode-selector" class="mode-grid">
+            <button type="button" class="mode-card selected" data-mode="original">
+              <strong>Original</strong>
+              <span>Place card in chronological order. +1🪙 for guessing Artist &amp; Title!</span>
+            </button>
+            <button type="button" class="mode-card" data-mode="pro">
+              <strong>Pro</strong>
+              <span>Must place right AND name Artist &amp; Title aloud to keep the card.</span>
+            </button>
+            <button type="button" class="mode-card" data-mode="expert">
+              <strong>Expert</strong>
+              <span>Guess the exact release year + Artist &amp; Title!</span>
+            </button>
+            <button type="button" class="mode-card" data-mode="coop">
+              <strong>Co-op</strong>
+              <span>Work together on one shared timeline &amp; shared token bank.</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="config-row-3">
+          <div class="config-block compact">
+            <h3>Cards to Win</h3>
+            <div id="target-pills" class="pill-group">
+              <button type="button" class="chip" data-target="6">6</button>
+              <button type="button" class="chip" data-target="8">8</button>
+              <button type="button" class="chip selected" data-target="10">10</button>
+              <button type="button" class="chip" data-target="12">12</button>
+            </div>
+          </div>
+          <div class="config-block compact">
+            <h3>Start Tokens 🪙</h3>
+            <div id="token-pills" class="pill-group">
+              <button type="button" class="chip" data-tokens="0">0</button>
+              <button type="button" class="chip" data-tokens="1">1</button>
+              <button type="button" class="chip selected" data-tokens="2">2</button>
+              <button type="button" class="chip" data-tokens="3">3</button>
+            </div>
+          </div>
+          <div class="config-block compact">
+            <h3>Clip Length</h3>
+            <div id="clip-pills" class="pill-group">
+              <button type="button" class="chip" data-clip="25">25s</button>
+              <button type="button" class="chip selected" data-clip="35">35s</button>
+              <button type="button" class="chip" data-clip="45">45s</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="config-block">
+          <div class="block-head">
+            <h3>Tune Rush Mix Filter</h3>
+            <span id="pool-estimate" class="muted-text">All verified tracks</span>
+          </div>
+          <div id="genre-chips" class="filter-chips"></div>
+          <div id="decade-chips" class="filter-chips eras-row"></div>
+        </div>
+
+        <div class="setup-footer">
+          <button id="btn-rules-open" class="btn btn-outline" type="button">How to Play</button>
+          <button id="btn-start-game" class="btn btn-primary btn-xl" type="button">START PRUTSTER PARTY</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ================= GAME TABLE SCREEN ================= -->
+  <section id="view-game" class="view view-game" hidden>
+    <header class="top-hud">
+      <div class="hud-brand">
+        <span class="mini-disc"></span>
+        <span class="hud-logo">PRUTSTER</span>
+        <span id="hud-mode-badge" class="mode-tag">ORIGINAL</span>
+      </div>
+      <div id="scoreboard-strip" class="scoreboard-strip"></div>
+      <div class="hud-tools">
+        <button id="btn-sfx-toggle" class="icon-btn" type="button" title="Sound Effects">SFX ON</button>
+        <button id="btn-fullscreen" class="icon-btn" type="button" title="Fullscreen">Fullscreen</button>
+        <button id="btn-rules-hud" class="icon-btn" type="button" title="Rules">? Rules</button>
+        <button id="btn-end-game" class="icon-btn danger" type="button" title="End Game">Menu</button>
+      </div>
+    </header>
+
+    <div id="turn-banner" class="turn-banner">
+      <div class="turn-banner-left">
+        <span id="turn-avatar" class="turn-avatar"></span>
+        <div>
+          <div id="turn-title" class="turn-title">Player's Turn</div>
+          <div id="turn-subtitle" class="turn-subtitle">Round 1 · First to 10 cards</div>
+        </div>
+      </div>
+      <div class="turn-banner-right">
+        <span id="phase-pill" class="phase-pill">1. LISTEN &amp; PLACE</span>
+        <span id="deck-left-pill" class="deck-pill">Deck: —</span>
+      </div>
+    </div>
+
+    <div class="table-stage">
+      <!-- LEFT / TURNTABLES -->
+      <aside class="turntable-panel">
+        <div id="mystery-stage" class="mystery-stage">
+          <div id="vinyl-wrap" class="vinyl-wrap">
+            <div class="vinyl-disc" id="vinyl-disc">
+              <img src="./assets/prutster-vinyl-label.jpg" alt="Mystery Vinyl" class="vinyl-label-img">
+            </div>
+            <div class="tonearm" id="tonearm"></div>
+          </div>
+
+          <div id="reveal-card-hero" class="reveal-card-hero" hidden>
+            <div class="reveal-art-frame">
+              <img id="reveal-cover-img" class="reveal-cover-img" alt="Album Cover" hidden>
+              <div id="reveal-era-fallback" class="reveal-era-fallback"></div>
+            </div>
+            <div class="reveal-year-big" id="reveal-year-big">1985</div>
+            <div class="reveal-song-title" id="reveal-song-title">Song Title</div>
+            <div class="reveal-song-artist" id="reveal-song-artist">Artist</div>
+          </div>
+        </div>
+
+        <div class="audio-controls-card">
+          <div id="audio-status-row" class="audio-status-row">
+            <div class="eq-bars" id="eq-bars">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <span id="audio-timer-label">0:00 / 0:35</span>
+          </div>
+          <input id="audio-scrubber" class="audio-scrubber" type="range" min="0" max="1000" value="0" aria-label="Playback position">
+          <div class="audio-btn-row">
+            <button id="btn-play-pause" class="btn btn-primary btn-play" type="button">▶ PLAY CLIP</button>
+            <button id="btn-replay" class="btn btn-outline" type="button">↺ Replay</button>
+            <button id="btn-alt-clip" class="btn btn-outline" type="button">♪ Part 2</button>
+          </div>
+        </div>
+
+        <div id="token-actions-bar" class="token-actions-bar">
+          <button id="btn-skip-song" class="btn btn-token" type="button">
+            <span>Skip Song</span>
+            <strong>−1 🪙</strong>
+          </button>
+          <button id="btn-buy-card" class="btn btn-token gold" type="button">
+            <span>Free Card</span>
+            <strong>−3 🪙</strong>
+          </button>
+        </div>
+      </aside>
+
+      <!-- RIGHT / TIMELINE + CHALLENGE + VERDICT -->
+      <section class="timeline-panel">
+        <div class="timeline-header">
+          <div>
+            <h2 id="timeline-owner-title">Active Player's Timeline</h2>
+            <p id="timeline-instruction" class="muted-text">Listen to the mystery track, then tap any glowing gap to place your vinyl card.</p>
+          </div>
+          <div id="expert-year-box" class="expert-year-box" hidden>
+            <label for="expert-year-input">Exact Year Guess:</label>
+            <div class="expert-year-controls">
+              <button type="button" id="btn-year-minus" class="btn btn-small btn-outline">−1</button>
+              <input id="expert-year-input" type="number" min="1940" max="2029" value="1995" class="year-num-input">
+              <button type="button" id="btn-year-plus" class="btn btn-small btn-outline">+1</button>
+            </div>
+            <div class="decade-jumps">
+              <button type="button" class="btn-mini" data-jump="1975">70s</button>
+              <button type="button" class="btn-mini" data-jump="1985">80s</button>
+              <button type="button" class="btn-mini" data-jump="1995">90s</button>
+              <button type="button" class="btn-mini" data-jump="2005">00s</button>
+              <button type="button" class="btn-mini" data-jump="2015">10s</button>
+              <button type="button" class="btn-mini" data-jump="2022">20s</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="timeline-scroller" class="timeline-scroller">
+          <div id="timeline-track" class="timeline-track"></div>
+        </div>
+
+        <!-- CHALLENGE ("PRUTSTER!") DOCK -->
+        <div id="challenge-dock" class="action-dock challenge-dock" hidden>
+          <div class="dock-top">
+            <div>
+              <h3>CHALLENGE PHASE · Shout &ldquo;PRUTSTER!&rdquo;</h3>
+              <p id="challenge-help" class="muted-text">Think the spot is wrong? Select a challenger with a token, then tap a different slot on the timeline to try to steal this card!</p>
+            </div>
+            <button id="btn-change-slot" class="btn btn-ghost btn-small" type="button">Unlock / Move Card</button>
+          </div>
+          <div id="challenger-buttons" class="challenger-buttons"></div>
+          <div class="dock-cta-row">
+            <button id="btn-reveal-now" class="btn btn-gold btn-xl" type="button">FLIP &amp; REVEAL CARD!</button>
+          </div>
+        </div>
+
+        <!-- REVEAL VERDICT DOCK -->
+        <div id="reveal-dock" class="action-dock reveal-dock" hidden>
+          <div id="verdict-banner" class="verdict-banner">
+            <div id="verdict-headline" class="verdict-headline">NAILED IT!</div>
+            <div id="verdict-detail" class="verdict-detail">Card added to your timeline.</div>
+          </div>
+          <div class="reveal-actions-row">
+            <button id="btn-bonus-toggle" class="btn btn-outline btn-bonus" type="button">
+              <span id="bonus-btn-label">+1 🪙 Guessed Artist &amp; Title</span>
+            </button>
+            <button id="btn-next-turn" class="btn btn-primary btn-xl" type="button">NEXT PLAYER →</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ================= VICTORY SCREEN ================= -->
+  <section id="view-victory" class="view view-victory" hidden>
+    <div id="confetti-layer" class="confetti-layer"></div>
+    <div class="victory-card">
+      <img src="./assets/prutster-trophy.jpg" alt="Prutster Trophy" class="victory-trophy">
+      <div class="brand-badge">PRUTSTER CHAMPION</div>
+      <h1 id="victory-winner-name" class="victory-title">Winner!</h1>
+      <p id="victory-sub" class="muted-text"></p>
+      <div id="victory-timeline" class="victory-timeline"></div>
+      <div id="victory-standings" class="victory-standings"></div>
+      <div class="victory-actions">
+        <button id="btn-play-again" class="btn btn-primary btn-xl" type="button">Play Again (Same Players)</button>
+        <button id="btn-back-setup" class="btn btn-outline" type="button">New Setup</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= RULES MODAL ================= -->
+  <dialog id="modal-rules" class="prut-modal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>How to Play Prutster (Hitster Rules)</h2>
+        <button id="btn-close-rules" class="btn btn-ghost btn-small" type="button">Close</button>
+      </div>
+      <div class="modal-body rules-list">
+        <p><strong>1. Start with 1 Card &amp; 2 Tokens 🪙:</strong> Every player gets 1 face-up starter song showing its release year and 2 Prutster tokens (max 5 tokens held at once).</p>
+        <p><strong>2. Listen &amp; Place:</strong> On your turn, play the mystery song from your S21 Tune Rush library and tap the glowing timeline slot where you think its original release year belongs. <em>Exact ties count as valid on either side!</em></p>
+        <p><strong>3. Challenge (&ldquo;Prutster!&rdquo;):</strong> Before hitting Reveal, any other player with at least 1 token can tap their name in the Challenge dock and claim a different slot. Each challenger spends 1 token. If the active player missed and a challenger picked the right spot, the challenger <strong>steals</strong> the card!</p>
+        <p><strong>4. Bonus Tokens &amp; Token Actions:</strong></p>
+        <ul>
+          <li><strong>+1 🪙 Bonus:</strong> Say the song's Title &amp; Artist aloud before Reveal (even if you placed the year wrong!).</li>
+          <li><strong>Skip (1 🪙):</strong> Don't know the track? Spend 1 token to swap for a fresh song.</li>
+          <li><strong>Free Card (3 🪙):</strong> Spend 3 tokens at the start of your turn for an instant free timeline card!</li>
+        </ul>
+        <p><strong>5. Win:</strong> First player to reach the target number of timeline cards (default 10) wins Prutster!</p>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ================= TIMELINE PEEKER MODAL ================= -->
+  <dialog id="modal-peek" class="prut-modal">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <h2 id="peek-title">Player Timeline</h2>
+        <button id="btn-close-peek" class="btn btn-ghost btn-small" type="button">Close</button>
+      </div>
+      <div id="peek-meta" class="muted-text" style="margin-bottom: 12px;"></div>
+      <div id="peek-cards" class="peek-cards"></div>
+    </div>
+  </dialog>
+
+  <script src="./app.js?v=20261221r1" defer></script>
+</body>
+</html>
