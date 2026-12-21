@@ -39,7 +39,8 @@ DEFAULT_PRUTSTER_DB = Path(os.environ.get(
     "PRUTSTER_DB",
     str(_BASE_HOME / ".prutster" / "prutster.sqlite3"),
 ))
-DEFAULT_GUILTY_JSON = Path(__file__).resolve().parent / "guilty_pleasures_200.json"
+_DIR = Path(__file__).resolve().parent
+DEFAULT_GUILTY_JSON = _DIR / "guilty_pleasures_db.json" if (_DIR / "guilty_pleasures_db.json").is_file() else _DIR / "guilty_pleasures_200.json"
 
 _USER_AGENT = "PrutsterS21/1.0 (+https://kalenel.nl/prutster)"
 _ITUNES_LOCK = threading.Lock()
@@ -390,6 +391,7 @@ def resolve_local_year(
     audit_years: dict[str, int],
     csv_years: dict[tuple[str, str], int],
     tracks_dir: Path,
+    guilty_years: dict[tuple[str, str], int] | None = None,
 ) -> tuple[int | None, str]:
     """Resolve release year using fast local sources only."""
     sha = track["sha256"]
@@ -401,6 +403,11 @@ def resolve_local_year(
     csv_key = (norm(track["artist"]), norm(track["title"]))
     if csv_key in csv_years and year_matches_decades(csv_years[csv_key], decades):
         return csv_years[csv_key], "expansion_csv"
+
+    if guilty_years and csv_key in guilty_years:
+        gy = guilty_years[csv_key]
+        if 1940 <= gy <= 2029:
+            return gy, "guilty_db"
 
     id3_year = parse_id3_year(tracks_dir / f"{sha}.mp3")
     if id3_year and year_matches_decades(id3_year, decades):
@@ -448,6 +455,7 @@ def build_catalog(
     """Sync Tune Rush tracks into Prutster's SQLite catalog and enrich release years."""
     tracks, audit_years = read_tunerush_source(tunerush_db, tracks_dir)
     csv_years = _load_expansion_csv_years(csv_path)
+    guilty_years = load_guilty_pleasure_years()
     conn = init_prutster_db(prutster_db)
     now_ts = int(time.time())
 
@@ -477,7 +485,7 @@ def build_catalog(
             )
             continue
 
-        yr, src = resolve_local_year(t, audit_years, csv_years, tracks_dir)
+        yr, src = resolve_local_year(t, audit_years, csv_years, tracks_dir, guilty_years)
         if yr is not None:
             local_resolved += 1
         elif online:
@@ -543,35 +551,54 @@ def build_catalog(
     return summary
 
 
-def load_guilty_pleasure_keys(path: Path = DEFAULT_GUILTY_JSON) -> set[tuple[str, str]]:
-    """Return normalized (artist, title) keys for the curated Guilty Pleasures deck."""
+def _guilty_path(path: Path = DEFAULT_GUILTY_JSON) -> Path:
     p = Path(path)
+    if p.is_file():
+        return p
+    alt = Path(__file__).resolve().parent / "guilty_pleasures_200.json"
+    return alt if alt.is_file() else p
+
+
+def load_guilty_pleasure_years(path: Path = DEFAULT_GUILTY_JSON) -> dict[tuple[str, str], int]:
+    """Return normalized (artist, title) -> year map from the Guilty Pleasures database."""
+    p = _guilty_path(path)
     if not p.is_file():
-        return set()
+        return {}
     try:
         items = json.loads(p.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return set()
-    keys: set[tuple[str, str]] = set()
+        return {}
+    years: dict[tuple[str, str], int] = {}
     if isinstance(items, list):
         for item in items:
             if not isinstance(item, dict):
                 continue
             a, t = norm(item.get("artist")), norm(item.get("title"))
-            if a and t:
-                keys.add((a, t))
-    return keys
+            try:
+                y = int(item.get("year") or 0)
+            except (TypeError, ValueError):
+                continue
+            if a and t and 1940 <= y <= 2029:
+                years[(a, t)] = y
+    return years
+
+
+def load_guilty_pleasure_keys(path: Path = DEFAULT_GUILTY_JSON) -> set[tuple[str, str]]:
+    """Return normalized (artist, title) keys for the curated Guilty Pleasures database."""
+    return set(load_guilty_pleasure_years(path).keys())
 
 
 def catalog_summary(
     prutster_db: Path = DEFAULT_PRUTSTER_DB,
     guilty_json: Path = DEFAULT_GUILTY_JSON,
 ) -> dict:
+    guilty_keys = load_guilty_pleasure_keys(guilty_json)
     if not prutster_db.is_file():
         return {
             "totalTracks": 0,
             "tracksWithYear": 0,
             "guiltyPleasuresCount": 0,
+            "guiltyPleasuresDatabaseTotal": len(guilty_keys),
             "genres": {},
             "decades": {},
             "sources": {},
@@ -582,7 +609,6 @@ def catalog_summary(
         rows = conn.execute(
             "SELECT artist, title, year, year_source, genres_json FROM prutster_tracks WHERE year IS NOT NULL"
         ).fetchall()
-    guilty_keys = load_guilty_pleasure_keys(guilty_json)
     matched_guilty: set[tuple[str, str]] = set()
     genres: Counter[str] = Counter()
     decades: Counter[str] = Counter()
@@ -601,6 +627,7 @@ def catalog_summary(
         "totalTracks": int(total),
         "tracksWithYear": len(rows),
         "guiltyPleasuresCount": len(matched_guilty),
+        "guiltyPleasuresDatabaseTotal": len(guilty_keys),
         "genres": dict(genres.most_common()),
         "decades": dict(sorted(decades.items())),
         "sources": dict(sources.most_common()),

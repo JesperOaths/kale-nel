@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 from prutster_audio import extract_clip
-from prutster_catalog import init_prutster_db, parse_id3_year
+from prutster_catalog import catalog_summary, init_prutster_db, load_guilty_pleasure_years, parse_id3_year, resolve_local_year
 from prutster_engine import PrutsterEngine, is_chronological_valid
 
 
@@ -221,6 +221,18 @@ class PrutsterTests(unittest.TestCase):
             self.assertEqual(res["state"]["remainingDeck"], 12)
             with self.assertRaises(Exception):
                 g_engine.create_session({"edition": "bad_edition", "players": [{"name": "A"}, {"name": "B"}]})
+            # Check guiltyPleasuresDatabaseTotal vs playable count & local guilty_db resolution
+            subset.append({"rank": 16, "artist": "FutureArtist", "title": "FutureTitle", "year": 1998})
+            guilty_path.write_text(json.dumps(subset), encoding="utf-8")
+            summary = catalog_summary(self.catalog_db, guilty_json=guilty_path)
+            self.assertEqual(summary["guiltyPleasuresCount"], 15)
+            self.assertEqual(summary["guiltyPleasuresDatabaseTotal"], 16)
+            gy_map = load_guilty_pleasure_years(guilty_path)
+            yr, src = resolve_local_year(
+                {"sha256": "0" * 64, "artist": "FutureArtist", "title": "FutureTitle", "decades": []},
+                {}, {}, self.tracks_dir, guilty_years=gy_map,
+            )
+            self.assertEqual((yr, src), (1998, "guilty_db"))
         finally:
             g_engine.close()
 

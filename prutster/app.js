@@ -395,9 +395,12 @@
     if (healthSummary) {
       $("edition-normal-count").textContent = `${healthSummary.tracksWithYear} songs`;
       const gp = healthSummary.guiltyPleasuresCount ?? 200;
-      $("edition-guilty-count").textContent = `${gp} hits`;
+      const gpTotal = healthSummary.guiltyPleasuresDatabaseTotal ?? gp;
+      $("edition-guilty-count").textContent = gpTotal > gp ? `${gp} playable / ${gpTotal} db` : `${gp} hits`;
       $("pool-estimate").textContent = setupConfig.edition === "guilty_pleasures"
-        ? `${gp} curated Guilty Pleasures on S21`
+        ? (gpTotal > gp
+          ? `${gp} playable Guilty Pleasures on S21 (${gpTotal} total in Guilty Pleasures database)`
+          : `${gp} curated Guilty Pleasures on S21`)
         : `${healthSummary.tracksWithYear} songs with verified years on S21`;
     }
   }
