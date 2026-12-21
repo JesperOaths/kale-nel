@@ -20,11 +20,11 @@ import urllib.parse
 import urllib.request
 
 from prutster_audio import pick_cues
-from prutster_catalog import DEFAULT_PRUTSTER_DB, DEFAULT_TRACKS_DIR, norm
+from prutster_catalog import _BASE_HOME, DEFAULT_PRUTSTER_DB, DEFAULT_TRACKS_DIR, norm
 
 DEFAULT_SESSIONS_DB = Path(os.environ.get(
     "PRUTSTER_SESSIONS_DB",
-    str(Path.home() / ".prutster" / "sessions.sqlite3"),
+    str(_BASE_HOME / ".prutster" / "sessions.sqlite3"),
 ))
 SESSION_TTL_SECONDS = 24 * 60 * 60
 MAX_SESSIONS = 24

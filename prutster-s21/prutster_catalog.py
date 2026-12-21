@@ -19,21 +19,24 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+_TERMUX_HOME = Path("/data/data/com.termux/files/home")
+_BASE_HOME = _TERMUX_HOME if _TERMUX_HOME.is_dir() else Path.home()
+
 DEFAULT_TUNERUSH_DB = Path(os.environ.get(
     "PRUTSTER_TUNERUSH_DB",
-    str(Path.home() / ".tunerush-solo" / "music-library-v1" / "library.sqlite3"),
+    str(_BASE_HOME / ".tunerush-solo" / "music-library-v1" / "library.sqlite3"),
 ))
 DEFAULT_TRACKS_DIR = Path(os.environ.get(
     "PRUTSTER_TRACKS_DIR",
-    str(Path.home() / ".tunerush-solo" / "music-library-v1" / "tracks"),
+    str(_BASE_HOME / ".tunerush-solo" / "music-library-v1" / "tracks"),
 ))
 DEFAULT_CSV_PATH = Path(os.environ.get(
     "PRUTSTER_EXPANSION_CSV",
-    str(Path.home() / "tune-rush-solo" / "tunerush-five-expansion-playlists.csv"),
+    str(_BASE_HOME / "tune-rush-solo" / "tunerush-five-expansion-playlists.csv"),
 ))
 DEFAULT_PRUTSTER_DB = Path(os.environ.get(
     "PRUTSTER_DB",
-    str(Path.home() / ".prutster" / "prutster.sqlite3"),
+    str(_BASE_HOME / ".prutster" / "prutster.sqlite3"),
 ))
 
 _USER_AGENT = "PrutsterS21/1.0 (+https://kalenel.nl/prutster)"

@@ -17,7 +17,7 @@ import urllib.request
 from urllib.parse import parse_qs, urlsplit
 
 from prutster_audio import extract_clip
-from prutster_catalog import DEFAULT_PRUTSTER_DB, DEFAULT_TRACKS_DIR, catalog_summary
+from prutster_catalog import _BASE_HOME, DEFAULT_PRUTSTER_DB, DEFAULT_TRACKS_DIR, catalog_summary
 from prutster_engine import DEFAULT_SESSIONS_DB, GameError, PrutsterEngine
 
 BIND = os.environ.get("PRUTSTER_BIND", "::")
@@ -25,7 +25,7 @@ PORT = int(os.environ.get("PRUTSTER_PORT", "8799"))
 BRIDGE_BASE = os.environ.get("PRUTSTER_BRIDGE_BASE", "https://kalenel.nl").rstrip("/")
 SECRET_PATH = Path(os.environ.get(
     "PRUTSTER_SECRET_PATH",
-    str(Path.home() / ".prutster" / "worker-secret"),
+    str(_BASE_HOME / ".prutster" / "worker-secret"),
 ))
 WORKER_THREADS = int(os.environ.get("PRUTSTER_BRIDGE_WORKERS", "2"))
 LOCAL_UPSTREAM = f"http://127.0.0.1:{PORT}"
