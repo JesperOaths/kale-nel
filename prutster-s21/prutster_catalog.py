@@ -39,6 +39,7 @@ DEFAULT_PRUTSTER_DB = Path(os.environ.get(
     "PRUTSTER_DB",
     str(_BASE_HOME / ".prutster" / "prutster.sqlite3"),
 ))
+DEFAULT_GUILTY_JSON = Path(__file__).resolve().parent / "guilty_pleasures_200.json"
 
 _USER_AGENT = "PrutsterS21/1.0 (+https://kalenel.nl/prutster)"
 _ITUNES_LOCK = threading.Lock()
@@ -542,15 +543,47 @@ def build_catalog(
     return summary
 
 
-def catalog_summary(prutster_db: Path = DEFAULT_PRUTSTER_DB) -> dict:
+def load_guilty_pleasure_keys(path: Path = DEFAULT_GUILTY_JSON) -> set[tuple[str, str]]:
+    """Return normalized (artist, title) keys for the curated Guilty Pleasures deck."""
+    p = Path(path)
+    if not p.is_file():
+        return set()
+    try:
+        items = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    keys: set[tuple[str, str]] = set()
+    if isinstance(items, list):
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            a, t = norm(item.get("artist")), norm(item.get("title"))
+            if a and t:
+                keys.add((a, t))
+    return keys
+
+
+def catalog_summary(
+    prutster_db: Path = DEFAULT_PRUTSTER_DB,
+    guilty_json: Path = DEFAULT_GUILTY_JSON,
+) -> dict:
     if not prutster_db.is_file():
-        return {"totalTracks": 0, "tracksWithYear": 0, "genres": {}, "decades": {}, "sources": {}}
+        return {
+            "totalTracks": 0,
+            "tracksWithYear": 0,
+            "guiltyPleasuresCount": 0,
+            "genres": {},
+            "decades": {},
+            "sources": {},
+        }
     with closing(sqlite3.connect(prutster_db, timeout=10)) as conn:
         conn.row_factory = sqlite3.Row
         total = conn.execute("SELECT COUNT(*) FROM prutster_tracks").fetchone()[0]
         rows = conn.execute(
-            "SELECT year, year_source, genres_json FROM prutster_tracks WHERE year IS NOT NULL"
+            "SELECT artist, title, year, year_source, genres_json FROM prutster_tracks WHERE year IS NOT NULL"
         ).fetchall()
+    guilty_keys = load_guilty_pleasure_keys(guilty_json)
+    matched_guilty: set[tuple[str, str]] = set()
     genres: Counter[str] = Counter()
     decades: Counter[str] = Counter()
     sources: Counter[str] = Counter()
@@ -560,9 +593,14 @@ def catalog_summary(prutster_db: Path = DEFAULT_PRUTSTER_DB) -> dict:
         sources[str(r["year_source"] or "unknown")] += 1
         for g in json.loads(r["genres_json"] or "[]"):
             genres[str(g)] += 1
+        if guilty_keys:
+            k = (norm(r["artist"]), norm(r["title"]))
+            if k in guilty_keys:
+                matched_guilty.add(k)
     return {
         "totalTracks": int(total),
         "tracksWithYear": len(rows),
+        "guiltyPleasuresCount": len(matched_guilty),
         "genres": dict(genres.most_common()),
         "decades": dict(sorted(decades.items())),
         "sources": dict(sources.most_common()),

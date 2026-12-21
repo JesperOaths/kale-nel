@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Prutster · Personal Music Timeline Party Game</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23140c24' stroke='%23ffb830' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%23ff4d6d'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23140c24'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=20261221r1">
+  <link rel="stylesheet" href="./style.css?v=20261221r2">
 </head>
 <body>
   <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
@@ -40,6 +40,29 @@
           <div class="resume-actions">
             <button id="btn-resume-game" class="btn btn-gold" type="button">Resume Party</button>
             <button id="btn-discard-save" class="btn btn-ghost" type="button">Discard</button>
+          </div>
+        </div>
+
+        <div class="config-block">
+          <div class="block-head">
+            <h2>Prutster Edition (Click to Switch)</h2>
+            <span class="muted-text">Normal library or Guilty Pleasures deck</span>
+          </div>
+          <div id="edition-selector" class="edition-grid" role="radiogroup" aria-label="Prutster Edition">
+            <button type="button" class="edition-box selected" data-edition="normal">
+              <div class="edition-head">
+                <strong>Normal</strong>
+                <span id="edition-normal-count" class="edition-count">Full library</span>
+              </div>
+              <span>Classic Prutster using your entire Tune Rush music library.</span>
+            </button>
+            <button type="button" class="edition-box guilty-box" data-edition="guilty_pleasures">
+              <div class="edition-head">
+                <strong>Guilty Pleasures</strong>
+                <span id="edition-guilty-count" class="edition-count">200 hits</span>
+              </div>
+              <span>200 curated guilty pleasure bangers — disco camp, 80s cheese, 90s eurodance &amp; singalongs!</span>
+            </button>
           </div>
         </div>
 
@@ -125,6 +148,7 @@
       <div class="hud-brand">
         <span class="mini-disc"></span>
         <span class="hud-logo">PRUTSTER</span>
+        <span id="hud-edition-badge" class="edition-tag">NORMAL</span>
         <span id="hud-mode-badge" class="mode-tag">ORIGINAL</span>
       </div>
       <div id="scoreboard-strip" class="scoreboard-strip"></div>
@@ -311,6 +335,6 @@
     </div>
   </dialog>
 
-  <script src="./app.js?v=20261221r1" defer></script>
+  <script src="./app.js?v=20261221r2" defer></script>
 </body>
 </html>

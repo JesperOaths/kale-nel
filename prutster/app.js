@@ -59,6 +59,7 @@
 
   function loadSetupConfig() {
     const defaults = {
+      edition: "normal",
       mode: "original",
       targetCards: 10,
       startingTokens: 2,
@@ -392,11 +393,21 @@
     }
 
     if (healthSummary) {
-      $("pool-estimate").textContent = `${healthSummary.tracksWithYear} songs with verified years on S21`;
+      $("edition-normal-count").textContent = `${healthSummary.tracksWithYear} songs`;
+      const gp = healthSummary.guiltyPleasuresCount ?? 200;
+      $("edition-guilty-count").textContent = `${gp} hits`;
+      $("pool-estimate").textContent = setupConfig.edition === "guilty_pleasures"
+        ? `${gp} curated Guilty Pleasures on S21`
+        : `${healthSummary.tracksWithYear} songs with verified years on S21`;
     }
   }
 
   function syncSetupButtons() {
+    const isGuilty = setupConfig.edition === "guilty_pleasures";
+    document.body.classList.toggle("edition-guilty", isGuilty);
+    document.querySelectorAll("#edition-selector .edition-box").forEach((el) => {
+      el.classList.toggle("selected", el.dataset.edition === setupConfig.edition);
+    });
     document.querySelectorAll("#mode-selector .mode-card").forEach((el) => {
       el.classList.toggle("selected", el.dataset.mode === setupConfig.mode);
     });
@@ -479,6 +490,7 @@
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          edition: cfg.edition || "normal",
           mode: cfg.mode,
           targetCards: cfg.targetCards,
           startingTokens: cfg.startingTokens,
@@ -748,6 +760,9 @@
     const cur = s.current;
     const activePlayer = s.players[s.activePlayerIndex];
 
+    const isGuiltyGame = s.edition === "guilty_pleasures";
+    document.body.classList.toggle("edition-guilty", isGuiltyGame);
+    $("hud-edition-badge").textContent = isGuiltyGame ? "GUILTY PLEASURES" : "NORMAL";
     $("hud-mode-badge").textContent = s.mode.toUpperCase();
     $("turn-avatar").replaceChildren(makeSvgAvatar(activePlayer.avatar, activePlayer.color, 26));
     $("turn-title").textContent = `${activePlayer.name}'s Turn`;
@@ -844,6 +859,9 @@
   function renderApp() {
     const inGame = Boolean(state && state.phase !== "finished");
     const isFinished = Boolean(state && state.phase === "finished");
+    if (!inGame && !isFinished) {
+      document.body.classList.toggle("edition-guilty", setupConfig.edition === "guilty_pleasures");
+    }
     $("view-setup").hidden = inGame || isFinished;
     $("view-game").hidden = !inGame;
     $("view-victory").hidden = !isFinished;
@@ -873,6 +891,15 @@
     });
     saveSetupConfig();
     renderRoster();
+  });
+
+  $("edition-selector").addEventListener("click", (e) => {
+    const box = e.target.closest(".edition-box");
+    if (!box) return;
+    setupConfig.edition = box.dataset.edition === "guilty_pleasures" ? "guilty_pleasures" : "normal";
+    saveSetupConfig();
+    syncSetupButtons();
+    renderFilterChips();
   });
 
   $("mode-selector").addEventListener("click", (e) => {
@@ -1019,6 +1046,7 @@
     const samePlayers = state.players.map((p) => ({ name: p.name, color: p.color, avatar: p.avatar }));
     startNewGame({
       ...setupConfig,
+      edition: state.edition || setupConfig.edition || "normal",
       mode: state.mode,
       targetCards: state.targetCards,
       clipSeconds: state.clipSeconds,

@@ -20,7 +20,14 @@ import urllib.parse
 import urllib.request
 
 from prutster_audio import pick_cues
-from prutster_catalog import _BASE_HOME, DEFAULT_PRUTSTER_DB, DEFAULT_TRACKS_DIR, norm
+from prutster_catalog import (
+    _BASE_HOME,
+    DEFAULT_GUILTY_JSON,
+    DEFAULT_PRUTSTER_DB,
+    DEFAULT_TRACKS_DIR,
+    load_guilty_pleasure_keys,
+    norm,
+)
 
 DEFAULT_SESSIONS_DB = Path(os.environ.get(
     "PRUTSTER_SESSIONS_DB",
@@ -30,6 +37,7 @@ SESSION_TTL_SECONDS = 24 * 60 * 60
 MAX_SESSIONS = 24
 MAX_TOKENS = 5
 VALID_MODES = frozenset(("original", "pro", "expert", "coop"))
+VALID_EDITIONS = frozenset(("normal", "guilty_pleasures"))
 VALID_TARGETS = frozenset((6, 8, 10, 12))
 PLAYER_COLORS = (
     "#ff4d6d", "#ffb830", "#2de2e6", "#9b5de5",
@@ -129,11 +137,13 @@ class PrutsterEngine:
         catalog_db: Path = DEFAULT_PRUTSTER_DB,
         tracks_dir: Path = DEFAULT_TRACKS_DIR,
         cover_resolver=None,
+        guilty_json: Path = DEFAULT_GUILTY_JSON,
     ):
         self.sessions_db = Path(sessions_db)
         self.catalog_db = Path(catalog_db)
         self.tracks_dir = Path(tracks_dir)
         self.cover_resolver = cover_resolver or resolve_cover_for_revealed
+        self.guilty_json = Path(guilty_json)
         self._lock = RLock()
         self._sessions: dict[str, dict] = {}
 
@@ -184,7 +194,7 @@ class PrutsterEngine:
         self._conn.execute("DELETE FROM sessions WHERE updated_at < ?", (cutoff,))
         self._conn.commit()
 
-    def _load_pool(self, genres: list[str], decades: list[str]) -> list[dict]:
+    def _load_pool(self, genres: list[str], decades: list[str], edition: str = "normal") -> list[dict]:
         if not self.catalog_db.is_file():
             raise GameError("Prutster song catalog is not built yet.")
         with closing(sqlite3.connect(self.catalog_db, timeout=10)) as db:
@@ -200,6 +210,7 @@ class PrutsterEngine:
 
         genres_set = set(str(g).lower() for g in genres if g)
         decades_set = set(str(d) for d in decades if d)
+        guilty_keys = load_guilty_pleasure_keys(self.guilty_json) if edition == "guilty_pleasures" else None
         seen_identities: set[str] = set()
         pool: list[dict] = []
 
@@ -207,6 +218,8 @@ class PrutsterEngine:
             sha = r["sha256"]
             mp3_path = self.tracks_dir / f"{sha}.mp3"
             if not mp3_path.is_file() or mp3_path.is_symlink():
+                continue
+            if guilty_keys is not None and (norm(r["artist"]), norm(r["title"])) not in guilty_keys:
                 continue
             t_genres = json.loads(r["genres_json"] or "[]")
             y = int(r["year"])
@@ -276,6 +289,9 @@ class PrutsterEngine:
         mode = str(payload.get("mode") or "original").lower()
         if mode not in VALID_MODES:
             raise GameError("Unsupported game mode.")
+        edition = str(payload.get("edition") or "normal").lower()
+        if edition not in VALID_EDITIONS:
+            raise GameError("Unsupported game edition.")
         target_cards = payload.get("targetCards", 10)
         if type(target_cards) is not int or target_cards not in VALID_TARGETS:
             raise GameError("Target cards must be 6, 8, 10, or 12.")
@@ -330,7 +346,7 @@ class PrutsterEngine:
         if not isinstance(genres, list) or not isinstance(decades, list):
             raise GameError("Invalid filters.")
 
-        pool = self._load_pool(genres, decades)
+        pool = self._load_pool(genres, decades, edition=edition)
         starter_count = 1 if mode == "coop" else len(players)
         min_needed = starter_count + target_cards + 4
         if len(pool) < min_needed:
@@ -349,6 +365,7 @@ class PrutsterEngine:
             s: dict = {
                 "version": 1,
                 "mode": mode,
+                "edition": edition,
                 "targetCards": target_cards,
                 "startingTokens": starting_tokens,
                 "clipSeconds": clip_seconds,
@@ -728,6 +745,7 @@ class PrutsterEngine:
         return {
             "version": 1,
             "mode": s["mode"],
+            "edition": s.get("edition", "normal"),
             "phase": phase,
             "round": s["round"],
             "targetCards": s["targetCards"],

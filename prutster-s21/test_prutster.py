@@ -197,6 +197,33 @@ class PrutsterTests(unittest.TestCase):
         self.assertEqual(bought["sharedTokens"], 0)
         self.assertEqual(len(bought["players"][0]["timeline"]), 2)
 
+    def test_guilty_pleasures_edition_filtering(self) -> None:
+        guilty_path = Path(self.tmp.name) / "guilty.json"
+        subset = [{"rank": i + 1, "artist": f"MysteryArtist{i}", "title": f"MysteryTitle{i}", "year": 1980} for i in range(15)]
+        guilty_path.write_text(json.dumps(subset), encoding="utf-8")
+        g_engine = PrutsterEngine(
+            sessions_db=Path(self.tmp.name) / "g_sessions.sqlite3",
+            catalog_db=self.catalog_db,
+            tracks_dir=self.tracks_dir,
+            cover_resolver=lambda *_: None,
+            guilty_json=guilty_path,
+        )
+        try:
+            res = g_engine.create_session({
+                "edition": "guilty_pleasures",
+                "players": [{"name": "A"}, {"name": "B"}],
+                "targetCards": 6,
+                "startingTokens": 2,
+                "clipSeconds": 20,
+            })
+            self.assertEqual(res["state"]["edition"], "guilty_pleasures")
+            # 15 tracks total: 2 starters + 1 dealt mystery = 12 remaining
+            self.assertEqual(res["state"]["remainingDeck"], 12)
+            with self.assertRaises(Exception):
+                g_engine.create_session({"edition": "bad_edition", "players": [{"name": "A"}, {"name": "B"}]})
+        finally:
+            g_engine.close()
+
 
 if __name__ == "__main__":
     unittest.main()
