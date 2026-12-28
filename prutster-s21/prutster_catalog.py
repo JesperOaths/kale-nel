@@ -60,6 +60,42 @@ _REISSUE_HINTS = (
     "remaster", "remastered", "deluxe", "anniversary", "greatest hits",
     "best of", "anthology", "live", "karaoke", "compilation", "soundtrack",
 )
+DUTCH_ARTISTS = frozenset((
+    "2 brothers on the 4th floor", "2 unlimited", "abel", "acda en de munnik",
+    "afrojack", "ali b", "alice deejay", "andre hazes", "anouk", "antoon",
+    "armin van buuren", "benny neyman", "blof", "boudewijn de groot",
+    "brainpower", "broederliefde", "caro emerald", "chef special", "ch pz",
+    "clouseau", "danny vera", "davina michelle", "de dijk",
+    "de jeugd van tegenwoordig", "de kast", "di rect", "dj paul elstak",
+    "doe maar", "dolly dots", "don diablo", "duncan laurence", "emma heesters",
+    "feestdjruud", "flemming", "focus", "frank boeijen groep", "frans bauer",
+    "frenna", "frenna shallipopi", "froukje", "george baker",
+    "george baker selection", "gerard joling", "gers pardoel", "goldband",
+    "golden earring", "guus meeuwis", "guus meeuwis vagant", "hakkuhbar",
+    "hardwell", "het goede doel", "ilse delange", "jan smit", "jody bernal",
+    "joost", "k3", "kane", "kensington", "klein orkest", "krezip",
+    "kris kross amsterdam", "lange frans baas b", "lil kleine", "luv", "maan",
+    "marco borsato", "marco schuitmaker", "mart hoogkamer", "martin garrix",
+    "meau", "nick simon", "nicky romero", "nielson", "normaal",
+    "oliver heldens", "party animals", "paul de leeuw", "paul elstak",
+    "peter koelewijn", "pommelien thijs", "pussycat", "racoon", "rene froger",
+    "rob de nijs", "robert van hemert", "ronnie flex", "roxy dekker", "s10",
+    "shocking blue", "snelle", "snollebollekes", "spargo", "suzan freek",
+    "t spoon", "tiesto", "tol hansse", "vader abraham", "van dik hout",
+    "vengaboys", "wim sonneveld", "within temptation", "wolter kroes",
+    "yves berendse",
+))
+
+
+def enrich_track_genres(artist: str, genres: list[str], catalog_id: str = "") -> list[str]:
+    """Ensure Dutch/Flemish artists and Dutch party catalog tracks include the 'dutch' genre tag."""
+    cleaned = sorted({str(g).strip().lower() for g in (genres or []) if str(g).strip()})
+    if "dutch" not in cleaned:
+        norm_artist = norm(artist)
+        if norm_artist in DUTCH_ARTISTS or str(catalog_id or "").startswith("prutster-guilty:01:"):
+            cleaned.append("dutch")
+            cleaned.sort()
+    return cleaned
 
 
 def norm(value: str | None) -> str:
@@ -546,6 +582,7 @@ def build_catalog(
     local_resolved = 0
 
     for t in tracks:
+        t["genres"] = enrich_track_genres(t["artist"], t.get("genres") or [], t.get("catalog_id", ""))
         prev = existing.get(t["sha256"])
         if prev and prev["year"] is not None and not force:
             conn.execute(
@@ -669,6 +706,7 @@ def load_guilty_pleasure_keys(path: Path = DEFAULT_GUILTY_JSON) -> set[tuple[str
 def catalog_summary(
     prutster_db: Path = DEFAULT_PRUTSTER_DB,
     guilty_json: Path = DEFAULT_GUILTY_JSON,
+    tracks_dir: Path | None = None,
 ) -> dict:
     guilty_keys = load_guilty_pleasure_keys(guilty_json)
     if not prutster_db.is_file():
@@ -680,35 +718,60 @@ def catalog_summary(
             "genres": {},
             "decades": {},
             "sources": {},
+            "filterBuckets": [],
         }
     with closing(sqlite3.connect(prutster_db, timeout=10)) as conn:
         conn.row_factory = sqlite3.Row
         total = conn.execute("SELECT COUNT(*) FROM prutster_tracks").fetchone()[0]
         rows = conn.execute(
-            "SELECT artist, title, year, year_source, genres_json FROM prutster_tracks WHERE year IS NOT NULL"
+            "SELECT sha256, catalog_id, artist, title, year, year_source, genres_json FROM prutster_tracks WHERE year IS NOT NULL"
         ).fetchall()
     matched_guilty: set[tuple[str, str]] = set()
     genres: Counter[str] = Counter()
     decades: Counter[str] = Counter()
     sources: Counter[str] = Counter()
+    bucket_counts: Counter[tuple[str, tuple[str, ...], bool]] = Counter()
+    seen_identities: set[tuple[str, str]] = set()
+    tracks_dir_path = Path(tracks_dir) if tracks_dir is not None else None
+    playable_with_year = 0
+
     for r in rows:
+        sha = r["sha256"]
+        if tracks_dir_path is not None:
+            mp3_path = tracks_dir_path / f"{sha}.mp3"
+            if not mp3_path.is_file() or mp3_path.is_symlink():
+                continue
+        playable_with_year += 1
         y = int(r["year"])
-        decades[str((y // 10) * 10)] += 1
+        decade_str = str((y // 10) * 10)
+        decades[decade_str] += 1
         sources[str(r["year_source"] or "unknown")] += 1
-        for g in json.loads(r["genres_json"] or "[]"):
+        t_genres = enrich_track_genres(
+            r["artist"], json.loads(r["genres_json"] or "[]"), r["catalog_id"] or ""
+        )
+        for g in t_genres:
             genres[str(g)] += 1
-        if guilty_keys:
-            k = (norm(r["artist"]), norm(r["title"]))
-            if k in guilty_keys:
-                matched_guilty.add(k)
+        k = (norm(r["artist"]), norm(r["title"]))
+        is_gp = bool(guilty_keys and k in guilty_keys)
+        if is_gp:
+            matched_guilty.add(k)
+        if k not in seen_identities:
+            seen_identities.add(k)
+            bucket_counts[(decade_str, tuple(t_genres), is_gp)] += 1
+
+    filter_buckets = [
+        {"d": d, "g": list(gs), "gp": gp, "n": n}
+        for (d, gs, gp), n in sorted(bucket_counts.items())
+    ]
     return {
         "totalTracks": int(total),
-        "tracksWithYear": len(rows),
+        "tracksWithYear": playable_with_year,
         "guiltyPleasuresCount": len(matched_guilty),
         "guiltyPleasuresDatabaseTotal": len(guilty_keys),
         "genres": dict(genres.most_common()),
         "decades": dict(sorted(decades.items())),
         "sources": dict(sources.most_common()),
+        "filterBuckets": filter_buckets,
     }
 
 

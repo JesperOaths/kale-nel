@@ -2,6 +2,7 @@
 """Unit tests for Prutster Hitster rules, anti-spoiler guarantees, and MP3 slicing."""
 from __future__ import annotations
 
+from contextlib import closing
 import json
 from pathlib import Path
 import sqlite3
@@ -20,7 +21,7 @@ from prutster_catalog import (
     read_extra_tracks,
     resolve_local_year,
 )
-from prutster_engine import PrutsterEngine, is_chronological_valid
+from prutster_engine import GameError, PrutsterEngine, is_chronological_valid
 
 
 def _make_synthetic_mp3(path: Path, frames: int = 1000, id3_year: int | None = None, id3_title: str = "Secret") -> None:
@@ -248,7 +249,7 @@ class PrutsterTests(unittest.TestCase):
 
     def test_extra_tracks_sync_and_guilty_mode(self) -> None:
         tunerush_db = Path(self.tmp.name) / "library.sqlite3"
-        with sqlite3.connect(tunerush_db) as tr:
+        with closing(sqlite3.connect(tunerush_db)) as tr:
             tr.executescript(
                 """
                 CREATE TABLE recordings (sha256 TEXT PRIMARY KEY, extension TEXT);
@@ -348,6 +349,152 @@ class PrutsterTests(unittest.TestCase):
         finally:
             release.set()
             fast_engine.close()
+
+    def test_two_decades_mode_per_player_pools(self) -> None:
+        td_db = Path(self.tmp.name) / "td_prutster.sqlite3"
+        conn = init_prutster_db(td_db)
+        idx = 100
+        for yr in ([1965] * 6 + [1975] * 6 + [2005] * 6 + [2015] * 6):
+            idx += 1
+            sha = f"{idx:064x}"
+            _make_synthetic_mp3(self.tracks_dir / f"{sha}.mp3", frames=1000, id3_year=yr)
+            conn.execute(
+                """
+                INSERT INTO prutster_tracks
+                    (sha256, catalog_id, title, artist, year, year_source, genres_json, decades_json, spotify_uri, rank, duration_ms, updated_at)
+                VALUES (?, ?, ?, ?, ?, 'test', '["pop"]', ?, '', 500, 26000, 1)
+                """,
+                (sha, f"td:{idx}", f"TDTitle{idx}", f"TDArtist{idx}", yr, json.dumps([str((yr // 10) * 10)])),
+            )
+        conn.commit()
+        conn.close()
+
+        td_engine = PrutsterEngine(
+            sessions_db=Path(self.tmp.name) / "td_sessions.sqlite3",
+            catalog_db=td_db,
+            tracks_dir=self.tracks_dir,
+            cover_resolver=lambda *_: None,
+        )
+        try:
+            with self.assertRaises(GameError):
+                td_engine.create_session({
+                    "mode": "two_decades",
+                    "players": [
+                        {"name": "A", "decades": ["1970", "2020"]},
+                        {"name": "B", "decades": ["2000", "2010"]},
+                    ],
+                    "targetCards": 6,
+                })
+            res = td_engine.create_session({
+                "mode": "two_decades",
+                "players": [
+                    {"name": "Retro", "decades": ["1960", "1970"]},
+                    {"name": "Modern", "decades": ["2000", "2010"]},
+                ],
+                "targetCards": 6,
+                "startingTokens": 3,
+                "clipSeconds": 20,
+            })
+            tok = res["token"]
+            s = td_engine._sessions[tok]
+            self.assertIn((s["players"][0]["timeline"][0]["year"] // 10) * 10, (1960, 1970))
+            self.assertIn((s["players"][1]["timeline"][0]["year"] // 10) * 10, (2000, 2010))
+            self.assertIn((s["current"]["track"]["year"] // 10) * 10, (1960, 1970))
+
+            # Free card and skip for Retro stay in 60s/70s
+            td_engine.apply_action(tok, {"op": "buy_card"})
+            self.assertEqual(len(s["players"][0]["timeline"]), 2)
+            for c in s["players"][0]["timeline"]:
+                self.assertIn((c["year"] // 10) * 10, (1960, 1970))
+
+            # Advance to Modern's turn and verify dealt track is in 2000s/2010s
+            td_engine.apply_action(tok, {"op": "place", "slotIndex": 0})
+            td_engine.apply_action(tok, {"op": "reveal"})
+            td_engine.apply_action(tok, {"op": "next_turn"})
+            self.assertEqual(s["activePlayerIndex"], 1)
+            self.assertIn((s["current"]["track"]["year"] // 10) * 10, (2000, 2010))
+        finally:
+            td_engine.close()
+
+    def test_undo_coin_steal_and_no_alt_clip(self) -> None:
+        res = self.engine.create_session({
+            "players": [{"name": "Alice"}, {"name": "Bob"}],
+            "targetCards": 6,
+            "startingTokens": 3,
+            "clipSeconds": 20,
+        })
+        tok = res["token"]
+        with self.assertRaises(GameError):
+            self.engine.apply_action(tok, {"op": "alt_clip"})
+
+        orig_ticket = res["state"]["current"]["audioTicket"]
+
+        # Skip -> Undo restores ticket & token
+        skipped = self.engine.apply_action(tok, {"op": "skip"})["state"]
+        self.assertEqual(skipped["players"][0]["tokens"], 2)
+        self.assertNotEqual(skipped["current"]["audioTicket"], orig_ticket)
+        self.assertTrue(skipped["undoAvailable"])
+        undone_skip = self.engine.apply_action(tok, {"op": "undo"})["state"]
+        self.assertEqual(undone_skip["players"][0]["tokens"], 3)
+        self.assertEqual(undone_skip["current"]["audioTicket"], orig_ticket)
+
+        # Place -> Challenge -> Reveal -> Undo Reveal refunds Bob's token
+        self.engine.apply_action(tok, {"op": "place", "slotIndex": 0})
+        self.engine.apply_action(tok, {"op": "challenge", "playerId": "p2", "slotIndex": 1})
+        rev = self.engine.apply_action(tok, {"op": "reveal"})["state"]
+        self.assertEqual(rev["phase"], "revealed")
+        self.assertEqual(rev["players"][1]["tokens"], 2)
+
+        undone_rev = self.engine.apply_action(tok, {"op": "undo"})["state"]
+        self.assertEqual(undone_rev["phase"], "challenge")
+        self.assertEqual(undone_rev["players"][1]["tokens"], 3)
+
+        # Reveal again -> Coin steal from Alice to Bob on next_turn
+        self.engine.apply_action(tok, {"op": "reveal"})
+        self.engine.apply_action(tok, {"op": "bonus_token"})
+        cs = self.engine.apply_action(tok, {"op": "coin_steal", "playerId": "p2"})["state"]
+        self.assertFalse(cs["current"]["reveal"]["bonusAwarded"])
+        self.assertEqual(cs["current"]["reveal"]["coinStealPlayerId"], "p2")
+
+        after = self.engine.apply_action(tok, {"op": "next_turn"})["state"]
+        # Alice had 3 -> stolen 1 => 2; Bob had 2 (1 spent on challenge) -> +1 => 3
+        self.assertEqual(after["players"][0]["tokens"], 2)
+        self.assertEqual(after["players"][1]["tokens"], 3)
+        self.assertEqual(after["players"][1]["stats"]["coinSteals"], 1)
+
+        # Undo next_turn returns to Alice's revealed phase
+        back = self.engine.apply_action(tok, {"op": "undo"})["state"]
+        self.assertEqual(back["phase"], "revealed")
+        self.assertEqual(back["activePlayerIndex"], 0)
+
+    def test_dutch_genre_and_filter_buckets(self) -> None:
+        d_db = Path(self.tmp.name) / "dutch_prutster.sqlite3"
+        conn = init_prutster_db(d_db)
+        rows = [
+            (f"{501:064x}", "prutster-guilty:01:01", "Kom van dat dak af", "Peter Koelewijn", 1975, '["pop","party"]'),
+            (f"{502:064x}", "spotify:track:1", "Radar Love", "Golden Earring", 1973, '["rock"]'),
+            (f"{503:064x}", "spotify:track:2", "Take On Me", "a-ha", 1985, '["pop"]'),
+        ]
+        for sha, cid, title, artist, yr, gj in rows:
+            _make_synthetic_mp3(self.tracks_dir / f"{sha}.mp3", frames=1000, id3_year=yr)
+            conn.execute(
+                """
+                INSERT INTO prutster_tracks
+                    (sha256, catalog_id, title, artist, year, year_source, genres_json, decades_json, spotify_uri, rank, duration_ms, updated_at)
+                VALUES (?, ?, ?, ?, ?, 'test', ?, ?, '', 100, 26000, 1)
+                """,
+                (sha, cid, title, artist, yr, gj, json.dumps([str((yr // 10) * 10)])),
+            )
+        conn.commit()
+        conn.close()
+
+        summary = catalog_summary(d_db, tracks_dir=self.tracks_dir)
+        self.assertEqual(summary["genres"].get("dutch"), 2)
+        buckets = summary["filterBuckets"]
+        dutch_70s = sum(b["n"] for b in buckets if b["d"] == "1970" and "dutch" in b["g"])
+        pop_70s = sum(b["n"] for b in buckets if b["d"] == "1970" and "pop" in b["g"])
+        self.assertEqual(dutch_70s, 2)
+        self.assertEqual(pop_70s, 1)
 
 
 if __name__ == "__main__":

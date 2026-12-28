@@ -1,0 +1,51 @@
+position,year,artist,title,decade,spotify_search,existing_audio_on_s21,playlist
+1,1963,The Beatles,She Loves You,1960,https://open.spotify.com/search/The%20Beatles%20She%20Loves%20You,No - decade balance addition,01-1960s-british-invasion
+2,1963,The Beatles,I Want to Hold Your Hand,1960,https://open.spotify.com/search/The%20Beatles%20I%20Want%20to%20Hold%20Your%20Hand,No - decade balance addition,01-1960s-british-invasion
+3,1964,The Beatles,Can't Buy Me Love,1960,https://open.spotify.com/search/The%20Beatles%20Can%27t%20Buy%20Me%20Love,No - decade balance addition,01-1960s-british-invasion
+4,1965,The Beatles,Help!,1960,https://open.spotify.com/search/The%20Beatles%20Help%21,No - decade balance addition,01-1960s-british-invasion
+5,1965,The Beatles,Ticket to Ride,1960,https://open.spotify.com/search/The%20Beatles%20Ticket%20to%20Ride,No - decade balance addition,01-1960s-british-invasion
+6,1965,The Beatles,Norwegian Wood (This Bird Has Flown),1960,https://open.spotify.com/search/The%20Beatles%20Norwegian%20Wood%20%28This%20Bird%20Has%20Flown%29,No - decade balance addition,01-1960s-british-invasion
+7,1966,The Beatles,Eleanor Rigby,1960,https://open.spotify.com/search/The%20Beatles%20Eleanor%20Rigby,No - decade balance addition,01-1960s-british-invasion
+8,1966,The Beatles,Yellow Submarine,1960,https://open.spotify.com/search/The%20Beatles%20Yellow%20Submarine,No - decade balance addition,01-1960s-british-invasion
+9,1967,The Beatles,Strawberry Fields Forever,1960,https://open.spotify.com/search/The%20Beatles%20Strawberry%20Fields%20Forever,No - decade balance addition,01-1960s-british-invasion
+10,1967,The Beatles,Penny Lane,1960,https://open.spotify.com/search/The%20Beatles%20Penny%20Lane,No - decade balance addition,01-1960s-british-invasion
+11,1967,The Beatles,All You Need Is Love,1960,https://open.spotify.com/search/The%20Beatles%20All%20You%20Need%20Is%20Love,No - decade balance addition,01-1960s-british-invasion
+12,1968,The Beatles,Hey Jude,1960,https://open.spotify.com/search/The%20Beatles%20Hey%20Jude,No - decade balance addition,01-1960s-british-invasion
+13,1969,The Beatles,Something,1960,https://open.spotify.com/search/The%20Beatles%20Something,No - decade balance addition,01-1960s-british-invasion
+14,1965,The Beatles,Day Tripper,1960,https://open.spotify.com/search/The%20Beatles%20Day%20Tripper,No - decade balance addition,01-1960s-british-invasion
+15,1966,The Beatles,Paperback Writer,1960,https://open.spotify.com/search/The%20Beatles%20Paperback%20Writer,No - decade balance addition,01-1960s-british-invasion
+16,1968,The Beatles,Revolution,1960,https://open.spotify.com/search/The%20Beatles%20Revolution,No - decade balance addition,01-1960s-british-invasion
+17,1965,The Rolling Stones,Get Off of My Cloud,1960,https://open.spotify.com/search/The%20Rolling%20Stones%20Get%20Off%20of%20My%20Cloud,No - decade balance addition,01-1960s-british-invasion
+18,1966,The Rolling Stones,Under My Thumb,1960,https://open.spotify.com/search/The%20Rolling%20Stones%20Under%20My%20Thumb,No - decade balance addition,01-1960s-british-invasion
+19,1967,The Rolling Stones,Ruby Tuesday,1960,https://open.spotify.com/search/The%20Rolling%20Stones%20Ruby%20Tuesday,No - decade balance addition,01-1960s-british-invasion
+20,1968,The Rolling Stones,Jumpin' Jack Flash,1960,https://open.spotify.com/search/The%20Rolling%20Stones%20Jumpin%27%20Jack%20Flash,No - decade balance addition,01-1960s-british-invasion
+21,1969,The Rolling Stones,Gimme Shelter,1960,https://open.spotify.com/search/The%20Rolling%20Stones%20Gimme%20Shelter,No - decade balance addition,01-1960s-british-invasion
+22,1969,The Rolling Stones,Honky Tonk Women,1960,https://open.spotify.com/search/The%20Rolling%20Stones%20Honky%20Tonk%20Women,No - decade balance addition,01-1960s-british-invasion
+23,1969,The Rolling Stones,You Can't Always Get What You Want,1960,https://open.spotify.com/search/The%20Rolling%20Stones%20You%20Can%27t%20Always%20Get%20What%20You%20Want,No - decade balance addition,01-1960s-british-invasion
+24,1964,The Kinks,You Really Got Me,1960,https://open.spotify.com/search/The%20Kinks%20You%20Really%20Got%20Me,No - decade balance addition,01-1960s-british-invasion
+25,1965,The Kinks,Tired of Waiting for You,1960,https://open.spotify.com/search/The%20Kinks%20Tired%20of%20Waiting%20for%20You,No - decade balance addition,01-1960s-british-invasion
+26,1966,The Kinks,Sunny Afternoon,1960,https://open.spotify.com/search/The%20Kinks%20Sunny%20Afternoon,No - decade balance addition,01-1960s-british-invasion
+27,1967,The Kinks,Waterloo Sunset,1960,https://open.spotify.com/search/The%20Kinks%20Waterloo%20Sunset,No - decade balance addition,01-1960s-british-invasion
+28,1965,The Kinks,All Day and All of the Night,1960,https://open.spotify.com/search/The%20Kinks%20All%20Day%20and%20All%20of%20the%20Night,No - decade balance addition,01-1960s-british-invasion
+29,1965,The Who,My Generation,1960,https://open.spotify.com/search/The%20Who%20My%20Generation,No - decade balance addition,01-1960s-british-invasion
+30,1966,The Who,Substitute,1960,https://open.spotify.com/search/The%20Who%20Substitute,No - decade balance addition,01-1960s-british-invasion
+31,1967,The Who,I Can See for Miles,1960,https://open.spotify.com/search/The%20Who%20I%20Can%20See%20for%20Miles,No - decade balance addition,01-1960s-british-invasion
+32,1965,The Who,The Kids Are Alright,1960,https://open.spotify.com/search/The%20Who%20The%20Kids%20Are%20Alright,No - decade balance addition,01-1960s-british-invasion
+33,1965,The Yardbirds,For Your Love,1960,https://open.spotify.com/search/The%20Yardbirds%20For%20Your%20Love,No - decade balance addition,01-1960s-british-invasion
+34,1964,The Animals,Don't Let Me Be Misunderstood,1960,https://open.spotify.com/search/The%20Animals%20Don%27t%20Let%20Me%20Be%20Misunderstood,No - decade balance addition,01-1960s-british-invasion
+35,1965,The Animals,We Gotta Get Out of This Place,1960,https://open.spotify.com/search/The%20Animals%20We%20Gotta%20Get%20Out%20of%20This%20Place,No - decade balance addition,01-1960s-british-invasion
+36,1964,The Zombies,She's Not There,1960,https://open.spotify.com/search/The%20Zombies%20She%27s%20Not%20There,No - decade balance addition,01-1960s-british-invasion
+37,1968,The Zombies,Time of the Season,1960,https://open.spotify.com/search/The%20Zombies%20Time%20of%20the%20Season,No - decade balance addition,01-1960s-british-invasion
+38,1964,Herman's Hermits,I'm into Something Good,1960,https://open.spotify.com/search/Herman%27s%20Hermits%20I%27m%20into%20Something%20Good,No - decade balance addition,01-1960s-british-invasion
+39,1965,Herman's Hermits,"Mrs. Brown, You've Got a Lovely Daughter",1960,https://open.spotify.com/search/Herman%27s%20Hermits%20Mrs.%20Brown%2C%20You%27ve%20Got%20a%20Lovely%20Daughter,No - decade balance addition,01-1960s-british-invasion
+40,1964,The Searchers,Needles and Pins,1960,https://open.spotify.com/search/The%20Searchers%20Needles%20and%20Pins,No - decade balance addition,01-1960s-british-invasion
+41,1964,Gerry & The Pacemakers,Ferry Cross the Mersey,1960,https://open.spotify.com/search/Gerry%20%26%20The%20Pacemakers%20Ferry%20Cross%20the%20Mersey,No - decade balance addition,01-1960s-british-invasion
+42,1963,Dusty Springfield,I Only Want to Be with You,1960,https://open.spotify.com/search/Dusty%20Springfield%20I%20Only%20Want%20to%20Be%20with%20You,No - decade balance addition,01-1960s-british-invasion
+43,1966,Dusty Springfield,You Don't Have to Say You Love Me,1960,https://open.spotify.com/search/Dusty%20Springfield%20You%20Don%27t%20Have%20to%20Say%20You%20Love%20Me,No - decade balance addition,01-1960s-british-invasion
+44,1969,Dusty Springfield,Son of a Preacher Man,1960,https://open.spotify.com/search/Dusty%20Springfield%20Son%20of%20a%20Preacher%20Man,No - decade balance addition,01-1960s-british-invasion
+45,1964,Petula Clark,Downtown,1960,https://open.spotify.com/search/Petula%20Clark%20Downtown,No - decade balance addition,01-1960s-british-invasion
+46,1965,Tom Jones,It's Not Unusual,1960,https://open.spotify.com/search/Tom%20Jones%20It%27s%20Not%20Unusual,No - decade balance addition,01-1960s-british-invasion
+47,1968,Tom Jones,Delilah,1960,https://open.spotify.com/search/Tom%20Jones%20Delilah,No - decade balance addition,01-1960s-british-invasion
+48,1966,Cream,I Feel Free,1960,https://open.spotify.com/search/Cream%20I%20Feel%20Free,No - decade balance addition,01-1960s-british-invasion
+49,1967,Cream,Sunshine of Your Love,1960,https://open.spotify.com/search/Cream%20Sunshine%20of%20Your%20Love,No - decade balance addition,01-1960s-british-invasion
+50,1967,Procol Harum,A Whiter Shade of Pale,1960,https://open.spotify.com/search/Procol%20Harum%20A%20Whiter%20Shade%20of%20Pale,No - decade balance addition,01-1960s-british-invasion

@@ -1,0 +1,51 @@
+position,year,artist,title,decade,spotify_search,existing_audio_on_s21,playlist
+1,1967,Jimi Hendrix,Purple Haze,1960,https://open.spotify.com/search/Jimi%20Hendrix%20Purple%20Haze,No - decade balance addition,03-1960s-folk-and-classic-rock
+2,1968,Jimi Hendrix,Voodoo Child (Slight Return),1960,https://open.spotify.com/search/Jimi%20Hendrix%20Voodoo%20Child%20%28Slight%20Return%29,No - decade balance addition,03-1960s-folk-and-classic-rock
+3,1967,Jimi Hendrix,Foxy Lady,1960,https://open.spotify.com/search/Jimi%20Hendrix%20Foxy%20Lady,No - decade balance addition,03-1960s-folk-and-classic-rock
+4,1967,The Doors,Light My Fire,1960,https://open.spotify.com/search/The%20Doors%20Light%20My%20Fire,No - decade balance addition,03-1960s-folk-and-classic-rock
+5,1967,The Doors,Break On Through (To the Other Side),1960,https://open.spotify.com/search/The%20Doors%20Break%20On%20Through%20%28To%20the%20Other%20Side%29,No - decade balance addition,03-1960s-folk-and-classic-rock
+6,1967,The Doors,People Are Strange,1960,https://open.spotify.com/search/The%20Doors%20People%20Are%20Strange,No - decade balance addition,03-1960s-folk-and-classic-rock
+7,1968,The Doors,"Hello, I Love You",1960,https://open.spotify.com/search/The%20Doors%20Hello%2C%20I%20Love%20You,No - decade balance addition,03-1960s-folk-and-classic-rock
+8,1969,The Doors,Touch Me,1960,https://open.spotify.com/search/The%20Doors%20Touch%20Me,No - decade balance addition,03-1960s-folk-and-classic-rock
+9,1968,Steppenwolf,Born to Be Wild,1960,https://open.spotify.com/search/Steppenwolf%20Born%20to%20Be%20Wild,No - decade balance addition,03-1960s-folk-and-classic-rock
+10,1968,Steppenwolf,Magic Carpet Ride,1960,https://open.spotify.com/search/Steppenwolf%20Magic%20Carpet%20Ride,No - decade balance addition,03-1960s-folk-and-classic-rock
+11,1969,Led Zeppelin,Whole Lotta Love,1960,https://open.spotify.com/search/Led%20Zeppelin%20Whole%20Lotta%20Love,No - decade balance addition,03-1960s-folk-and-classic-rock
+12,1969,Led Zeppelin,Good Times Bad Times,1960,https://open.spotify.com/search/Led%20Zeppelin%20Good%20Times%20Bad%20Times,No - decade balance addition,03-1960s-folk-and-classic-rock
+13,1969,Led Zeppelin,Ramble On,1960,https://open.spotify.com/search/Led%20Zeppelin%20Ramble%20On,No - decade balance addition,03-1960s-folk-and-classic-rock
+14,1969,Creedence Clearwater Revival,Proud Mary,1960,https://open.spotify.com/search/Creedence%20Clearwater%20Revival%20Proud%20Mary,No - decade balance addition,03-1960s-folk-and-classic-rock
+15,1969,Creedence Clearwater Revival,Down on the Corner,1960,https://open.spotify.com/search/Creedence%20Clearwater%20Revival%20Down%20on%20the%20Corner,No - decade balance addition,03-1960s-folk-and-classic-rock
+16,1969,Creedence Clearwater Revival,Green River,1960,https://open.spotify.com/search/Creedence%20Clearwater%20Revival%20Green%20River,No - decade balance addition,03-1960s-folk-and-classic-rock
+17,1963,Bob Dylan,Blowin' in the Wind,1960,https://open.spotify.com/search/Bob%20Dylan%20Blowin%27%20in%20the%20Wind,No - decade balance addition,03-1960s-folk-and-classic-rock
+18,1964,Bob Dylan,The Times They Are a-Changin',1960,https://open.spotify.com/search/Bob%20Dylan%20The%20Times%20They%20Are%20a-Changin%27,No - decade balance addition,03-1960s-folk-and-classic-rock
+19,1965,Bob Dylan,Mr. Tambourine Man,1960,https://open.spotify.com/search/Bob%20Dylan%20Mr.%20Tambourine%20Man,No - decade balance addition,03-1960s-folk-and-classic-rock
+20,1965,Bob Dylan,Subterranean Homesick Blues,1960,https://open.spotify.com/search/Bob%20Dylan%20Subterranean%20Homesick%20Blues,No - decade balance addition,03-1960s-folk-and-classic-rock
+21,1965,The Byrds,Turn! Turn! Turn!,1960,https://open.spotify.com/search/The%20Byrds%20Turn%21%20Turn%21%20Turn%21,No - decade balance addition,03-1960s-folk-and-classic-rock
+22,1966,Simon & Garfunkel,Homeward Bound,1960,https://open.spotify.com/search/Simon%20%26%20Garfunkel%20Homeward%20Bound,No - decade balance addition,03-1960s-folk-and-classic-rock
+23,1966,Simon & Garfunkel,I Am a Rock,1960,https://open.spotify.com/search/Simon%20%26%20Garfunkel%20I%20Am%20a%20Rock,No - decade balance addition,03-1960s-folk-and-classic-rock
+24,1969,Simon & Garfunkel,The Boxer,1960,https://open.spotify.com/search/Simon%20%26%20Garfunkel%20The%20Boxer,No - decade balance addition,03-1960s-folk-and-classic-rock
+25,1966,Donovan,Sunshine Superman,1960,https://open.spotify.com/search/Donovan%20Sunshine%20Superman,No - decade balance addition,03-1960s-folk-and-classic-rock
+26,1966,Donovan,Mellow Yellow,1960,https://open.spotify.com/search/Donovan%20Mellow%20Yellow,No - decade balance addition,03-1960s-folk-and-classic-rock
+27,1967,Donovan,Hurdy Gurdy Man,1960,https://open.spotify.com/search/Donovan%20Hurdy%20Gurdy%20Man,No - decade balance addition,03-1960s-folk-and-classic-rock
+28,1968,The Band,The Weight,1960,https://open.spotify.com/search/The%20Band%20The%20Weight,No - decade balance addition,03-1960s-folk-and-classic-rock
+29,1969,"Crosby, Stills & Nash",Suite: Judy Blue Eyes,1960,https://open.spotify.com/search/Crosby%2C%20Stills%20%26%20Nash%20Suite%3A%20Judy%20Blue%20Eyes,No - decade balance addition,03-1960s-folk-and-classic-rock
+30,1969,Santana,Evil Ways,1960,https://open.spotify.com/search/Santana%20Evil%20Ways,No - decade balance addition,03-1960s-folk-and-classic-rock
+31,1969,Blind Faith,Can't Find My Way Home,1960,https://open.spotify.com/search/Blind%20Faith%20Can%27t%20Find%20My%20Way%20Home,No - decade balance addition,03-1960s-folk-and-classic-rock
+32,1969,Fleetwood Mac,Albatross,1960,https://open.spotify.com/search/Fleetwood%20Mac%20Albatross,No - decade balance addition,03-1960s-folk-and-classic-rock
+33,1968,Fleetwood Mac,Black Magic Woman,1960,https://open.spotify.com/search/Fleetwood%20Mac%20Black%20Magic%20Woman,No - decade balance addition,03-1960s-folk-and-classic-rock
+34,1967,Pink Floyd,See Emily Play,1960,https://open.spotify.com/search/Pink%20Floyd%20See%20Emily%20Play,No - decade balance addition,03-1960s-folk-and-classic-rock
+35,1967,Cat Stevens,Matthew and Son,1960,https://open.spotify.com/search/Cat%20Stevens%20Matthew%20and%20Son,No - decade balance addition,03-1960s-folk-and-classic-rock
+36,1967,Leonard Cohen,Suzanne,1960,https://open.spotify.com/search/Leonard%20Cohen%20Suzanne,No - decade balance addition,03-1960s-folk-and-classic-rock
+37,1968,Van Morrison,Astral Weeks,1960,https://open.spotify.com/search/Van%20Morrison%20Astral%20Weeks,No - decade balance addition,03-1960s-folk-and-classic-rock
+38,1967,Van Morrison,Brown Eyed Girl,1960,https://open.spotify.com/search/Van%20Morrison%20Brown%20Eyed%20Girl,No - decade balance addition,03-1960s-folk-and-classic-rock
+39,1969,Johnny Cash,A Boy Named Sue,1960,https://open.spotify.com/search/Johnny%20Cash%20A%20Boy%20Named%20Sue,No - decade balance addition,03-1960s-folk-and-classic-rock
+40,1968,Johnny Cash,Folsom Prison Blues,1960,https://open.spotify.com/search/Johnny%20Cash%20Folsom%20Prison%20Blues,No - decade balance addition,03-1960s-folk-and-classic-rock
+41,1967,Scott McKenzie,San Francisco (Be Sure to Wear Flowers in Your Hair),1960,https://open.spotify.com/search/Scott%20McKenzie%20San%20Francisco%20%28Be%20Sure%20to%20Wear%20Flowers%20in%20Your%20Hair%29,No - decade balance addition,03-1960s-folk-and-classic-rock
+42,1968,Three Dog Night,One,1960,https://open.spotify.com/search/Three%20Dog%20Night%20One,No - decade balance addition,03-1960s-folk-and-classic-rock
+43,1969,Norman Greenbaum,Spirit in the Sky,1960,https://open.spotify.com/search/Norman%20Greenbaum%20Spirit%20in%20the%20Sky,No - decade balance addition,03-1960s-folk-and-classic-rock
+44,1969,The Guess Who,These Eyes,1960,https://open.spotify.com/search/The%20Guess%20Who%20These%20Eyes,No - decade balance addition,03-1960s-folk-and-classic-rock
+45,1969,Joe Cocker,With a Little Help from My Friends,1960,https://open.spotify.com/search/Joe%20Cocker%20With%20a%20Little%20Help%20from%20My%20Friends,No - decade balance addition,03-1960s-folk-and-classic-rock
+46,1969,Zager and Evans,In the Year 2525,1960,https://open.spotify.com/search/Zager%20and%20Evans%20In%20the%20Year%202525,No - decade balance addition,03-1960s-folk-and-classic-rock
+47,1968,Iron Butterfly,In-A-Gadda-Da-Vida,1960,https://open.spotify.com/search/Iron%20Butterfly%20In-A-Gadda-Da-Vida,No - decade balance addition,03-1960s-folk-and-classic-rock
+48,1969,MC5,Kick Out the Jams,1960,https://open.spotify.com/search/MC5%20Kick%20Out%20the%20Jams,No - decade balance addition,03-1960s-folk-and-classic-rock
+49,1969,The Stooges,I Wanna Be Your Dog,1960,https://open.spotify.com/search/The%20Stooges%20I%20Wanna%20Be%20Your%20Dog,No - decade balance addition,03-1960s-folk-and-classic-rock
+50,1968,Big Brother & The Holding Company,Piece of My Heart,1960,https://open.spotify.com/search/Big%20Brother%20%26%20The%20Holding%20Company%20Piece%20of%20My%20Heart,No - decade balance addition,03-1960s-folk-and-classic-rock

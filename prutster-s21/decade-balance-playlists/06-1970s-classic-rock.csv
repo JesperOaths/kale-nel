@@ -1,0 +1,61 @@
+position,year,artist,title,decade,spotify_search,existing_audio_on_s21,playlist
+1,1975,Queen,You're My Best Friend,1970,https://open.spotify.com/search/Queen%20You%27re%20My%20Best%20Friend,No - decade balance addition,06-1970s-classic-rock
+2,1976,Queen,Somebody to Love,1970,https://open.spotify.com/search/Queen%20Somebody%20to%20Love,No - decade balance addition,06-1970s-classic-rock
+3,1979,Queen,Crazy Little Thing Called Love,1970,https://open.spotify.com/search/Queen%20Crazy%20Little%20Thing%20Called%20Love,No - decade balance addition,06-1970s-classic-rock
+4,1977,Queen,Tie Your Mother Down,1970,https://open.spotify.com/search/Queen%20Tie%20Your%20Mother%20Down,No - decade balance addition,06-1970s-classic-rock
+5,1971,Led Zeppelin,Black Dog,1970,https://open.spotify.com/search/Led%20Zeppelin%20Black%20Dog,No - decade balance addition,06-1970s-classic-rock
+6,1971,Led Zeppelin,Rock and Roll,1970,https://open.spotify.com/search/Led%20Zeppelin%20Rock%20and%20Roll,No - decade balance addition,06-1970s-classic-rock
+7,1975,Led Zeppelin,Kashmir,1970,https://open.spotify.com/search/Led%20Zeppelin%20Kashmir,No - decade balance addition,06-1970s-classic-rock
+8,1973,Led Zeppelin,Over the Hills and Far Away,1970,https://open.spotify.com/search/Led%20Zeppelin%20Over%20the%20Hills%20and%20Far%20Away,No - decade balance addition,06-1970s-classic-rock
+9,1973,Pink Floyd,Money,1970,https://open.spotify.com/search/Pink%20Floyd%20Money,No - decade balance addition,06-1970s-classic-rock
+10,1973,Pink Floyd,Time,1970,https://open.spotify.com/search/Pink%20Floyd%20Time,No - decade balance addition,06-1970s-classic-rock
+11,1975,Pink Floyd,Shine On You Crazy Diamond,1970,https://open.spotify.com/search/Pink%20Floyd%20Shine%20On%20You%20Crazy%20Diamond,No - decade balance addition,06-1970s-classic-rock
+12,1971,Deep Purple,Fireball,1970,https://open.spotify.com/search/Deep%20Purple%20Fireball,No - decade balance addition,06-1970s-classic-rock
+13,1974,Deep Purple,Burn,1970,https://open.spotify.com/search/Deep%20Purple%20Burn,No - decade balance addition,06-1970s-classic-rock
+14,1970,Black Sabbath,Iron Man,1970,https://open.spotify.com/search/Black%20Sabbath%20Iron%20Man,No - decade balance addition,06-1970s-classic-rock
+15,1970,Black Sabbath,N.I.B.,1970,https://open.spotify.com/search/Black%20Sabbath%20N.I.B.,No - decade balance addition,06-1970s-classic-rock
+16,1971,The Rolling Stones,Brown Sugar,1970,https://open.spotify.com/search/The%20Rolling%20Stones%20Brown%20Sugar,No - decade balance addition,06-1970s-classic-rock
+17,1971,The Rolling Stones,Wild Horses,1970,https://open.spotify.com/search/The%20Rolling%20Stones%20Wild%20Horses,No - decade balance addition,06-1970s-classic-rock
+18,1978,The Rolling Stones,Miss You,1970,https://open.spotify.com/search/The%20Rolling%20Stones%20Miss%20You,No - decade balance addition,06-1970s-classic-rock
+19,1978,The Rolling Stones,Beast of Burden,1970,https://open.spotify.com/search/The%20Rolling%20Stones%20Beast%20of%20Burden,No - decade balance addition,06-1970s-classic-rock
+20,1971,The Who,Baba O'Riley,1970,https://open.spotify.com/search/The%20Who%20Baba%20O%27Riley,No - decade balance addition,06-1970s-classic-rock
+21,1971,The Who,Won't Get Fooled Again,1970,https://open.spotify.com/search/The%20Who%20Won%27t%20Get%20Fooled%20Again,No - decade balance addition,06-1970s-classic-rock
+22,1971,David Bowie,Changes,1970,https://open.spotify.com/search/David%20Bowie%20Changes,No - decade balance addition,06-1970s-classic-rock
+23,1971,David Bowie,Life on Mars?,1970,https://open.spotify.com/search/David%20Bowie%20Life%20on%20Mars%3F,No - decade balance addition,06-1970s-classic-rock
+24,1972,David Bowie,Starman,1970,https://open.spotify.com/search/David%20Bowie%20Starman,No - decade balance addition,06-1970s-classic-rock
+25,1974,David Bowie,Rebel Rebel,1970,https://open.spotify.com/search/David%20Bowie%20Rebel%20Rebel,No - decade balance addition,06-1970s-classic-rock
+26,1971,T. Rex,Get It On,1970,https://open.spotify.com/search/T.%20Rex%20Get%20It%20On,No - decade balance addition,06-1970s-classic-rock
+27,1972,Lou Reed,Walk on the Wild Side,1970,https://open.spotify.com/search/Lou%20Reed%20Walk%20on%20the%20Wild%20Side,No - decade balance addition,06-1970s-classic-rock
+28,1975,Bruce Springsteen,Thunder Road,1970,https://open.spotify.com/search/Bruce%20Springsteen%20Thunder%20Road,No - decade balance addition,06-1970s-classic-rock
+29,1978,Bruce Springsteen,Badlands,1970,https://open.spotify.com/search/Bruce%20Springsteen%20Badlands,No - decade balance addition,06-1970s-classic-rock
+30,1975,Aerosmith,Walk This Way,1970,https://open.spotify.com/search/Aerosmith%20Walk%20This%20Way,No - decade balance addition,06-1970s-classic-rock
+31,1975,Aerosmith,Sweet Emotion,1970,https://open.spotify.com/search/Aerosmith%20Sweet%20Emotion,No - decade balance addition,06-1970s-classic-rock
+32,1976,Boston,Peace of Mind,1970,https://open.spotify.com/search/Boston%20Peace%20of%20Mind,No - decade balance addition,06-1970s-classic-rock
+33,1976,Thin Lizzy,The Boys Are Back in Town,1970,https://open.spotify.com/search/Thin%20Lizzy%20The%20Boys%20Are%20Back%20in%20Town,No - decade balance addition,06-1970s-classic-rock
+34,1974,Lynyrd Skynyrd,Free Bird,1970,https://open.spotify.com/search/Lynyrd%20Skynyrd%20Free%20Bird,No - decade balance addition,06-1970s-classic-rock
+35,1977,Meat Loaf,Bat Out of Hell,1970,https://open.spotify.com/search/Meat%20Loaf%20Bat%20Out%20of%20Hell,No - decade balance addition,06-1970s-classic-rock
+36,1978,Dire Straits,Lady Writer,1970,https://open.spotify.com/search/Dire%20Straits%20Lady%20Writer,No - decade balance addition,06-1970s-classic-rock
+37,1979,AC/DC,Touch Too Much,1970,https://open.spotify.com/search/AC/DC%20Touch%20Too%20Much,No - decade balance addition,06-1970s-classic-rock
+38,1976,AC/DC,Dirty Deeds Done Dirt Cheap,1970,https://open.spotify.com/search/AC/DC%20Dirty%20Deeds%20Done%20Dirt%20Cheap,No - decade balance addition,06-1970s-classic-rock
+39,1977,AC/DC,Whole Lotta Rosie,1970,https://open.spotify.com/search/AC/DC%20Whole%20Lotta%20Rosie,No - decade balance addition,06-1970s-classic-rock
+40,1975,KISS,Rock and Roll All Nite,1970,https://open.spotify.com/search/KISS%20Rock%20and%20Roll%20All%20Nite,No - decade balance addition,06-1970s-classic-rock
+41,1978,Van Halen,Runnin' with the Devil,1970,https://open.spotify.com/search/Van%20Halen%20Runnin%27%20with%20the%20Devil,No - decade balance addition,06-1970s-classic-rock
+42,1978,Van Halen,Ain't Talkin' 'Bout Love,1970,https://open.spotify.com/search/Van%20Halen%20Ain%27t%20Talkin%27%20%27Bout%20Love,No - decade balance addition,06-1970s-classic-rock
+43,1977,Ramones,Blitzkrieg Bop,1970,https://open.spotify.com/search/Ramones%20Blitzkrieg%20Bop,No - decade balance addition,06-1970s-classic-rock
+44,1977,Sex Pistols,God Save the Queen,1970,https://open.spotify.com/search/Sex%20Pistols%20God%20Save%20the%20Queen,No - decade balance addition,06-1970s-classic-rock
+45,1979,The Clash,London Calling,1970,https://open.spotify.com/search/The%20Clash%20London%20Calling,No - decade balance addition,06-1970s-classic-rock
+46,1978,Blondie,Heart of Glass,1970,https://open.spotify.com/search/Blondie%20Heart%20of%20Glass,No - decade balance addition,06-1970s-classic-rock
+47,1978,The Police,Roxanne,1970,https://open.spotify.com/search/The%20Police%20Roxanne,No - decade balance addition,06-1970s-classic-rock
+48,1979,The Police,Walking on the Moon,1970,https://open.spotify.com/search/The%20Police%20Walking%20on%20the%20Moon,No - decade balance addition,06-1970s-classic-rock
+49,1976,Peter Frampton,Show Me the Way,1970,https://open.spotify.com/search/Peter%20Frampton%20Show%20Me%20the%20Way,No - decade balance addition,06-1970s-classic-rock
+50,1979,Supertramp,Breakfast in America,1970,https://open.spotify.com/search/Supertramp%20Breakfast%20in%20America,No - decade balance addition,06-1970s-classic-rock
+51,1979,Supertramp,Take the Long Way Home,1970,https://open.spotify.com/search/Supertramp%20Take%20the%20Long%20Way%20Home,No - decade balance addition,06-1970s-classic-rock
+52,1973,The Doobie Brothers,Long Train Runnin',1970,https://open.spotify.com/search/The%20Doobie%20Brothers%20Long%20Train%20Runnin%27,No - decade balance addition,06-1970s-classic-rock
+53,1977,Foreigner,Cold as Ice,1970,https://open.spotify.com/search/Foreigner%20Cold%20as%20Ice,No - decade balance addition,06-1970s-classic-rock
+54,1978,Foreigner,Hot Blooded,1970,https://open.spotify.com/search/Foreigner%20Hot%20Blooded,No - decade balance addition,06-1970s-classic-rock
+55,1976,Heart,Crazy on You,1970,https://open.spotify.com/search/Heart%20Crazy%20on%20You,No - decade balance addition,06-1970s-classic-rock
+56,1977,Heart,Barracuda,1970,https://open.spotify.com/search/Heart%20Barracuda,No - decade balance addition,06-1970s-classic-rock
+57,1973,Bachman-Turner Overdrive,Takin' Care of Business,1970,https://open.spotify.com/search/Bachman-Turner%20Overdrive%20Takin%27%20Care%20of%20Business,No - decade balance addition,06-1970s-classic-rock
+58,1974,Bachman-Turner Overdrive,You Ain't Seen Nothing Yet,1970,https://open.spotify.com/search/Bachman-Turner%20Overdrive%20You%20Ain%27t%20Seen%20Nothing%20Yet,No - decade balance addition,06-1970s-classic-rock
+59,1976,Tom Petty and the Heartbreakers,American Girl,1970,https://open.spotify.com/search/Tom%20Petty%20and%20the%20Heartbreakers%20American%20Girl,No - decade balance addition,06-1970s-classic-rock
+60,1979,The Cars,Just What I Needed,1970,https://open.spotify.com/search/The%20Cars%20Just%20What%20I%20Needed,No - decade balance addition,06-1970s-classic-rock

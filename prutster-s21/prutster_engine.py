@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from contextlib import closing
+import copy
 from functools import lru_cache
 import hashlib
 import hmac
@@ -25,6 +26,7 @@ from prutster_catalog import (
     DEFAULT_GUILTY_JSON,
     DEFAULT_PRUTSTER_DB,
     DEFAULT_TRACKS_DIR,
+    enrich_track_genres,
     load_guilty_pleasure_keys,
     norm,
 )
@@ -36,12 +38,16 @@ DEFAULT_SESSIONS_DB = Path(os.environ.get(
 SESSION_TTL_SECONDS = 24 * 60 * 60
 MAX_SESSIONS = 24
 MAX_TOKENS = 5
-VALID_MODES = frozenset(("original", "pro", "expert", "coop"))
+MAX_UNDO_STEPS = 10
+VALID_MODES = frozenset(("original", "pro", "expert", "coop", "two_decades"))
 VALID_EDITIONS = frozenset(("normal", "guilty_pleasures"))
 VALID_TARGETS = frozenset((6, 8, 10, 12))
+VALID_DECADES = ("1960", "1970", "1980", "1990", "2000", "2010", "2020")
 PLAYER_COLORS = (
-    "#ff4d6d", "#ffb830", "#2de2e6", "#9b5de5",
-    "#00f5d4", "#ff7b00", "#f15bb5", "#4cc9f0",
+    "#ff3b5c", "#00d2ff", "#ffb800", "#22c55e",
+    "#a855f7", "#ff6b00", "#ec4899", "#3b82f6",
+    "#84cc16", "#14b8a6", "#f43f5e", "#eab308",
+    "#6366f1", "#f97316", "#e879f9", "#e2e8f0",
 )
 _TOKEN_RE = re.compile(r"^[0-9a-f]{64}$")
 _TICKET_RE = re.compile(r"^[A-Za-z0-9_-]{24,48}$")
@@ -126,6 +132,16 @@ def _public_card(card: dict) -> dict:
 
 def _track_identity_key(track: dict) -> str:
     return hashlib.sha256(f"{norm(track.get('artist'))}|{norm(track.get('title'))}".encode()).hexdigest()[:20]
+
+
+def _validate_adjacent_decades(raw_decades) -> list[str]:
+    """Validate that a player's Two Decades choice is 2 distinct adjacent decades."""
+    if not isinstance(raw_decades, list) or len(raw_decades) != 2:
+        raise GameError("Each player must pick 2 adjacent decades (e.g. 80s & 90s).")
+    cleaned = sorted({str(d).strip() for d in raw_decades if str(d).strip() in VALID_DECADES})
+    if len(cleaned) != 2 or abs(int(cleaned[1]) - int(cleaned[0])) != 10:
+        raise GameError("Each player must pick 2 adjacent decades (e.g. 80s & 90s).")
+    return cleaned
 
 
 class PrutsterEngine:
@@ -223,7 +239,9 @@ class PrutsterEngine:
                 continue
             if guilty_keys is not None and (norm(r["artist"]), norm(r["title"])) not in guilty_keys:
                 continue
-            t_genres = json.loads(r["genres_json"] or "[]")
+            t_genres = enrich_track_genres(
+                r["artist"], json.loads(r["genres_json"] or "[]"), r["catalog_id"] or ""
+            )
             y = int(r["year"])
             t_decade = str((y // 10) * 10)
             if genres_set and not (set(str(g).lower() for g in t_genres) & genres_set):
@@ -249,22 +267,32 @@ class PrutsterEngine:
         random.shuffle(pool)
         return pool
 
-    def _draw_track(self, s: dict) -> dict:
+    def _draw_track(self, s: dict, allowed_decades: list[str] | None = None) -> dict:
         used_shas = set(s["usedShas"])
         used_idents = set(s["usedIdents"])
+        decade_filter = set(allowed_decades) if allowed_decades else None
         for track in s["pool"]:
             if track["sha256"] in used_shas:
                 continue
+            if decade_filter is not None:
+                t_decade = str((int(track["year"]) // 10) * 10)
+                if t_decade not in decade_filter:
+                    continue
             ident = _track_identity_key(track)
             if ident in used_idents:
                 continue
             s["usedShas"].append(track["sha256"])
             s["usedIdents"].append(ident)
             return dict(track)
+        if decade_filter is not None:
+            era_label = " & ".join(f"{d[2:]}s" for d in sorted(decade_filter))
+            raise GameError(f"No unused songs remain for {era_label} in this filter mix!")
         raise GameError("No unused songs remain in this filter mix!")
 
     def _deal_mystery(self, s: dict) -> None:
-        track = self._draw_track(s)
+        active_player = s["players"][s["activePlayerIndex"]]
+        allowed_decades = active_player.get("decades") if s["mode"] == "two_decades" else None
+        track = self._draw_track(s, allowed_decades=allowed_decades)
         mp3_path = self.tracks_dir / f"{track['sha256']}.mp3"
         cue1, cue2 = pick_cues(mp3_path, duration_s=s["clipSeconds"])
         ticket = secrets.token_urlsafe(24)
@@ -281,6 +309,7 @@ class PrutsterEngine:
             "challenges": [],
             "artistTitleOk": True,
             "bonusAwarded": False,
+            "coinStealPlayerId": None,
             "cover": None,
             "resolution": None,
         }
@@ -342,16 +371,19 @@ class PrutsterEngine:
             avatar = p.get("avatar", idx % 8)
             if type(avatar) is not int or not 0 <= avatar <= 7:
                 avatar = idx % 8
+            p_decades = _validate_adjacent_decades(p.get("decades")) if mode == "two_decades" else []
             players.append({
                 "id": f"p{idx + 1}",
                 "name": name,
                 "color": color,
                 "avatar": avatar,
+                "decades": p_decades,
                 "tokens": starting_tokens,
                 "timeline": [],
                 "stats": {
                     "cardsWon": 0,
                     "steals": 0,
+                    "coinSteals": 0,
                     "tokensEarned": 0,
                     "streak": 0,
                     "bestStreak": 0,
@@ -364,14 +396,31 @@ class PrutsterEngine:
         if not isinstance(genres, list) or not isinstance(decades, list):
             raise GameError("Invalid filters.")
 
-        pool = self._load_pool(genres, decades, edition=edition)
-        starter_count = 1 if mode == "coop" else len(players)
-        min_needed = starter_count + target_cards + 4
-        if len(pool) < min_needed:
-            raise GameError(
-                f"Only {len(pool)} year-verified songs match these filters (need at least {min_needed}). "
-                "Select more genres or eras!"
-            )
+        pool = self._load_pool(genres, [] if mode == "two_decades" else decades, edition=edition)
+        if mode == "two_decades":
+            pair_groups: dict[tuple[str, str], list[dict]] = {}
+            for p in players:
+                key = (p["decades"][0], p["decades"][1])
+                pair_groups.setdefault(key, []).append(p)
+            for pair, grp in pair_groups.items():
+                pair_set = set(pair)
+                avail = sum(1 for t in pool if str((int(t["year"]) // 10) * 10) in pair_set)
+                needed = len(grp) + target_cards + 2
+                if avail < needed:
+                    era_label = f"{pair[0][2:]}s–{pair[1][2:]}s"
+                    who = ", ".join(gp["name"] for gp in grp)
+                    raise GameError(
+                        f"Only {avail} songs match {era_label} for {who} (need at least {needed}). "
+                        "Broaden genres or pick different decades!"
+                    )
+        else:
+            starter_count = 1 if mode == "coop" else len(players)
+            min_needed = starter_count + target_cards + 4
+            if len(pool) < min_needed:
+                raise GameError(
+                    f"Only {len(pool)} year-verified songs match these filters (need at least {min_needed}). "
+                    "Select more genres or eras!"
+                )
 
         with self._lock:
             while len(self._sessions) >= MAX_SESSIONS:
@@ -388,7 +437,7 @@ class PrutsterEngine:
                 "startingTokens": starting_tokens,
                 "clipSeconds": clip_seconds,
                 "genres": [str(g) for g in genres],
-                "decades": [str(d) for d in decades],
+                "decades": [] if mode == "two_decades" else [str(d) for d in decades],
                 "pool": pool,
                 "usedShas": [],
                 "usedIdents": [],
@@ -399,6 +448,7 @@ class PrutsterEngine:
                 "phase": "listening",
                 "current": None,
                 "history": [],
+                "undoStack": [],
                 "winnerId": None,
                 "createdAt": time.time(),
                 "updatedAt": time.time(),
@@ -407,6 +457,10 @@ class PrutsterEngine:
             if mode == "coop":
                 starter = self._draw_track(s)
                 players[0]["timeline"] = [_public_card(starter)]
+            elif mode == "two_decades":
+                for p in players:
+                    starter = self._draw_track(s, allowed_decades=p["decades"])
+                    p["timeline"] = [_public_card(starter)]
             else:
                 for p in players:
                     starter = self._draw_track(s)
@@ -472,7 +526,7 @@ class PrutsterEngine:
         slot = cur["placedSlot"]
         slot_valid = slot is not None and is_chronological_valid(timeline, slot, year)
         year_ok = True if s["mode"] != "expert" else (cur.get("exactYear") == year)
-        artist_title_ok = True if s["mode"] == "original" else bool(cur.get("artistTitleOk", True))
+        artist_title_ok = True if s["mode"] in ("original", "two_decades") else bool(cur.get("artistTitleOk", True))
         active_wins = bool(slot_valid and year_ok and artist_title_ok)
 
         active_player = s["players"][s["activePlayerIndex"]]
@@ -525,6 +579,25 @@ class PrutsterEngine:
             "challengeResults": challenge_results,
         }
 
+    def _push_undo(self, s: dict, label: str) -> None:
+        stack = s.setdefault("undoStack", [])
+        snapshot = {
+            "label": label,
+            "phase": s["phase"],
+            "round": s["round"],
+            "activePlayerIndex": s["activePlayerIndex"],
+            "sharedTokens": s.get("sharedTokens"),
+            "winnerId": s.get("winnerId"),
+            "usedShas": list(s["usedShas"]),
+            "usedIdents": list(s["usedIdents"]),
+            "players": copy.deepcopy(s["players"]),
+            "current": copy.deepcopy(s.get("current")),
+            "history": copy.deepcopy(s["history"]),
+        }
+        stack.append(snapshot)
+        if len(stack) > MAX_UNDO_STEPS:
+            del stack[: len(stack) - MAX_UNDO_STEPS]
+
     def apply_action(self, token: str, payload: dict) -> dict:
         if not isinstance(payload, dict):
             raise GameError("Invalid action payload.")
@@ -534,7 +607,7 @@ class PrutsterEngine:
 
         with self._lock:
             s = self._get_session(token)
-            if s["phase"] == "finished" and op not in ("state",):
+            if s["phase"] == "finished" and op not in ("state", "undo"):
                 raise GameError("This game has already finished.")
 
             cur = s["current"]
@@ -542,10 +615,33 @@ class PrutsterEngine:
             active_player = s["players"][active_idx]
             timeline = self._active_timeline(s)
 
-            if op == "alt_clip":
-                if s["phase"] not in ("listening", "challenge"):
-                    raise GameError("Cannot switch snippet after reveal.")
-                cur["clipPart"] = 2 if cur["clipPart"] == 1 else 1
+            if op == "undo":
+                stack = s.get("undoStack") or []
+                if not stack:
+                    raise GameError("Nothing to undo yet.")
+                snap = stack.pop()
+                s["phase"] = snap["phase"]
+                s["round"] = snap["round"]
+                s["activePlayerIndex"] = snap["activePlayerIndex"]
+                s["sharedTokens"] = snap["sharedTokens"]
+                s["winnerId"] = snap["winnerId"]
+                s["usedShas"] = snap["usedShas"]
+                s["usedIdents"] = snap["usedIdents"]
+                s["players"] = snap["players"]
+                s["current"] = snap["current"]
+                s["history"] = snap["history"]
+                restored_cur = s.get("current") or {}
+                ticket = restored_cur.get("ticket")
+                track = restored_cur.get("track")
+                if ticket and track:
+                    with self._cover_lock:
+                        has_cover = ticket in self._prefetched_covers
+                    if not has_cover and not restored_cur.get("cover"):
+                        Thread(
+                            target=self._prefetch_cover,
+                            args=(ticket, track.get("spotifyUri", ""), track.get("artist", ""), track.get("title", "")),
+                            daemon=True,
+                        ).start()
 
             elif op == "place":
                 if s["phase"] not in ("listening", "challenge"):
@@ -557,7 +653,9 @@ class PrutsterEngine:
                     ey = payload.get("exactYear")
                     if type(ey) is not int or not 1940 <= ey <= 2029:
                         raise GameError("Expert mode requires an exact year guess (1940–2029).")
-                    cur["exactYear"] = ey
+                self._push_undo(s, "Undo placement (pick another gap)")
+                if s["mode"] == "expert":
+                    cur["exactYear"] = payload.get("exactYear")
                 cur["placedSlot"] = slot
                 # Drop any challenger claims colliding with the newly picked slot
                 cur["challenges"] = [c for c in cur["challenges"] if c["slotIndex"] != slot]
@@ -568,12 +666,14 @@ class PrutsterEngine:
                     raise GameError("No placement to adjust.")
                 slot = payload.get("slotIndex")
                 if slot is None:
+                    self._push_undo(s, "Restore placement")
                     cur["placedSlot"] = None
                     cur["challenges"] = []
                     s["phase"] = "listening"
                 else:
                     if type(slot) is not int or not 0 <= slot <= len(timeline):
                         raise GameError("Invalid timeline slot.")
+                    self._push_undo(s, "Undo placement move")
                     cur["placedSlot"] = slot
                     cur["challenges"] = [c for c in cur["challenges"] if c["slotIndex"] != slot]
 
@@ -595,6 +695,7 @@ class PrutsterEngine:
                     raise GameError("Another player already claimed that slot.")
                 if s["players"][p_idx]["tokens"] < 1:
                     raise GameError("Challenger needs at least 1 token.")
+                self._push_undo(s, f"Undo {s['players'][p_idx]['name']}'s steal")
                 # Replace any previous claim by this same player
                 cur["challenges"] = [c for c in cur["challenges"] if c["playerId"] != pid]
                 cur["challenges"].append({"playerId": pid, "slotIndex": slot})
@@ -603,6 +704,11 @@ class PrutsterEngine:
                 if s["phase"] != "challenge":
                     raise GameError("Cannot remove challenge now.")
                 pid = payload.get("playerId")
+                existing_ch = next((c for c in cur["challenges"] if c["playerId"] == pid), None)
+                if existing_ch is not None:
+                    ch_player = next((p for p in s["players"] if p["id"] == pid), None)
+                    ch_name = ch_player["name"] if ch_player else "player"
+                    self._push_undo(s, f"Restore {ch_name}'s steal")
                 cur["challenges"] = [c for c in cur["challenges"] if c["playerId"] != pid]
 
             elif op == "skip":
@@ -610,6 +716,7 @@ class PrutsterEngine:
                     raise GameError("Cannot skip after reveal.")
                 if self._player_tokens(s, active_idx) < 1:
                     raise GameError("Need 1 token to skip a song.")
+                self._push_undo(s, "Undo Skip Song (restore song & +1 coin)")
                 self._set_player_tokens(s, active_idx, self._player_tokens(s, active_idx) - 1)
                 s["history"].append({
                     "round": s["round"],
@@ -626,8 +733,10 @@ class PrutsterEngine:
                     raise GameError("Buy a free card before placing a mystery song.")
                 if self._player_tokens(s, active_idx) < 3:
                     raise GameError("Need 3 tokens to buy a free card.")
+                allowed_decades = active_player.get("decades") if s["mode"] == "two_decades" else None
+                self._push_undo(s, "Undo Free Card (remove card & +3 coins)")
                 self._set_player_tokens(s, active_idx, self._player_tokens(s, active_idx) - 3)
-                free_track = self._draw_track(s)
+                free_track = self._draw_track(s, allowed_decades=allowed_decades)
                 free_card = _public_card(free_track)
                 target_owner = s["players"][0] if s["mode"] == "coop" else active_player
                 target_owner["timeline"] = insert_sorted_card(target_owner["timeline"], free_card)
@@ -648,6 +757,7 @@ class PrutsterEngine:
                     raise GameError("Already revealed.")
                 if cur["placedSlot"] is None:
                     raise GameError("Place the card on your timeline before revealing.")
+                self._push_undo(s, "Undo Reveal (hide card & refund steals)")
                 # Deduct 1 token per participating challenger upon reveal
                 for ch in cur["challenges"]:
                     c_idx = next(i for i, p in enumerate(s["players"]) if p["id"] == ch["playerId"])
@@ -660,15 +770,40 @@ class PrutsterEngine:
             elif op == "bonus_token":
                 if s["phase"] != "revealed":
                     raise GameError("Reveal the song first.")
-                if s["mode"] == "original":
-                    cur["bonusAwarded"] = not bool(cur.get("bonusAwarded", False))
+                if s["mode"] in ("original", "two_decades"):
+                    new_val = not bool(cur.get("bonusAwarded", False))
+                    cur["bonusAwarded"] = new_val
+                    if new_val:
+                        cur["coinStealPlayerId"] = None
                 else:
-                    cur["artistTitleOk"] = not bool(cur.get("artistTitleOk", True))
+                    new_val = not bool(cur.get("artistTitleOk", True))
+                    cur["artistTitleOk"] = new_val
+                    if new_val:
+                        cur["coinStealPlayerId"] = None
                     cur["resolution"] = self._compute_resolution(s)
+
+            elif op == "coin_steal":
+                if s["phase"] != "revealed":
+                    raise GameError("Reveal the song before awarding an Artist & Title coin steal.")
+                if s["mode"] == "coop":
+                    raise GameError("Coin steals are disabled in Co-op mode.")
+                pid = payload.get("playerId")
+                if not pid or pid == cur.get("coinStealPlayerId"):
+                    cur["coinStealPlayerId"] = None
+                else:
+                    p_idx = next((i for i, p in enumerate(s["players"]) if p["id"] == pid), None)
+                    if p_idx is None or p_idx == active_idx:
+                        raise GameError("Invalid player for Artist & Title coin steal.")
+                    cur["coinStealPlayerId"] = pid
+                    cur["bonusAwarded"] = False
+                    if s["mode"] == "pro":
+                        cur["artistTitleOk"] = False
+                        cur["resolution"] = self._compute_resolution(s)
 
             elif op == "next_turn":
                 if s["phase"] != "revealed":
                     raise GameError("Reveal the current song first.")
+                self._push_undo(s, f"Back to {active_player['name']}'s reveal")
                 res = cur["resolution"] or self._compute_resolution(s)
                 track_card = _public_card({**cur["track"], "cover": cur.get("cover")})
                 active_player["stats"]["roundsPlayed"] += 1
@@ -695,6 +830,21 @@ class PrutsterEngine:
                     if self._player_tokens(s, active_idx) > before:
                         active_player["stats"]["tokensEarned"] += 1
 
+                coin_steal_pid = cur.get("coinStealPlayerId")
+                if coin_steal_pid and s["mode"] != "coop":
+                    thief_idx = next((i for i, p in enumerate(s["players"]) if p["id"] == coin_steal_pid), None)
+                    if thief_idx is not None and thief_idx != active_idx:
+                        active_before = self._player_tokens(s, active_idx)
+                        if active_before > 0:
+                            self._set_player_tokens(s, active_idx, active_before - 1)
+                        thief_before = self._player_tokens(s, thief_idx)
+                        self._set_player_tokens(s, thief_idx, thief_before + 1)
+                        if self._player_tokens(s, thief_idx) > thief_before:
+                            s["players"][thief_idx]["stats"]["tokensEarned"] += 1
+                        s["players"][thief_idx]["stats"]["coinSteals"] = (
+                            s["players"][thief_idx]["stats"].get("coinSteals", 0) + 1
+                        )
+
                 s["history"].append({
                     "round": s["round"],
                     "playerId": active_player["id"],
@@ -703,6 +853,7 @@ class PrutsterEngine:
                     "winnerId": res["winnerId"],
                     "winnerName": res["winnerName"],
                     "bonusToken": bool(cur.get("bonusAwarded")),
+                    "coinStealPlayerId": coin_steal_pid,
                     "card": track_card,
                 })
 
@@ -755,8 +906,22 @@ class PrutsterEngine:
                 "cover": cur.get("cover"),
                 "bonusAwarded": bool(cur.get("bonusAwarded")),
                 "artistTitleOk": bool(cur.get("artistTitleOk", True)),
+                "coinStealPlayerId": cur.get("coinStealPlayerId"),
                 "resolution": cur.get("resolution"),
             }
+
+        active_player = s["players"][s["activePlayerIndex"]]
+        used_shas = set(s["usedShas"])
+        if s["mode"] == "two_decades":
+            active_decs = set(active_player.get("decades") or [])
+            remaining_deck = sum(
+                1 for t in s["pool"]
+                if t["sha256"] not in used_shas and str((int(t["year"]) // 10) * 10) in active_decs
+            )
+        else:
+            remaining_deck = max(0, len(s["pool"]) - len(s["usedShas"]))
+
+        undo_stack = s.get("undoStack") or []
 
         return {
             "version": 1,
@@ -769,16 +934,19 @@ class PrutsterEngine:
             "genres": s["genres"],
             "decades": s["decades"],
             "activePlayerIndex": s["activePlayerIndex"],
-            "activePlayerId": s["players"][s["activePlayerIndex"]]["id"],
+            "activePlayerId": active_player["id"],
             "winnerId": s.get("winnerId"),
             "sharedTokens": s.get("sharedTokens"),
-            "remainingDeck": max(0, len(s["pool"]) - len(s["usedShas"])),
+            "remainingDeck": remaining_deck,
+            "undoAvailable": bool(undo_stack),
+            "undoLabel": undo_stack[-1]["label"] if undo_stack else "",
             "players": [
                 {
                     "id": p["id"],
                     "name": p["name"],
                     "color": p["color"],
                     "avatar": p["avatar"],
+                    "decades": list(p.get("decades") or []),
                     "tokens": p["tokens"],
                     "timeline": list(p["timeline"]),
                     "stats": dict(p["stats"]),

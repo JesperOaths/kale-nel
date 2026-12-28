@@ -1,0 +1,5246 @@
+[
+  {
+    "name": "Prutster 1960s Pt. 1 - Beatles, Stones & British Invasion",
+    "slug": "01-1960s-british-invasion",
+    "decade": "1960",
+    "description": "50 iconic 1960s British Invasion & classic rock hits (zero overlap with S21).",
+    "tracks": 50,
+    "songs": [
+      {
+        "position": 1,
+        "year": 1963,
+        "artist": "The Beatles",
+        "title": "She Loves You"
+      },
+      {
+        "position": 2,
+        "year": 1963,
+        "artist": "The Beatles",
+        "title": "I Want to Hold Your Hand"
+      },
+      {
+        "position": 3,
+        "year": 1964,
+        "artist": "The Beatles",
+        "title": "Can't Buy Me Love"
+      },
+      {
+        "position": 4,
+        "year": 1965,
+        "artist": "The Beatles",
+        "title": "Help!"
+      },
+      {
+        "position": 5,
+        "year": 1965,
+        "artist": "The Beatles",
+        "title": "Ticket to Ride"
+      },
+      {
+        "position": 6,
+        "year": 1965,
+        "artist": "The Beatles",
+        "title": "Norwegian Wood (This Bird Has Flown)"
+      },
+      {
+        "position": 7,
+        "year": 1966,
+        "artist": "The Beatles",
+        "title": "Eleanor Rigby"
+      },
+      {
+        "position": 8,
+        "year": 1966,
+        "artist": "The Beatles",
+        "title": "Yellow Submarine"
+      },
+      {
+        "position": 9,
+        "year": 1967,
+        "artist": "The Beatles",
+        "title": "Strawberry Fields Forever"
+      },
+      {
+        "position": 10,
+        "year": 1967,
+        "artist": "The Beatles",
+        "title": "Penny Lane"
+      },
+      {
+        "position": 11,
+        "year": 1967,
+        "artist": "The Beatles",
+        "title": "All You Need Is Love"
+      },
+      {
+        "position": 12,
+        "year": 1968,
+        "artist": "The Beatles",
+        "title": "Hey Jude"
+      },
+      {
+        "position": 13,
+        "year": 1969,
+        "artist": "The Beatles",
+        "title": "Something"
+      },
+      {
+        "position": 14,
+        "year": 1965,
+        "artist": "The Beatles",
+        "title": "Day Tripper"
+      },
+      {
+        "position": 15,
+        "year": 1966,
+        "artist": "The Beatles",
+        "title": "Paperback Writer"
+      },
+      {
+        "position": 16,
+        "year": 1968,
+        "artist": "The Beatles",
+        "title": "Revolution"
+      },
+      {
+        "position": 17,
+        "year": 1965,
+        "artist": "The Rolling Stones",
+        "title": "Get Off of My Cloud"
+      },
+      {
+        "position": 18,
+        "year": 1966,
+        "artist": "The Rolling Stones",
+        "title": "Under My Thumb"
+      },
+      {
+        "position": 19,
+        "year": 1967,
+        "artist": "The Rolling Stones",
+        "title": "Ruby Tuesday"
+      },
+      {
+        "position": 20,
+        "year": 1968,
+        "artist": "The Rolling Stones",
+        "title": "Jumpin' Jack Flash"
+      },
+      {
+        "position": 21,
+        "year": 1969,
+        "artist": "The Rolling Stones",
+        "title": "Gimme Shelter"
+      },
+      {
+        "position": 22,
+        "year": 1969,
+        "artist": "The Rolling Stones",
+        "title": "Honky Tonk Women"
+      },
+      {
+        "position": 23,
+        "year": 1969,
+        "artist": "The Rolling Stones",
+        "title": "You Can't Always Get What You Want"
+      },
+      {
+        "position": 24,
+        "year": 1964,
+        "artist": "The Kinks",
+        "title": "You Really Got Me"
+      },
+      {
+        "position": 25,
+        "year": 1965,
+        "artist": "The Kinks",
+        "title": "Tired of Waiting for You"
+      },
+      {
+        "position": 26,
+        "year": 1966,
+        "artist": "The Kinks",
+        "title": "Sunny Afternoon"
+      },
+      {
+        "position": 27,
+        "year": 1967,
+        "artist": "The Kinks",
+        "title": "Waterloo Sunset"
+      },
+      {
+        "position": 28,
+        "year": 1965,
+        "artist": "The Kinks",
+        "title": "All Day and All of the Night"
+      },
+      {
+        "position": 29,
+        "year": 1965,
+        "artist": "The Who",
+        "title": "My Generation"
+      },
+      {
+        "position": 30,
+        "year": 1966,
+        "artist": "The Who",
+        "title": "Substitute"
+      },
+      {
+        "position": 31,
+        "year": 1967,
+        "artist": "The Who",
+        "title": "I Can See for Miles"
+      },
+      {
+        "position": 32,
+        "year": 1965,
+        "artist": "The Who",
+        "title": "The Kids Are Alright"
+      },
+      {
+        "position": 33,
+        "year": 1965,
+        "artist": "The Yardbirds",
+        "title": "For Your Love"
+      },
+      {
+        "position": 34,
+        "year": 1964,
+        "artist": "The Animals",
+        "title": "Don't Let Me Be Misunderstood"
+      },
+      {
+        "position": 35,
+        "year": 1965,
+        "artist": "The Animals",
+        "title": "We Gotta Get Out of This Place"
+      },
+      {
+        "position": 36,
+        "year": 1964,
+        "artist": "The Zombies",
+        "title": "She's Not There"
+      },
+      {
+        "position": 37,
+        "year": 1968,
+        "artist": "The Zombies",
+        "title": "Time of the Season"
+      },
+      {
+        "position": 38,
+        "year": 1964,
+        "artist": "Herman's Hermits",
+        "title": "I'm into Something Good"
+      },
+      {
+        "position": 39,
+        "year": 1965,
+        "artist": "Herman's Hermits",
+        "title": "Mrs. Brown, You've Got a Lovely Daughter"
+      },
+      {
+        "position": 40,
+        "year": 1964,
+        "artist": "The Searchers",
+        "title": "Needles and Pins"
+      },
+      {
+        "position": 41,
+        "year": 1964,
+        "artist": "Gerry & The Pacemakers",
+        "title": "Ferry Cross the Mersey"
+      },
+      {
+        "position": 42,
+        "year": 1963,
+        "artist": "Dusty Springfield",
+        "title": "I Only Want to Be with You"
+      },
+      {
+        "position": 43,
+        "year": 1966,
+        "artist": "Dusty Springfield",
+        "title": "You Don't Have to Say You Love Me"
+      },
+      {
+        "position": 44,
+        "year": 1969,
+        "artist": "Dusty Springfield",
+        "title": "Son of a Preacher Man"
+      },
+      {
+        "position": 45,
+        "year": 1964,
+        "artist": "Petula Clark",
+        "title": "Downtown"
+      },
+      {
+        "position": 46,
+        "year": 1965,
+        "artist": "Tom Jones",
+        "title": "It's Not Unusual"
+      },
+      {
+        "position": 47,
+        "year": 1968,
+        "artist": "Tom Jones",
+        "title": "Delilah"
+      },
+      {
+        "position": 48,
+        "year": 1966,
+        "artist": "Cream",
+        "title": "I Feel Free"
+      },
+      {
+        "position": 49,
+        "year": 1967,
+        "artist": "Cream",
+        "title": "Sunshine of Your Love"
+      },
+      {
+        "position": 50,
+        "year": 1967,
+        "artist": "Procol Harum",
+        "title": "A Whiter Shade of Pale"
+      }
+    ]
+  },
+  {
+    "name": "Prutster 1960s Pt. 2 - Motown, Soul & R&B Greats",
+    "slug": "02-1960s-motown-and-soul",
+    "decade": "1960",
+    "description": "50 iconic 1960s Motown, Stax & classic soul hits (zero overlap with S21).",
+    "tracks": 50,
+    "songs": [
+      {
+        "position": 1,
+        "year": 1964,
+        "artist": "The Supremes",
+        "title": "Where Did Our Love Go"
+      },
+      {
+        "position": 2,
+        "year": 1964,
+        "artist": "The Supremes",
+        "title": "Baby Love"
+      },
+      {
+        "position": 3,
+        "year": 1965,
+        "artist": "The Supremes",
+        "title": "Stop! In the Name of Love"
+      },
+      {
+        "position": 4,
+        "year": 1966,
+        "artist": "The Supremes",
+        "title": "You Keep Me Hangin' On"
+      },
+      {
+        "position": 5,
+        "year": 1964,
+        "artist": "The Supremes",
+        "title": "Come See About Me"
+      },
+      {
+        "position": 6,
+        "year": 1964,
+        "artist": "The Temptations",
+        "title": "My Girl"
+      },
+      {
+        "position": 7,
+        "year": 1966,
+        "artist": "The Temptations",
+        "title": "Ain't Too Proud to Beg"
+      },
+      {
+        "position": 8,
+        "year": 1968,
+        "artist": "The Temptations",
+        "title": "I Wish It Would Rain"
+      },
+      {
+        "position": 9,
+        "year": 1969,
+        "artist": "The Temptations",
+        "title": "I Can't Get Next to You"
+      },
+      {
+        "position": 10,
+        "year": 1965,
+        "artist": "Four Tops",
+        "title": "I Can't Help Myself (Sugar Pie Honey Bunch)"
+      },
+      {
+        "position": 11,
+        "year": 1966,
+        "artist": "Four Tops",
+        "title": "Reach Out I'll Be There"
+      },
+      {
+        "position": 12,
+        "year": 1967,
+        "artist": "Four Tops",
+        "title": "Bernadette"
+      },
+      {
+        "position": 13,
+        "year": 1964,
+        "artist": "Martha Reeves & The Vandellas",
+        "title": "Dancing in the Street"
+      },
+      {
+        "position": 14,
+        "year": 1963,
+        "artist": "Martha Reeves & The Vandellas",
+        "title": "Heat Wave"
+      },
+      {
+        "position": 15,
+        "year": 1966,
+        "artist": "Martha Reeves & The Vandellas",
+        "title": "Jimmy Mack"
+      },
+      {
+        "position": 16,
+        "year": 1968,
+        "artist": "Marvin Gaye & Tammi Terrell",
+        "title": "Ain't Nothing Like the Real Thing"
+      },
+      {
+        "position": 17,
+        "year": 1968,
+        "artist": "Marvin Gaye",
+        "title": "I Heard It Through the Grapevine"
+      },
+      {
+        "position": 18,
+        "year": 1966,
+        "artist": "Stevie Wonder",
+        "title": "Uptight (Everything's Alright)"
+      },
+      {
+        "position": 19,
+        "year": 1968,
+        "artist": "Stevie Wonder",
+        "title": "For Once in My Life"
+      },
+      {
+        "position": 20,
+        "year": 1969,
+        "artist": "Stevie Wonder",
+        "title": "My Cherie Amour"
+      },
+      {
+        "position": 21,
+        "year": 1965,
+        "artist": "Smokey Robinson & The Miracles",
+        "title": "The Tracks of My Tears"
+      },
+      {
+        "position": 22,
+        "year": 1967,
+        "artist": "Smokey Robinson & The Miracles",
+        "title": "I Second That Emotion"
+      },
+      {
+        "position": 23,
+        "year": 1964,
+        "artist": "Mary Wells",
+        "title": "My Guy"
+      },
+      {
+        "position": 24,
+        "year": 1966,
+        "artist": "The Isley Brothers",
+        "title": "This Old Heart of Mine (Is Weak for You)"
+      },
+      {
+        "position": 25,
+        "year": 1969,
+        "artist": "The Isley Brothers",
+        "title": "It's Your Thing"
+      },
+      {
+        "position": 26,
+        "year": 1969,
+        "artist": "The Jackson 5",
+        "title": "I Want You Back"
+      },
+      {
+        "position": 27,
+        "year": 1967,
+        "artist": "Aretha Franklin",
+        "title": "I Never Loved a Man the Way I Love You"
+      },
+      {
+        "position": 28,
+        "year": 1968,
+        "artist": "Aretha Franklin",
+        "title": "Chain of Fools"
+      },
+      {
+        "position": 29,
+        "year": 1968,
+        "artist": "Aretha Franklin",
+        "title": "I Say a Little Prayer"
+      },
+      {
+        "position": 30,
+        "year": 1965,
+        "artist": "Otis Redding",
+        "title": "I've Been Loving You Too Long"
+      },
+      {
+        "position": 31,
+        "year": 1966,
+        "artist": "Otis Redding",
+        "title": "Try a Little Tenderness"
+      },
+      {
+        "position": 32,
+        "year": 1965,
+        "artist": "Wilson Pickett",
+        "title": "In the Midnight Hour"
+      },
+      {
+        "position": 33,
+        "year": 1966,
+        "artist": "Wilson Pickett",
+        "title": "Mustang Sally"
+      },
+      {
+        "position": 34,
+        "year": 1966,
+        "artist": "Percy Sledge",
+        "title": "When a Man Loves a Woman"
+      },
+      {
+        "position": 35,
+        "year": 1967,
+        "artist": "Sam & Dave",
+        "title": "Soul Man"
+      },
+      {
+        "position": 36,
+        "year": 1966,
+        "artist": "Sam & Dave",
+        "title": "Hold On, I'm Comin'"
+      },
+      {
+        "position": 37,
+        "year": 1965,
+        "artist": "James Brown",
+        "title": "Papa's Got a Brand New Bag"
+      },
+      {
+        "position": 38,
+        "year": 1965,
+        "artist": "James Brown",
+        "title": "I Got You (I Feel Good)"
+      },
+      {
+        "position": 39,
+        "year": 1967,
+        "artist": "James Brown",
+        "title": "Cold Sweat"
+      },
+      {
+        "position": 40,
+        "year": 1960,
+        "artist": "Etta James",
+        "title": "At Last"
+      },
+      {
+        "position": 41,
+        "year": 1964,
+        "artist": "Sam Cooke",
+        "title": "A Change Is Gonna Come"
+      },
+      {
+        "position": 42,
+        "year": 1962,
+        "artist": "Sam Cooke",
+        "title": "Twistin' the Night Away"
+      },
+      {
+        "position": 43,
+        "year": 1960,
+        "artist": "Ray Charles",
+        "title": "Georgia on My Mind"
+      },
+      {
+        "position": 44,
+        "year": 1961,
+        "artist": "Ray Charles",
+        "title": "Hit the Road Jack"
+      },
+      {
+        "position": 45,
+        "year": 1962,
+        "artist": "Ray Charles",
+        "title": "I Can't Stop Loving You"
+      },
+      {
+        "position": 46,
+        "year": 1965,
+        "artist": "Fontella Bass",
+        "title": "Rescue Me"
+      },
+      {
+        "position": 47,
+        "year": 1967,
+        "artist": "Gladys Knight & The Pips",
+        "title": "I Heard It Through the Grapevine"
+      },
+      {
+        "position": 48,
+        "year": 1968,
+        "artist": "Sly & The Family Stone",
+        "title": "Everyday People"
+      },
+      {
+        "position": 49,
+        "year": 1969,
+        "artist": "Sly & The Family Stone",
+        "title": "Hot Fun in the Summertime"
+      },
+      {
+        "position": 50,
+        "year": 1966,
+        "artist": "Ike & Tina Turner",
+        "title": "River Deep - Mountain High"
+      }
+    ]
+  },
+  {
+    "name": "Prutster 1960s Pt. 3 - Folk, Psychedelic & Classic Rock",
+    "slug": "03-1960s-folk-and-classic-rock",
+    "decade": "1960",
+    "description": "50 iconic 1960s classic rock, folk rock & psychedelic anthems (zero overlap with S21).",
+    "tracks": 50,
+    "songs": [
+      {
+        "position": 1,
+        "year": 1967,
+        "artist": "Jimi Hendrix",
+        "title": "Purple Haze"
+      },
+      {
+        "position": 2,
+        "year": 1968,
+        "artist": "Jimi Hendrix",
+        "title": "Voodoo Child (Slight Return)"
+      },
+      {
+        "position": 3,
+        "year": 1967,
+        "artist": "Jimi Hendrix",
+        "title": "Foxy Lady"
+      },
+      {
+        "position": 4,
+        "year": 1967,
+        "artist": "The Doors",
+        "title": "Light My Fire"
+      },
+      {
+        "position": 5,
+        "year": 1967,
+        "artist": "The Doors",
+        "title": "Break On Through (To the Other Side)"
+      },
+      {
+        "position": 6,
+        "year": 1967,
+        "artist": "The Doors",
+        "title": "People Are Strange"
+      },
+      {
+        "position": 7,
+        "year": 1968,
+        "artist": "The Doors",
+        "title": "Hello, I Love You"
+      },
+      {
+        "position": 8,
+        "year": 1969,
+        "artist": "The Doors",
+        "title": "Touch Me"
+      },
+      {
+        "position": 9,
+        "year": 1968,
+        "artist": "Steppenwolf",
+        "title": "Born to Be Wild"
+      },
+      {
+        "position": 10,
+        "year": 1968,
+        "artist": "Steppenwolf",
+        "title": "Magic Carpet Ride"
+      },
+      {
+        "position": 11,
+        "year": 1969,
+        "artist": "Led Zeppelin",
+        "title": "Whole Lotta Love"
+      },
+      {
+        "position": 12,
+        "year": 1969,
+        "artist": "Led Zeppelin",
+        "title": "Good Times Bad Times"
+      },
+      {
+        "position": 13,
+        "year": 1969,
+        "artist": "Led Zeppelin",
+        "title": "Ramble On"
+      },
+      {
+        "position": 14,
+        "year": 1969,
+        "artist": "Creedence Clearwater Revival",
+        "title": "Proud Mary"
+      },
+      {
+        "position": 15,
+        "year": 1969,
+        "artist": "Creedence Clearwater Revival",
+        "title": "Down on the Corner"
+      },
+      {
+        "position": 16,
+        "year": 1969,
+        "artist": "Creedence Clearwater Revival",
+        "title": "Green River"
+      },
+      {
+        "position": 17,
+        "year": 1963,
+        "artist": "Bob Dylan",
+        "title": "Blowin' in the Wind"
+      },
+      {
+        "position": 18,
+        "year": 1964,
+        "artist": "Bob Dylan",
+        "title": "The Times They Are a-Changin'"
+      },
+      {
+        "position": 19,
+        "year": 1965,
+        "artist": "Bob Dylan",
+        "title": "Mr. Tambourine Man"
+      },
+      {
+        "position": 20,
+        "year": 1965,
+        "artist": "Bob Dylan",
+        "title": "Subterranean Homesick Blues"
+      },
+      {
+        "position": 21,
+        "year": 1965,
+        "artist": "The Byrds",
+        "title": "Turn! Turn! Turn!"
+      },
+      {
+        "position": 22,
+        "year": 1966,
+        "artist": "Simon & Garfunkel",
+        "title": "Homeward Bound"
+      },
+      {
+        "position": 23,
+        "year": 1966,
+        "artist": "Simon & Garfunkel",
+        "title": "I Am a Rock"
+      },
+      {
+        "position": 24,
+        "year": 1969,
+        "artist": "Simon & Garfunkel",
+        "title": "The Boxer"
+      },
+      {
+        "position": 25,
+        "year": 1966,
+        "artist": "Donovan",
+        "title": "Sunshine Superman"
+      },
+      {
+        "position": 26,
+        "year": 1966,
+        "artist": "Donovan",
+        "title": "Mellow Yellow"
+      },
+      {
+        "position": 27,
+        "year": 1967,
+        "artist": "Donovan",
+        "title": "Hurdy Gurdy Man"
+      },
+      {
+        "position": 28,
+        "year": 1968,
+        "artist": "The Band",
+        "title": "The Weight"
+      },
+      {
+        "position": 29,
+        "year": 1969,
+        "artist": "Crosby, Stills & Nash",
+        "title": "Suite: Judy Blue Eyes"
+      },
+      {
+        "position": 30,
+        "year": 1969,
+        "artist": "Santana",
+        "title": "Evil Ways"
+      },
+      {
+        "position": 31,
+        "year": 1969,
+        "artist": "Blind Faith",
+        "title": "Can't Find My Way Home"
+      },
+      {
+        "position": 32,
+        "year": 1969,
+        "artist": "Fleetwood Mac",
+        "title": "Albatross"
+      },
+      {
+        "position": 33,
+        "year": 1968,
+        "artist": "Fleetwood Mac",
+        "title": "Black Magic Woman"
+      },
+      {
+        "position": 34,
+        "year": 1967,
+        "artist": "Pink Floyd",
+        "title": "See Emily Play"
+      },
+      {
+        "position": 35,
+        "year": 1967,
+        "artist": "Cat Stevens",
+        "title": "Matthew and Son"
+      },
+      {
+        "position": 36,
+        "year": 1967,
+        "artist": "Leonard Cohen",
+        "title": "Suzanne"
+      },
+      {
+        "position": 37,
+        "year": 1968,
+        "artist": "Van Morrison",
+        "title": "Astral Weeks"
+      },
+      {
+        "position": 38,
+        "year": 1967,
+        "artist": "Van Morrison",
+        "title": "Brown Eyed Girl"
+      },
+      {
+        "position": 39,
+        "year": 1969,
+        "artist": "Johnny Cash",
+        "title": "A Boy Named Sue"
+      },
+      {
+        "position": 40,
+        "year": 1968,
+        "artist": "Johnny Cash",
+        "title": "Folsom Prison Blues"
+      },
+      {
+        "position": 41,
+        "year": 1967,
+        "artist": "Scott McKenzie",
+        "title": "San Francisco (Be Sure to Wear Flowers in Your Hair)"
+      },
+      {
+        "position": 42,
+        "year": 1968,
+        "artist": "Three Dog Night",
+        "title": "One"
+      },
+      {
+        "position": 43,
+        "year": 1969,
+        "artist": "Norman Greenbaum",
+        "title": "Spirit in the Sky"
+      },
+      {
+        "position": 44,
+        "year": 1969,
+        "artist": "The Guess Who",
+        "title": "These Eyes"
+      },
+      {
+        "position": 45,
+        "year": 1969,
+        "artist": "Joe Cocker",
+        "title": "With a Little Help from My Friends"
+      },
+      {
+        "position": 46,
+        "year": 1969,
+        "artist": "Zager and Evans",
+        "title": "In the Year 2525"
+      },
+      {
+        "position": 47,
+        "year": 1968,
+        "artist": "Iron Butterfly",
+        "title": "In-A-Gadda-Da-Vida"
+      },
+      {
+        "position": 48,
+        "year": 1969,
+        "artist": "MC5",
+        "title": "Kick Out the Jams"
+      },
+      {
+        "position": 49,
+        "year": 1969,
+        "artist": "The Stooges",
+        "title": "I Wanna Be Your Dog"
+      },
+      {
+        "position": 50,
+        "year": 1968,
+        "artist": "Big Brother & The Holding Company",
+        "title": "Piece of My Heart"
+      }
+    ]
+  },
+  {
+    "name": "Prutster 1960s Pt. 4 - Pop, Surf, Girl Groups & Crooners",
+    "slug": "04-1960s-pop-surf-and-crooners",
+    "decade": "1960",
+    "description": "50 iconic 1960s pop, surf rock, girl group & vocal classics (zero overlap with S21).",
+    "tracks": 50,
+    "songs": [
+      {
+        "position": 1,
+        "year": 1963,
+        "artist": "The Beach Boys",
+        "title": "Surfin' U.S.A."
+      },
+      {
+        "position": 2,
+        "year": 1964,
+        "artist": "The Beach Boys",
+        "title": "Fun, Fun, Fun"
+      },
+      {
+        "position": 3,
+        "year": 1965,
+        "artist": "The Beach Boys",
+        "title": "California Girls"
+      },
+      {
+        "position": 4,
+        "year": 1965,
+        "artist": "The Beach Boys",
+        "title": "Help Me, Rhonda"
+      },
+      {
+        "position": 5,
+        "year": 1966,
+        "artist": "The Beach Boys",
+        "title": "Wouldn't It Be Nice"
+      },
+      {
+        "position": 6,
+        "year": 1966,
+        "artist": "The Beach Boys",
+        "title": "Sloop John B"
+      },
+      {
+        "position": 7,
+        "year": 1961,
+        "artist": "The Shirelles",
+        "title": "Will You Love Me Tomorrow"
+      },
+      {
+        "position": 8,
+        "year": 1962,
+        "artist": "The Crystals",
+        "title": "He's a Rebel"
+      },
+      {
+        "position": 9,
+        "year": 1963,
+        "artist": "The Crystals",
+        "title": "Da Doo Ron Ron"
+      },
+      {
+        "position": 10,
+        "year": 1963,
+        "artist": "The Chiffons",
+        "title": "One Fine Day"
+      },
+      {
+        "position": 11,
+        "year": 1964,
+        "artist": "The Shangri-Las",
+        "title": "Leader of the Pack"
+      },
+      {
+        "position": 12,
+        "year": 1964,
+        "artist": "The Dixie Cups",
+        "title": "Chapel of Love"
+      },
+      {
+        "position": 13,
+        "year": 1961,
+        "artist": "The Marvelettes",
+        "title": "Please Mr. Postman"
+      },
+      {
+        "position": 14,
+        "year": 1966,
+        "artist": "The Mamas & The Papas",
+        "title": "Monday, Monday"
+      },
+      {
+        "position": 15,
+        "year": 1967,
+        "artist": "The Mamas & The Papas",
+        "title": "Dedicated to the One I Love"
+      },
+      {
+        "position": 16,
+        "year": 1966,
+        "artist": "The Monkees",
+        "title": "Last Train to Clarksville"
+      },
+      {
+        "position": 17,
+        "year": 1967,
+        "artist": "The Monkees",
+        "title": "Daydream Believer"
+      },
+      {
+        "position": 18,
+        "year": 1969,
+        "artist": "The Archies",
+        "title": "Sugar, Sugar"
+      },
+      {
+        "position": 19,
+        "year": 1967,
+        "artist": "Neil Diamond",
+        "title": "Girl, You'll Be a Woman Soon"
+      },
+      {
+        "position": 20,
+        "year": 1966,
+        "artist": "Cher",
+        "title": "Bang Bang (My Baby Shot Me Down)"
+      },
+      {
+        "position": 21,
+        "year": 1965,
+        "artist": "Sonny & Cher",
+        "title": "I Got You Babe"
+      },
+      {
+        "position": 22,
+        "year": 1966,
+        "artist": "Nancy Sinatra",
+        "title": "Sugar Town"
+      },
+      {
+        "position": 23,
+        "year": 1967,
+        "artist": "Frank Sinatra & Nancy Sinatra",
+        "title": "Somethin' Stupid"
+      },
+      {
+        "position": 24,
+        "year": 1964,
+        "artist": "Frank Sinatra",
+        "title": "Fly Me to the Moon"
+      },
+      {
+        "position": 25,
+        "year": 1966,
+        "artist": "Frank Sinatra",
+        "title": "That's Life"
+      },
+      {
+        "position": 26,
+        "year": 1964,
+        "artist": "Dean Martin",
+        "title": "Everybody Loves Somebody"
+      },
+      {
+        "position": 27,
+        "year": 1967,
+        "artist": "Louis Armstrong",
+        "title": "What a Wonderful World"
+      },
+      {
+        "position": 28,
+        "year": 1960,
+        "artist": "Elvis Presley",
+        "title": "It's Now or Never"
+      },
+      {
+        "position": 29,
+        "year": 1968,
+        "artist": "Elvis Presley",
+        "title": "If I Can Dream"
+      },
+      {
+        "position": 30,
+        "year": 1961,
+        "artist": "Roy Orbison",
+        "title": "Crying"
+      },
+      {
+        "position": 31,
+        "year": 1963,
+        "artist": "Roy Orbison",
+        "title": "In Dreams"
+      },
+      {
+        "position": 32,
+        "year": 1961,
+        "artist": "Del Shannon",
+        "title": "Runaway"
+      },
+      {
+        "position": 33,
+        "year": 1961,
+        "artist": "Dion",
+        "title": "Runaround Sue"
+      },
+      {
+        "position": 34,
+        "year": 1961,
+        "artist": "Dion",
+        "title": "The Wanderer"
+      },
+      {
+        "position": 35,
+        "year": 1962,
+        "artist": "The Four Seasons",
+        "title": "Sherry"
+      },
+      {
+        "position": 36,
+        "year": 1962,
+        "artist": "The Four Seasons",
+        "title": "Big Girls Don't Cry"
+      },
+      {
+        "position": 37,
+        "year": 1963,
+        "artist": "The Four Seasons",
+        "title": "Walk Like a Man"
+      },
+      {
+        "position": 38,
+        "year": 1964,
+        "artist": "The Four Seasons",
+        "title": "Rag Doll"
+      },
+      {
+        "position": 39,
+        "year": 1967,
+        "artist": "Frankie Valli",
+        "title": "Can't Take My Eyes Off You"
+      },
+      {
+        "position": 40,
+        "year": 1961,
+        "artist": "Patsy Cline",
+        "title": "Crazy"
+      },
+      {
+        "position": 41,
+        "year": 1962,
+        "artist": "The Drifters",
+        "title": "Up on the Roof"
+      },
+      {
+        "position": 42,
+        "year": 1964,
+        "artist": "The Drifters",
+        "title": "Under the Boardwalk"
+      },
+      {
+        "position": 43,
+        "year": 1965,
+        "artist": "The Righteous Brothers",
+        "title": "You've Lost That Lovin' Feelin'"
+      },
+      {
+        "position": 44,
+        "year": 1967,
+        "artist": "The Turtles",
+        "title": "She'd Rather Be with Me"
+      },
+      {
+        "position": 45,
+        "year": 1969,
+        "artist": "B.J. Thomas",
+        "title": "Raindrops Keep Fallin' on My Head"
+      },
+      {
+        "position": 46,
+        "year": 1962,
+        "artist": "Neil Sedaka",
+        "title": "Breaking Up Is Hard to Do"
+      },
+      {
+        "position": 47,
+        "year": 1960,
+        "artist": "Brenda Lee",
+        "title": "I'm Sorry"
+      },
+      {
+        "position": 48,
+        "year": 1963,
+        "artist": "Lesley Gore",
+        "title": "It's My Party"
+      },
+      {
+        "position": 49,
+        "year": 1963,
+        "artist": "Lesley Gore",
+        "title": "You Don't Own Me"
+      },
+      {
+        "position": 50,
+        "year": 1961,
+        "artist": "Ricky Nelson",
+        "title": "Travelin' Man"
+      }
+    ]
+  },
+  {
+    "name": "Prutster 1960s Pt. 5 - Nederbeat, Chanson & Global 60s Hits",
+    "slug": "05-1960s-nederbeat-and-global-hits",
+    "decade": "1960",
+    "description": "50 iconic 1960s Dutch Nederbeat, European hits & global radio classics (zero overlap with S21).",
+    "tracks": 50,
+    "songs": [
+      {
+        "position": 1,
+        "year": 1966,
+        "artist": "Boudewijn de Groot",
+        "title": "Welterusten meneer de president"
+      },
+      {
+        "position": 2,
+        "year": 1967,
+        "artist": "Boudewijn de Groot",
+        "title": "Het land van Maas en Waal"
+      },
+      {
+        "position": 3,
+        "year": 1968,
+        "artist": "Boudewijn de Groot",
+        "title": "Prikkebeen"
+      },
+      {
+        "position": 4,
+        "year": 1965,
+        "artist": "The Motions",
+        "title": "Wasted Words"
+      },
+      {
+        "position": 5,
+        "year": 1966,
+        "artist": "The Outsiders",
+        "title": "Lying All the Time"
+      },
+      {
+        "position": 6,
+        "year": 1966,
+        "artist": "Q65",
+        "title": "The Life I Live"
+      },
+      {
+        "position": 7,
+        "year": 1967,
+        "artist": "The Cats",
+        "title": "Times Were When"
+      },
+      {
+        "position": 8,
+        "year": 1968,
+        "artist": "The Cats",
+        "title": "Lea"
+      },
+      {
+        "position": 9,
+        "year": 1969,
+        "artist": "The Cats",
+        "title": "Why"
+      },
+      {
+        "position": 10,
+        "year": 1968,
+        "artist": "Golden Earring",
+        "title": "Dong-Dong-Di-Ki-Di-Gi-Dong"
+      },
+      {
+        "position": 11,
+        "year": 1968,
+        "artist": "Golden Earring",
+        "title": "Just a Little Bit of Peace in My Heart"
+      },
+      {
+        "position": 12,
+        "year": 1969,
+        "artist": "Earth & Fire",
+        "title": "Seasons"
+      },
+      {
+        "position": 13,
+        "year": 1969,
+        "artist": "Tee-Set",
+        "title": "Ma Belle Amie"
+      },
+      {
+        "position": 14,
+        "year": 1967,
+        "artist": "Cuby + Blizzards",
+        "title": "Window of My Eyes"
+      },
+      {
+        "position": 15,
+        "year": 1966,
+        "artist": "Ramses Shaffy",
+        "title": "Sammy"
+      },
+      {
+        "position": 16,
+        "year": 1968,
+        "artist": "Ramses Shaffy & Liesbeth List",
+        "title": "Pastorale"
+      },
+      {
+        "position": 17,
+        "year": 1968,
+        "artist": "Lenny Kuhr",
+        "title": "De troubadour"
+      },
+      {
+        "position": 18,
+        "year": 1968,
+        "artist": "Heintje",
+        "title": "Mama"
+      },
+      {
+        "position": 19,
+        "year": 1964,
+        "artist": "Jacques Brel",
+        "title": "Amsterdam"
+      },
+      {
+        "position": 20,
+        "year": 1962,
+        "artist": "Françoise Hardy",
+        "title": "Tous les garçons et les filles"
+      },
+      {
+        "position": 21,
+        "year": 1969,
+        "artist": "Serge Gainsbourg & Jane Birkin",
+        "title": "Je t'aime... moi non plus"
+      },
+      {
+        "position": 22,
+        "year": 1960,
+        "artist": "Édith Piaf",
+        "title": "Non, je ne regrette rien"
+      },
+      {
+        "position": 23,
+        "year": 1965,
+        "artist": "France Gall",
+        "title": "Poupée de cire, poupée de son"
+      },
+      {
+        "position": 24,
+        "year": 1964,
+        "artist": "Astrud Gilberto & Stan Getz",
+        "title": "The Girl from Ipanema"
+      },
+      {
+        "position": 25,
+        "year": 1963,
+        "artist": "Kyu Sakamoto",
+        "title": "Sukiyaki"
+      },
+      {
+        "position": 26,
+        "year": 1960,
+        "artist": "The Shadows",
+        "title": "Apache"
+      },
+      {
+        "position": 27,
+        "year": 1963,
+        "artist": "The Surfaris",
+        "title": "Wipe Out"
+      },
+      {
+        "position": 28,
+        "year": 1962,
+        "artist": "The Tornados",
+        "title": "Telstar"
+      },
+      {
+        "position": 29,
+        "year": 1964,
+        "artist": "Gale Garnett",
+        "title": "We'll Sing in the Sunshine"
+      },
+      {
+        "position": 30,
+        "year": 1965,
+        "artist": "Barry McGuire",
+        "title": "Eve of Destruction"
+      },
+      {
+        "position": 31,
+        "year": 1965,
+        "artist": "Cher",
+        "title": "All I Really Want to Do"
+      },
+      {
+        "position": 32,
+        "year": 1966,
+        "artist": "The Lovin' Spoonful",
+        "title": "Summer in the City"
+      },
+      {
+        "position": 33,
+        "year": 1966,
+        "artist": "The Lovin' Spoonful",
+        "title": "Daydream"
+      },
+      {
+        "position": 34,
+        "year": 1966,
+        "artist": "The Spencer Davis Group",
+        "title": "Gimme Some Lovin'"
+      },
+      {
+        "position": 35,
+        "year": 1965,
+        "artist": "The Spencer Davis Group",
+        "title": "Keep On Running"
+      },
+      {
+        "position": 36,
+        "year": 1967,
+        "artist": "The Box Tops",
+        "title": "The Letter"
+      },
+      {
+        "position": 37,
+        "year": 1967,
+        "artist": "The Young Rascals",
+        "title": "Groovin'"
+      },
+      {
+        "position": 38,
+        "year": 1968,
+        "artist": "Tommy James & The Shondells",
+        "title": "Crimson and Clover"
+      },
+      {
+        "position": 39,
+        "year": 1968,
+        "artist": "Tommy James & The Shondells",
+        "title": "Mony Mony"
+      },
+      {
+        "position": 40,
+        "year": 1969,
+        "artist": "Tommy Roe",
+        "title": "Dizzy"
+      },
+      {
+        "position": 41,
+        "year": 1969,
+        "artist": "Steam",
+        "title": "Na Na Hey Hey Kiss Him Goodbye"
+      },
+      {
+        "position": 42,
+        "year": 1968,
+        "artist": "The Foundations",
+        "title": "Baby, Now That I've Found You"
+      },
+      {
+        "position": 43,
+        "year": 1969,
+        "artist": "The Fifth Dimension",
+        "title": "Aquarius / Let the Sunshine In"
+      },
+      {
+        "position": 44,
+        "year": 1968,
+        "artist": "O.C. Smith",
+        "title": "Little Green Apples"
+      },
+      {
+        "position": 45,
+        "year": 1968,
+        "artist": "Glen Campbell",
+        "title": "Wichita Lineman"
+      },
+      {
+        "position": 46,
+        "year": 1968,
+        "artist": "Mason Williams",
+        "title": "Classical Gas"
+      },
+      {
+        "position": 47,
+        "year": 1969,
+        "artist": "Tony Joe White",
+        "title": "Polk Salad Annie"
+      },
+      {
+        "position": 48,
+        "year": 1966,
+        "artist": "The Troggs",
+        "title": "Wild Thing"
+      },
+      {
+        "position": 49,
+        "year": 1967,
+        "artist": "Small Faces",
+        "title": "Itchycoo Park"
+      },
+      {
+        "position": 50,
+        "year": 1968,
+        "artist": "Status Quo",
+        "title": "Pictures of Matchstick Men"
+      }
+    ]
+  },
+  {
+    "name": "Prutster 1970s Pt. 1 - Classic Rock & Arena Anthems",
+    "slug": "06-1970s-classic-rock",
+    "decade": "1970",
+    "description": "60 iconic 1970s rock, glam, punk & arena anthems (zero overlap with S21).",
+    "tracks": 60,
+    "songs": [
+      {
+        "position": 1,
+        "year": 1975,
+        "artist": "Queen",
+        "title": "You're My Best Friend"
+      },
+      {
+        "position": 2,
+        "year": 1976,
+        "artist": "Queen",
+        "title": "Somebody to Love"
+      },
+      {
+        "position": 3,
+        "year": 1979,
+        "artist": "Queen",
+        "title": "Crazy Little Thing Called Love"
+      },
+      {
+        "position": 4,
+        "year": 1977,
+        "artist": "Queen",
+        "title": "Tie Your Mother Down"
+      },
+      {
+        "position": 5,
+        "year": 1971,
+        "artist": "Led Zeppelin",
+        "title": "Black Dog"
+      },
+      {
+        "position": 6,
+        "year": 1971,
+        "artist": "Led Zeppelin",
+        "title": "Rock and Roll"
+      },
+      {
+        "position": 7,
+        "year": 1975,
+        "artist": "Led Zeppelin",
+        "title": "Kashmir"
+      },
+      {
+        "position": 8,
+        "year": 1973,
+        "artist": "Led Zeppelin",
+        "title": "Over the Hills and Far Away"
+      },
+      {
+        "position": 9,
+        "year": 1973,
+        "artist": "Pink Floyd",
+        "title": "Money"
+      },
+      {
+        "position": 10,
+        "year": 1973,
+        "artist": "Pink Floyd",
+        "title": "Time"
+      },
+      {
+        "position": 11,
+        "year": 1975,
+        "artist": "Pink Floyd",
+        "title": "Shine On You Crazy Diamond"
+      },
+      {
+        "position": 12,
+        "year": 1971,
+        "artist": "Deep Purple",
+        "title": "Fireball"
+      },
+      {
+        "position": 13,
+        "year": 1974,
+        "artist": "Deep Purple",
+        "title": "Burn"
+      },
+      {
+        "position": 14,
+        "year": 1970,
+        "artist": "Black Sabbath",
+        "title": "Iron Man"
+      },
+      {
+        "position": 15,
+        "year": 1970,
+        "artist": "Black Sabbath",
+        "title": "N.I.B."
+      },
+      {
+        "position": 16,
+        "year": 1971,
+        "artist": "The Rolling Stones",
+        "title": "Brown Sugar"
+      },
+      {
+        "position": 17,
+        "year": 1971,
+        "artist": "The Rolling Stones",
+        "title": "Wild Horses"
+      },
+      {
+        "position": 18,
+        "year": 1978,
+        "artist": "The Rolling Stones",
+        "title": "Miss You"
+      },
+      {
+        "position": 19,
+        "year": 1978,
+        "artist": "The Rolling Stones",
+        "title": "Beast of Burden"
+      },
+      {
+        "position": 20,
+        "year": 1971,
+        "artist": "The Who",
+        "title": "Baba O'Riley"
+      },
+      {
+        "position": 21,
+        "year": 1971,
+        "artist": "The Who",
+        "title": "Won't Get Fooled Again"
+      },
+      {
+        "position": 22,
+        "year": 1971,
+        "artist": "David Bowie",
+        "title": "Changes"
+      },
+      {
+        "position": 23,
+        "year": 1971,
+        "artist": "David Bowie",
+        "title": "Life on Mars?"
+      },
+      {
+        "position": 24,
+        "year": 1972,
+        "artist": "David Bowie",
+        "title": "Starman"
+      },
+      {
+        "position": 25,
+        "year": 1974,
+        "artist": "David Bowie",
+        "title": "Rebel Rebel"
+      },
+      {
+        "position": 26,
+        "year": 1971,
+        "artist": "T. Rex",
+        "title": "Get It On"
+      },
+      {
+        "position": 27,
+        "year": 1972,
+        "artist": "Lou Reed",
+        "title": "Walk on the Wild Side"
+      },
+      {
+        "position": 28,
+        "year": 1975,
+        "artist": "Bruce Springsteen",
+        "title": "Thunder Road"
+      },
+      {
+        "position": 29,
+        "year": 1978,
+        "artist": "Bruce Springsteen",
+        "title": "Badlands"
+      },
+      {
+        "position": 30,
+        "year": 1975,
+        "artist": "Aerosmith",
+        "title": "Walk This Way"
+      },
+      {
+        "position": 31,
+        "year": 1975,
+        "artist": "Aerosmith",
+        "title": "Sweet Emotion"
+      },
+      {
+        "position": 32,
+        "year": 1976,
+        "artist": "Boston",
+        "title": "Peace of Mind"
+      },
+      {
+        "position": 33,
+        "year": 1976,
+        "artist": "Thin Lizzy",
+        "title": "The Boys Are Back in Town"
+      },
+      {
+        "position": 34,
+        "year": 1974,
+        "artist": "Lynyrd Skynyrd",
+        "title": "Free Bird"
+      },
+      {
+        "position": 35,
+        "year": 1977,
+        "artist": "Meat Loaf",
+        "title": "Bat Out of Hell"
+      },
+      {
+        "position": 36,
+        "year": 1978,
+        "artist": "Dire Straits",
+        "title": "Lady Writer"
+      },
+      {
+        "position": 37,
+        "year": 1979,
+        "artist": "AC/DC",
+        "title": "Touch Too Much"
+      },
+      {
+        "position": 38,
+        "year": 1976,
+        "artist": "AC/DC",
+        "title": "Dirty Deeds Done Dirt Cheap"
+      },
+      {
+        "position": 39,
+        "year": 1977,
+        "artist": "AC/DC",
+        "title": "Whole Lotta Rosie"
+      },
+      {
+        "position": 40,
+        "year": 1975,
+        "artist": "KISS",
+        "title": "Rock and Roll All Nite"
+      },
+      {
+        "position": 41,
+        "year": 1978,
+        "artist": "Van Halen",
+        "title": "Runnin' with the Devil"
+      },
+      {
+        "position": 42,
+        "year": 1978,
+        "artist": "Van Halen",
+        "title": "Ain't Talkin' 'Bout Love"
+      },
+      {
+        "position": 43,
+        "year": 1977,
+        "artist": "Ramones",
+        "title": "Blitzkrieg Bop"
+      },
+      {
+        "position": 44,
+        "year": 1977,
+        "artist": "Sex Pistols",
+        "title": "God Save the Queen"
+      },
+      {
+        "position": 45,
+        "year": 1979,
+        "artist": "The Clash",
+        "title": "London Calling"
+      },
+      {
+        "position": 46,
+        "year": 1978,
+        "artist": "Blondie",
+        "title": "Heart of Glass"
+      },
+      {
+        "position": 47,
+        "year": 1978,
+        "artist": "The Police",
+        "title": "Roxanne"
+      },
+      {
+        "position": 48,
+        "year": 1979,
+        "artist": "The Police",
+        "title": "Walking on the Moon"
+      },
+      {
+        "position": 49,
+        "year": 1976,
+        "artist": "Peter Frampton",
+        "title": "Show Me the Way"
+      },
+      {
+        "position": 50,
+        "year": 1979,
+        "artist": "Supertramp",
+        "title": "Breakfast in America"
+      },
+      {
+        "position": 51,
+        "year": 1979,
+        "artist": "Supertramp",
+        "title": "Take the Long Way Home"
+      },
+      {
+        "position": 52,
+        "year": 1973,
+        "artist": "The Doobie Brothers",
+        "title": "Long Train Runnin'"
+      },
+      {
+        "position": 53,
+        "year": 1977,
+        "artist": "Foreigner",
+        "title": "Cold as Ice"
+      },
+      {
+        "position": 54,
+        "year": 1978,
+        "artist": "Foreigner",
+        "title": "Hot Blooded"
+      },
+      {
+        "position": 55,
+        "year": 1976,
+        "artist": "Heart",
+        "title": "Crazy on You"
+      },
+      {
+        "position": 56,
+        "year": 1977,
+        "artist": "Heart",
+        "title": "Barracuda"
+      },
+      {
+        "position": 57,
+        "year": 1973,
+        "artist": "Bachman-Turner Overdrive",
+        "title": "Takin' Care of Business"
+      },
+      {
+        "position": 58,
+        "year": 1974,
+        "artist": "Bachman-Turner Overdrive",
+        "title": "You Ain't Seen Nothing Yet"
+      },
+      {
+        "position": 59,
+        "year": 1976,
+        "artist": "Tom Petty and the Heartbreakers",
+        "title": "American Girl"
+      },
+      {
+        "position": 60,
+        "year": 1979,
+        "artist": "The Cars",
+        "title": "Just What I Needed"
+      }
+    ]
+  },
+  {
+    "name": "Prutster 1970s Pt. 2 - Disco, Funk & Soul Classics",
+    "slug": "07-1970s-disco-funk-and-soul",
+    "decade": "1970",
+    "description": "60 iconic 1970s disco, funk & soul floorfillers (zero overlap with S21).",
+    "tracks": 60,
+    "songs": [
+      {
+        "position": 1,
+        "year": 1975,
+        "artist": "Bee Gees",
+        "title": "Jive Talkin'"
+      },
+      {
+        "position": 2,
+        "year": 1976,
+        "artist": "Bee Gees",
+        "title": "You Should Be Dancing"
+      },
+      {
+        "position": 3,
+        "year": 1975,
+        "artist": "Bee Gees",
+        "title": "Nights on Broadway"
+      },
+      {
+        "position": 4,
+        "year": 1979,
+        "artist": "CHIC",
+        "title": "I Want Your Love"
+      },
+      {
+        "position": 5,
+        "year": 1977,
+        "artist": "CHIC",
+        "title": "Dance, Dance, Dance (Yowsah, Yowsah, Yowsah)"
+      },
+      {
+        "position": 6,
+        "year": 1979,
+        "artist": "Sister Sledge",
+        "title": "He's the Greatest Dancer"
+      },
+      {
+        "position": 7,
+        "year": 1979,
+        "artist": "Sister Sledge",
+        "title": "Lost in Music"
+      },
+      {
+        "position": 8,
+        "year": 1974,
+        "artist": "Gloria Gaynor",
+        "title": "Never Can Say Goodbye"
+      },
+      {
+        "position": 9,
+        "year": 1979,
+        "artist": "Donna Summer",
+        "title": "Hot Stuff"
+      },
+      {
+        "position": 10,
+        "year": 1979,
+        "artist": "Donna Summer",
+        "title": "Bad Girls"
+      },
+      {
+        "position": 11,
+        "year": 1978,
+        "artist": "Donna Summer",
+        "title": "MacArthur Park"
+      },
+      {
+        "position": 12,
+        "year": 1978,
+        "artist": "Village People",
+        "title": "Macho Man"
+      },
+      {
+        "position": 13,
+        "year": 1979,
+        "artist": "Village People",
+        "title": "In the Navy"
+      },
+      {
+        "position": 14,
+        "year": 1976,
+        "artist": "KC & The Sunshine Band",
+        "title": "(Shake, Shake, Shake) Shake Your Booty"
+      },
+      {
+        "position": 15,
+        "year": 1975,
+        "artist": "KC & The Sunshine Band",
+        "title": "Get Down Tonight"
+      },
+      {
+        "position": 16,
+        "year": 1976,
+        "artist": "Wild Cherry",
+        "title": "Play That Funky Music"
+      },
+      {
+        "position": 17,
+        "year": 1976,
+        "artist": "ABBA",
+        "title": "Fernando"
+      },
+      {
+        "position": 18,
+        "year": 1979,
+        "artist": "ABBA",
+        "title": "Chiquitita"
+      },
+      {
+        "position": 19,
+        "year": 1979,
+        "artist": "ABBA",
+        "title": "Does Your Mother Know"
+      },
+      {
+        "position": 20,
+        "year": 1977,
+        "artist": "ABBA",
+        "title": "The Name of the Game"
+      },
+      {
+        "position": 21,
+        "year": 1978,
+        "artist": "Boney M.",
+        "title": "Brown Girl in the Ring"
+      },
+      {
+        "position": 22,
+        "year": 1979,
+        "artist": "Boney M.",
+        "title": "Hooray! Hooray! It's a Holi-Holiday"
+      },
+      {
+        "position": 23,
+        "year": 1978,
+        "artist": "Earth, Wind & Fire",
+        "title": "Fantasy"
+      },
+      {
+        "position": 24,
+        "year": 1975,
+        "artist": "Earth, Wind & Fire",
+        "title": "That's the Way of the World"
+      },
+      {
+        "position": 25,
+        "year": 1974,
+        "artist": "Carl Douglas",
+        "title": "Kung Fu Fighting"
+      },
+      {
+        "position": 26,
+        "year": 1975,
+        "artist": "Van McCoy",
+        "title": "The Hustle"
+      },
+      {
+        "position": 27,
+        "year": 1976,
+        "artist": "The Trammps",
+        "title": "Disco Inferno"
+      },
+      {
+        "position": 28,
+        "year": 1977,
+        "artist": "The Emotions",
+        "title": "Best of My Love"
+      },
+      {
+        "position": 29,
+        "year": 1978,
+        "artist": "A Taste of Honey",
+        "title": "Boogie Oogie Oogie"
+      },
+      {
+        "position": 30,
+        "year": 1979,
+        "artist": "McFadden & Whitehead",
+        "title": "Ain't No Stoppin' Us Now"
+      },
+      {
+        "position": 31,
+        "year": 1971,
+        "artist": "Marvin Gaye",
+        "title": "What's Going On"
+      },
+      {
+        "position": 32,
+        "year": 1973,
+        "artist": "Marvin Gaye",
+        "title": "Let's Get It On"
+      },
+      {
+        "position": 33,
+        "year": 1977,
+        "artist": "Marvin Gaye",
+        "title": "Got to Give It Up"
+      },
+      {
+        "position": 34,
+        "year": 1972,
+        "artist": "Stevie Wonder",
+        "title": "Superstition"
+      },
+      {
+        "position": 35,
+        "year": 1973,
+        "artist": "Stevie Wonder",
+        "title": "Higher Ground"
+      },
+      {
+        "position": 36,
+        "year": 1976,
+        "artist": "Stevie Wonder",
+        "title": "Sir Duke"
+      },
+      {
+        "position": 37,
+        "year": 1976,
+        "artist": "Stevie Wonder",
+        "title": "Isn't She Lovely"
+      },
+      {
+        "position": 38,
+        "year": 1971,
+        "artist": "Al Green",
+        "title": "Let's Stay Together"
+      },
+      {
+        "position": 39,
+        "year": 1974,
+        "artist": "Labelle",
+        "title": "Lady Marmalade"
+      },
+      {
+        "position": 40,
+        "year": 1978,
+        "artist": "Commodores",
+        "title": "Three Times a Lady"
+      },
+      {
+        "position": 41,
+        "year": 1977,
+        "artist": "Commodores",
+        "title": "Easy"
+      },
+      {
+        "position": 42,
+        "year": 1979,
+        "artist": "Michael Jackson",
+        "title": "Rock with You"
+      },
+      {
+        "position": 43,
+        "year": 1972,
+        "artist": "Michael Jackson",
+        "title": "Ben"
+      },
+      {
+        "position": 44,
+        "year": 1970,
+        "artist": "The Jackson 5",
+        "title": "ABC"
+      },
+      {
+        "position": 45,
+        "year": 1970,
+        "artist": "The Jackson 5",
+        "title": "I'll Be There"
+      },
+      {
+        "position": 46,
+        "year": 1974,
+        "artist": "Hues Corporation",
+        "title": "Rock the Boat"
+      },
+      {
+        "position": 47,
+        "year": 1975,
+        "artist": "Hot Chocolate",
+        "title": "You Sexy Thing"
+      },
+      {
+        "position": 48,
+        "year": 1979,
+        "artist": "Blondie",
+        "title": "Atomic"
+      },
+      {
+        "position": 49,
+        "year": 1975,
+        "artist": "Silver Convention",
+        "title": "Fly, Robin, Fly"
+      },
+      {
+        "position": 50,
+        "year": 1977,
+        "artist": "Heatwave",
+        "title": "Boogie Nights"
+      },
+      {
+        "position": 51,
+        "year": 1978,
+        "artist": "Dan Hartman",
+        "title": "Instant Replay"
+      },
+      {
+        "position": 52,
+        "year": 1979,
+        "artist": "Gibson Brothers",
+        "title": "Cuba"
+      },
+      {
+        "position": 53,
+        "year": 1979,
+        "artist": "Earth, Wind & Fire",
+        "title": "After the Love Has Gone"
+      },
+      {
+        "position": 54,
+        "year": 1978,
+        "artist": "Rick James",
+        "title": "You and I"
+      },
+      {
+        "position": 55,
+        "year": 1975,
+        "artist": "Ohio Players",
+        "title": "Love Rollercoaster"
+      },
+      {
+        "position": 56,
+        "year": 1974,
+        "artist": "MFSB",
+        "title": "TSOP (The Sound of Philadelphia)"
+      },
+      {
+        "position": 57,
+        "year": 1973,
+        "artist": "Harold Melvin & The Blue Notes",
+        "title": "If You Don't Know Me by Now"
+      },
+      {
+        "position": 58,
+        "year": 1974,
+        "artist": "Billy Preston",
+        "title": "Nothing from Nothing"
+      },
+      {
+        "position": 59,
+        "year": 1975,
+        "artist": "War",
+        "title": "Low Rider"
+      },
+      {
+        "position": 60,
+        "year": 1972,
+        "artist": "Curtis Mayfield",
+        "title": "Superfly"
+      }
+    ]
+  },
+  {
+    "name": "Prutster 1970s Pt. 3 - Pop, Soft Rock & Dutch 70s Classics",
+    "slug": "08-1970s-pop-and-dutch-classics",
+    "decade": "1970",
+    "description": "60 iconic 1970s pop, singer-songwriter & Dutch/European classics (zero overlap with S21).",
+    "tracks": 60,
+    "songs": [
+      {
+        "position": 1,
+        "year": 1977,
+        "artist": "Fleetwood Mac",
+        "title": "Don't Stop"
+      },
+      {
+        "position": 2,
+        "year": 1975,
+        "artist": "Fleetwood Mac",
+        "title": "Rhiannon"
+      },
+      {
+        "position": 3,
+        "year": 1975,
+        "artist": "Fleetwood Mac",
+        "title": "Landslide"
+      },
+      {
+        "position": 4,
+        "year": 1979,
+        "artist": "Fleetwood Mac",
+        "title": "Sara"
+      },
+      {
+        "position": 5,
+        "year": 1973,
+        "artist": "Elton John",
+        "title": "Goodbye Yellow Brick Road"
+      },
+      {
+        "position": 6,
+        "year": 1973,
+        "artist": "Elton John",
+        "title": "Bennie and the Jets"
+      },
+      {
+        "position": 7,
+        "year": 1973,
+        "artist": "Elton John",
+        "title": "Crocodile Rock"
+      },
+      {
+        "position": 8,
+        "year": 1971,
+        "artist": "Elton John",
+        "title": "Tiny Dancer"
+      },
+      {
+        "position": 9,
+        "year": 1977,
+        "artist": "Billy Joel",
+        "title": "Movin' Out (Anthony's Song)"
+      },
+      {
+        "position": 10,
+        "year": 1978,
+        "artist": "Billy Joel",
+        "title": "My Life"
+      },
+      {
+        "position": 11,
+        "year": 1977,
+        "artist": "Billy Joel",
+        "title": "She's Always a Woman"
+      },
+      {
+        "position": 12,
+        "year": 1971,
+        "artist": "Don McLean",
+        "title": "American Pie"
+      },
+      {
+        "position": 13,
+        "year": 1971,
+        "artist": "Carole King",
+        "title": "It's Too Late"
+      },
+      {
+        "position": 14,
+        "year": 1971,
+        "artist": "Cat Stevens",
+        "title": "Wild World"
+      },
+      {
+        "position": 15,
+        "year": 1971,
+        "artist": "Cat Stevens",
+        "title": "Father and Son"
+      },
+      {
+        "position": 16,
+        "year": 1970,
+        "artist": "James Taylor",
+        "title": "Fire and Rain"
+      },
+      {
+        "position": 17,
+        "year": 1971,
+        "artist": "John Denver",
+        "title": "Take Me Home, Country Roads"
+      },
+      {
+        "position": 18,
+        "year": 1974,
+        "artist": "John Denver",
+        "title": "Annie's Song"
+      },
+      {
+        "position": 19,
+        "year": 1973,
+        "artist": "Roberta Flack",
+        "title": "Killing Me Softly with His Song"
+      },
+      {
+        "position": 20,
+        "year": 1976,
+        "artist": "Eagles",
+        "title": "New Kid in Town"
+      },
+      {
+        "position": 21,
+        "year": 1975,
+        "artist": "10cc",
+        "title": "I'm Not in Love"
+      },
+      {
+        "position": 22,
+        "year": 1978,
+        "artist": "10cc",
+        "title": "Dreadlock Holiday"
+      },
+      {
+        "position": 23,
+        "year": 1978,
+        "artist": "Kate Bush",
+        "title": "Wuthering Heights"
+      },
+      {
+        "position": 24,
+        "year": 1978,
+        "artist": "Olivia Newton-John",
+        "title": "Hopelessly Devoted to You"
+      },
+      {
+        "position": 25,
+        "year": 1978,
+        "artist": "John Travolta & Olivia Newton-John",
+        "title": "Summer Nights"
+      },
+      {
+        "position": 26,
+        "year": 1978,
+        "artist": "Bob Marley & The Wailers",
+        "title": "Is This Love"
+      },
+      {
+        "position": 27,
+        "year": 1977,
+        "artist": "Bob Marley & The Wailers",
+        "title": "Three Little Birds"
+      },
+      {
+        "position": 28,
+        "year": 1977,
+        "artist": "Bob Marley & The Wailers",
+        "title": "Jamming"
+      },
+      {
+        "position": 29,
+        "year": 1975,
+        "artist": "Bob Marley & The Wailers",
+        "title": "No Woman, No Cry"
+      },
+      {
+        "position": 30,
+        "year": 1971,
+        "artist": "Rod Stewart",
+        "title": "Maggie May"
+      },
+      {
+        "position": 31,
+        "year": 1977,
+        "artist": "Electric Light Orchestra",
+        "title": "Livin' Thing"
+      },
+      {
+        "position": 32,
+        "year": 1975,
+        "artist": "Electric Light Orchestra",
+        "title": "Evil Woman"
+      },
+      {
+        "position": 33,
+        "year": 1979,
+        "artist": "Electric Light Orchestra",
+        "title": "Don't Bring Me Down"
+      },
+      {
+        "position": 34,
+        "year": 1975,
+        "artist": "George Baker Selection",
+        "title": "Paloma Blanca"
+      },
+      {
+        "position": 35,
+        "year": 1975,
+        "artist": "Teach-In",
+        "title": "Ding-a-Dong"
+      },
+      {
+        "position": 36,
+        "year": 1975,
+        "artist": "Earth & Fire",
+        "title": "Weekend"
+      },
+      {
+        "position": 37,
+        "year": 1971,
+        "artist": "Focus",
+        "title": "Hocus Pocus"
+      },
+      {
+        "position": 38,
+        "year": 1973,
+        "artist": "Golden Earring",
+        "title": "Candy's Going Bad"
+      },
+      {
+        "position": 39,
+        "year": 1976,
+        "artist": "BZN",
+        "title": "Mon Amour"
+      },
+      {
+        "position": 40,
+        "year": 1974,
+        "artist": "Boudewijn de Groot",
+        "title": "Jimmy"
+      },
+      {
+        "position": 41,
+        "year": 1971,
+        "artist": "Ramses Shaffy",
+        "title": "Laat me"
+      },
+      {
+        "position": 42,
+        "year": 1979,
+        "artist": "Herman Brood & His Wild Romance",
+        "title": "Saturday Night"
+      },
+      {
+        "position": 43,
+        "year": 1978,
+        "artist": "Kayak",
+        "title": "Ruthless Queen"
+      },
+      {
+        "position": 44,
+        "year": 1974,
+        "artist": "Mud",
+        "title": "Tiger Feet"
+      },
+      {
+        "position": 45,
+        "year": 1974,
+        "artist": "Pilot",
+        "title": "Magic"
+      },
+      {
+        "position": 46,
+        "year": 1977,
+        "artist": "Player",
+        "title": "Baby Come Back"
+      },
+      {
+        "position": 47,
+        "year": 1976,
+        "artist": "Hall & Oates",
+        "title": "Rich Girl"
+      },
+      {
+        "position": 48,
+        "year": 1979,
+        "artist": "Rupert Holmes",
+        "title": "Escape (The Piña Colada Song)"
+      },
+      {
+        "position": 49,
+        "year": 1976,
+        "artist": "Daryl Hall & John Oates",
+        "title": "Sara Smile"
+      },
+      {
+        "position": 50,
+        "year": 1974,
+        "artist": "Supertramp",
+        "title": "Dreamer"
+      },
+      {
+        "position": 51,
+        "year": 1973,
+        "artist": "Jim Croce",
+        "title": "Time in a Bottle"
+      },
+      {
+        "position": 52,
+        "year": 1972,
+        "artist": "Gilbert O'Sullivan",
+        "title": "Alone Again (Naturally)"
+      },
+      {
+        "position": 53,
+        "year": 1971,
+        "artist": "Lobo",
+        "title": "Me and You and a Dog Named Boo"
+      },
+      {
+        "position": 54,
+        "year": 1972,
+        "artist": "America",
+        "title": "Ventura Highway"
+      },
+      {
+        "position": 55,
+        "year": 1975,
+        "artist": "America",
+        "title": "Sister Golden Hair"
+      },
+      {
+        "position": 56,
+        "year": 1973,
+        "artist": "Paul McCartney & Wings",
+        "title": "Live and Let Die"
+      },
+      {
+        "position": 57,
+        "year": 1973,
+        "artist": "Paul McCartney & Wings",
+        "title": "Band on the Run"
+      },
+      {
+        "position": 58,
+        "year": 1974,
+        "artist": "Eric Clapton",
+        "title": "I Shot the Sheriff"
+      },
+      {
+        "position": 59,
+        "year": 1977,
+        "artist": "Eric Clapton",
+        "title": "Wonderful Tonight"
+      },
+      {
+        "position": 60,
+        "year": 1970,
+        "artist": "Simon & Garfunkel",
+        "title": "Cecilia"
+      }
+    ]
+  },
+  {
+    "name": "Prutster 1980s Pt. 1 - Synthpop, New Wave & Pop Anthems",
+    "slug": "09-1980s-synthpop-and-pop",
+    "decade": "1980",
+    "description": "55 iconic 1980s synthpop, new wave & massive pop hits (zero overlap with S21).",
+    "tracks": 55,
+    "songs": [
+      {
+        "position": 1,
+        "year": 1985,
+        "artist": "Tears for Fears",
+        "title": "Shout"
+      },
+      {
+        "position": 2,
+        "year": 1985,
+        "artist": "Eurythmics",
+        "title": "There Must Be an Angel (Playing with My Heart)"
+      },
+      {
+        "position": 3,
+        "year": 1981,
+        "artist": "The Human League",
+        "title": "Don't You Want Me"
+      },
+      {
+        "position": 4,
+        "year": 1986,
+        "artist": "Pet Shop Boys",
+        "title": "West End Girls"
+      },
+      {
+        "position": 5,
+        "year": 1987,
+        "artist": "Pet Shop Boys",
+        "title": "It's a Sin"
+      },
+      {
+        "position": 6,
+        "year": 1987,
+        "artist": "Pet Shop Boys",
+        "title": "Always on My Mind"
+      },
+      {
+        "position": 7,
+        "year": 1982,
+        "artist": "Duran Duran",
+        "title": "Hungry Like the Wolf"
+      },
+      {
+        "position": 8,
+        "year": 1984,
+        "artist": "Duran Duran",
+        "title": "The Reflex"
+      },
+      {
+        "position": 9,
+        "year": 1983,
+        "artist": "Spandau Ballet",
+        "title": "Gold"
+      },
+      {
+        "position": 10,
+        "year": 1984,
+        "artist": "Wham!",
+        "title": "Freedom"
+      },
+      {
+        "position": 11,
+        "year": 1987,
+        "artist": "George Michael",
+        "title": "Faith"
+      },
+      {
+        "position": 12,
+        "year": 1984,
+        "artist": "Madonna",
+        "title": "Like a Virgin"
+      },
+      {
+        "position": 13,
+        "year": 1985,
+        "artist": "Madonna",
+        "title": "Material Girl"
+      },
+      {
+        "position": 14,
+        "year": 1986,
+        "artist": "Madonna",
+        "title": "Papa Don't Preach"
+      },
+      {
+        "position": 15,
+        "year": 1985,
+        "artist": "Madonna",
+        "title": "Into the Groove"
+      },
+      {
+        "position": 16,
+        "year": 1987,
+        "artist": "Michael Jackson",
+        "title": "Bad"
+      },
+      {
+        "position": 17,
+        "year": 1988,
+        "artist": "Michael Jackson",
+        "title": "Smooth Criminal"
+      },
+      {
+        "position": 18,
+        "year": 1983,
+        "artist": "Michael Jackson",
+        "title": "Wanna Be Startin' Somethin'"
+      },
+      {
+        "position": 19,
+        "year": 1984,
+        "artist": "Prince",
+        "title": "When Doves Cry"
+      },
+      {
+        "position": 20,
+        "year": 1986,
+        "artist": "Prince",
+        "title": "Kiss"
+      },
+      {
+        "position": 21,
+        "year": 1982,
+        "artist": "Prince",
+        "title": "1999"
+      },
+      {
+        "position": 22,
+        "year": 1985,
+        "artist": "Whitney Houston",
+        "title": "How Will I Know"
+      },
+      {
+        "position": 23,
+        "year": 1986,
+        "artist": "Whitney Houston",
+        "title": "Greatest Love of All"
+      },
+      {
+        "position": 24,
+        "year": 1984,
+        "artist": "Lionel Richie",
+        "title": "Hello"
+      },
+      {
+        "position": 25,
+        "year": 1985,
+        "artist": "Lionel Richie",
+        "title": "Say You, Say Me"
+      },
+      {
+        "position": 26,
+        "year": 1982,
+        "artist": "Kool & The Gang",
+        "title": "Get Down on It"
+      },
+      {
+        "position": 27,
+        "year": 1985,
+        "artist": "Phil Collins",
+        "title": "Sussudio"
+      },
+      {
+        "position": 28,
+        "year": 1984,
+        "artist": "Phil Collins",
+        "title": "Against All Odds (Take a Look at Me Now)"
+      },
+      {
+        "position": 29,
+        "year": 1983,
+        "artist": "David Bowie",
+        "title": "Modern Love"
+      },
+      {
+        "position": 30,
+        "year": 1983,
+        "artist": "David Bowie",
+        "title": "China Girl"
+      },
+      {
+        "position": 31,
+        "year": 1981,
+        "artist": "OMD",
+        "title": "Enola Gay"
+      },
+      {
+        "position": 32,
+        "year": 1984,
+        "artist": "Frankie Goes to Hollywood",
+        "title": "Relax"
+      },
+      {
+        "position": 33,
+        "year": 1984,
+        "artist": "Frankie Goes to Hollywood",
+        "title": "Two Tribes"
+      },
+      {
+        "position": 34,
+        "year": 1985,
+        "artist": "A-ha",
+        "title": "Hunting High and Low"
+      },
+      {
+        "position": 35,
+        "year": 1983,
+        "artist": "Men Without Hats",
+        "title": "The Safety Dance"
+      },
+      {
+        "position": 36,
+        "year": 1982,
+        "artist": "Tears for Fears",
+        "title": "Pale Shelter"
+      },
+      {
+        "position": 37,
+        "year": 1983,
+        "artist": "Yazoo",
+        "title": "Don't Go"
+      },
+      {
+        "position": 38,
+        "year": 1982,
+        "artist": "Yazoo",
+        "title": "Only You"
+      },
+      {
+        "position": 39,
+        "year": 1986,
+        "artist": "Erasure",
+        "title": "Sometimes"
+      },
+      {
+        "position": 40,
+        "year": 1988,
+        "artist": "Erasure",
+        "title": "A Little Respect"
+      },
+      {
+        "position": 41,
+        "year": 1984,
+        "artist": "Howard Jones",
+        "title": "What Is Love?"
+      },
+      {
+        "position": 42,
+        "year": 1984,
+        "artist": "Nik Kershaw",
+        "title": "Wouldn't It Be Good"
+      },
+      {
+        "position": 43,
+        "year": 1984,
+        "artist": "Nik Kershaw",
+        "title": "The Riddle"
+      },
+      {
+        "position": 44,
+        "year": 1985,
+        "artist": "Propaganda",
+        "title": "Duel"
+      },
+      {
+        "position": 45,
+        "year": 1983,
+        "artist": "New Order",
+        "title": "Temptation"
+      },
+      {
+        "position": 46,
+        "year": 1987,
+        "artist": "New Order",
+        "title": "True Faith"
+      },
+      {
+        "position": 47,
+        "year": 1986,
+        "artist": "Bananarama",
+        "title": "Love in the First Degree"
+      },
+      {
+        "position": 48,
+        "year": 1987,
+        "artist": "Rick Astley",
+        "title": "Together Forever"
+      },
+      {
+        "position": 49,
+        "year": 1988,
+        "artist": "Kylie Minogue",
+        "title": "The Loco-Motion"
+      },
+      {
+        "position": 50,
+        "year": 1989,
+        "artist": "Kylie Minogue",
+        "title": "Hand on Your Heart"
+      },
+      {
+        "position": 51,
+        "year": 1986,
+        "artist": "Janet Jackson",
+        "title": "Nasty"
+      },
+      {
+        "position": 52,
+        "year": 1986,
+        "artist": "Janet Jackson",
+        "title": "When I Think of You"
+      },
+      {
+        "position": 53,
+        "year": 1989,
+        "artist": "Paula Abdul",
+        "title": "Straight Up"
+      },
+      {
+        "position": 54,
+        "year": 1988,
+        "artist": "Taylor Dayne",
+        "title": "Tell It to My Heart"
+      },
+      {
+        "position": 55,
+        "year": 1987,
+        "artist": "Tiffany",
+        "title": "I Think We're Alone Now"
+      }
+    ]
+  },
+  {
+    "name": "Prutster 1980s Pt. 2 - Rock, Arena & Dutch 80s",
+    "slug": "10-1980s-rock-and-dutch-hits",
+    "decade": "1980",
+    "description": "55 iconic 1980s rock, arena anthems & Dutch Nederpop hits (zero overlap with S21).",
+    "tracks": 55,
+    "songs": [
+      {
+        "position": 1,
+        "year": 1980,
+        "artist": "AC/DC",
+        "title": "Hells Bells"
+      },
+      {
+        "position": 2,
+        "year": 1981,
+        "artist": "Journey",
+        "title": "Separate Ways (Worlds Apart)"
+      },
+      {
+        "position": 3,
+        "year": 1987,
+        "artist": "U2",
+        "title": "I Still Haven't Found What I'm Looking For"
+      },
+      {
+        "position": 4,
+        "year": 1987,
+        "artist": "U2",
+        "title": "Where the Streets Have No Name"
+      },
+      {
+        "position": 5,
+        "year": 1984,
+        "artist": "U2",
+        "title": "Pride (In the Name of Love)"
+      },
+      {
+        "position": 6,
+        "year": 1984,
+        "artist": "Queen",
+        "title": "Radio Ga Ga"
+      },
+      {
+        "position": 7,
+        "year": 1989,
+        "artist": "Queen",
+        "title": "I Want It All"
+      },
+      {
+        "position": 8,
+        "year": 1984,
+        "artist": "Bruce Springsteen",
+        "title": "Born in the U.S.A."
+      },
+      {
+        "position": 9,
+        "year": 1984,
+        "artist": "Bruce Springsteen",
+        "title": "Glory Days"
+      },
+      {
+        "position": 10,
+        "year": 1986,
+        "artist": "Bon Jovi",
+        "title": "You Give Love a Bad Name"
+      },
+      {
+        "position": 11,
+        "year": 1986,
+        "artist": "Bon Jovi",
+        "title": "Wanted Dead or Alive"
+      },
+      {
+        "position": 12,
+        "year": 1983,
+        "artist": "Billy Joel",
+        "title": "Uptown Girl"
+      },
+      {
+        "position": 13,
+        "year": 1984,
+        "artist": "Bryan Adams",
+        "title": "Run to You"
+      },
+      {
+        "position": 14,
+        "year": 1989,
+        "artist": "Tina Turner",
+        "title": "Simply the Best"
+      },
+      {
+        "position": 15,
+        "year": 1987,
+        "artist": "INXS",
+        "title": "Never Tear Us Apart"
+      },
+      {
+        "position": 16,
+        "year": 1988,
+        "artist": "INXS",
+        "title": "New Sensation"
+      },
+      {
+        "position": 17,
+        "year": 1982,
+        "artist": "The Cure",
+        "title": "Let's Go to Bed"
+      },
+      {
+        "position": 18,
+        "year": 1985,
+        "artist": "The Cure",
+        "title": "In Between Days"
+      },
+      {
+        "position": 19,
+        "year": 1989,
+        "artist": "The Cure",
+        "title": "Lovesong"
+      },
+      {
+        "position": 20,
+        "year": 1987,
+        "artist": "R.E.M.",
+        "title": "The One I Love"
+      },
+      {
+        "position": 21,
+        "year": 1987,
+        "artist": "R.E.M.",
+        "title": "It's the End of the World as We Know It (And I Feel Fine)"
+      },
+      {
+        "position": 22,
+        "year": 1989,
+        "artist": "Roxette",
+        "title": "Listen to Your Heart"
+      },
+      {
+        "position": 23,
+        "year": 1989,
+        "artist": "Roxette",
+        "title": "Dressed for Success"
+      },
+      {
+        "position": 24,
+        "year": 1982,
+        "artist": "Doe Maar",
+        "title": "Is dit alles"
+      },
+      {
+        "position": 25,
+        "year": 1982,
+        "artist": "Doe Maar",
+        "title": "Smoorverliefd"
+      },
+      {
+        "position": 26,
+        "year": 1983,
+        "artist": "Doe Maar",
+        "title": "Pa"
+      },
+      {
+        "position": 27,
+        "year": 1983,
+        "artist": "Golden Earring",
+        "title": "Twilight Zone"
+      },
+      {
+        "position": 28,
+        "year": 1982,
+        "artist": "Drukwerk",
+        "title": "Je loog tegen mij"
+      },
+      {
+        "position": 29,
+        "year": 1985,
+        "artist": "Mai Tai",
+        "title": "History"
+      },
+      {
+        "position": 30,
+        "year": 1988,
+        "artist": "Womack & Womack",
+        "title": "Teardrops"
+      },
+      {
+        "position": 31,
+        "year": 1983,
+        "artist": "Vitesse",
+        "title": "Rosalyn"
+      },
+      {
+        "position": 32,
+        "year": 1984,
+        "artist": "Kadanz",
+        "title": "Intimiteit"
+      },
+      {
+        "position": 33,
+        "year": 1985,
+        "artist": "Toontje Lager",
+        "title": "Stiekem gedanst"
+      },
+      {
+        "position": 34,
+        "year": 1987,
+        "artist": "The Scene",
+        "title": "Rigoureus"
+      },
+      {
+        "position": 35,
+        "year": 1984,
+        "artist": "Van Halen",
+        "title": "Panama"
+      },
+      {
+        "position": 36,
+        "year": 1984,
+        "artist": "Van Halen",
+        "title": "Hot for Teacher"
+      },
+      {
+        "position": 37,
+        "year": 1983,
+        "artist": "Def Leppard",
+        "title": "Photograph"
+      },
+      {
+        "position": 38,
+        "year": 1987,
+        "artist": "Def Leppard",
+        "title": "Animal"
+      },
+      {
+        "position": 39,
+        "year": 1984,
+        "artist": "Scorpions",
+        "title": "Rock You Like a Hurricane"
+      },
+      {
+        "position": 40,
+        "year": 1984,
+        "artist": "Whitesnake",
+        "title": "Here I Go Again"
+      },
+      {
+        "position": 41,
+        "year": 1982,
+        "artist": "Joan Jett & The Blackhearts",
+        "title": "I Love Rock 'n Roll"
+      },
+      {
+        "position": 42,
+        "year": 1981,
+        "artist": "Pat Benatar",
+        "title": "Hit Me with Your Best Shot"
+      },
+      {
+        "position": 43,
+        "year": 1983,
+        "artist": "Billy Idol",
+        "title": "Rebel Yell"
+      },
+      {
+        "position": 44,
+        "year": 1983,
+        "artist": "Billy Idol",
+        "title": "White Wedding"
+      },
+      {
+        "position": 45,
+        "year": 1985,
+        "artist": "Simple Minds",
+        "title": "Alive and Kicking"
+      },
+      {
+        "position": 46,
+        "year": 1989,
+        "artist": "Simple Minds",
+        "title": "Belfast Child"
+      },
+      {
+        "position": 47,
+        "year": 1986,
+        "artist": "Crowded House",
+        "title": "Don't Dream It's Over"
+      },
+      {
+        "position": 48,
+        "year": 1985,
+        "artist": "The Waterboys",
+        "title": "The Whole of the Moon"
+      },
+      {
+        "position": 49,
+        "year": 1982,
+        "artist": "Roxy Music",
+        "title": "More Than This"
+      },
+      {
+        "position": 50,
+        "year": 1985,
+        "artist": "Talking Heads",
+        "title": "Road to Nowhere"
+      },
+      {
+        "position": 51,
+        "year": 1984,
+        "artist": "The Smiths",
+        "title": "How Soon Is Now?"
+      },
+      {
+        "position": 52,
+        "year": 1986,
+        "artist": "The Smiths",
+        "title": "There Is a Light That Never Goes Out"
+      },
+      {
+        "position": 53,
+        "year": 1989,
+        "artist": "The B-52's",
+        "title": "Roam"
+      },
+      {
+        "position": 54,
+        "year": 1989,
+        "artist": "Tom Petty",
+        "title": "I Won't Back Down"
+      },
+      {
+        "position": 55,
+        "year": 1987,
+        "artist": "Midnight Oil",
+        "title": "The Dead Heart"
+      }
+    ]
+  },
+  {
+    "name": "Prutster 1990s Pt. 1 - Alternative Rock, Grunge & Britpop",
+    "slug": "11-1990s-rock-and-britpop",
+    "decade": "1990",
+    "description": "50 iconic 1990s grunge, alternative rock & Britpop classics (zero overlap with S21).",
+    "tracks": 50,
+    "songs": [
+      {
+        "position": 1,
+        "year": 1992,
+        "artist": "Nirvana",
+        "title": "In Bloom"
+      },
+      {
+        "position": 2,
+        "year": 1993,
+        "artist": "Nirvana",
+        "title": "Heart-Shaped Box"
+      },
+      {
+        "position": 3,
+        "year": 1991,
+        "artist": "Pearl Jam",
+        "title": "Even Flow"
+      },
+      {
+        "position": 4,
+        "year": 1992,
+        "artist": "Pearl Jam",
+        "title": "Jeremy"
+      },
+      {
+        "position": 5,
+        "year": 1991,
+        "artist": "Red Hot Chili Peppers",
+        "title": "Give It Away"
+      },
+      {
+        "position": 6,
+        "year": 1999,
+        "artist": "Red Hot Chili Peppers",
+        "title": "Scar Tissue"
+      },
+      {
+        "position": 7,
+        "year": 1996,
+        "artist": "Oasis",
+        "title": "Don't Look Back in Anger"
+      },
+      {
+        "position": 8,
+        "year": 1996,
+        "artist": "Oasis",
+        "title": "Champagne Supernova"
+      },
+      {
+        "position": 9,
+        "year": 1995,
+        "artist": "Oasis",
+        "title": "Roll with It"
+      },
+      {
+        "position": 10,
+        "year": 1994,
+        "artist": "Blur",
+        "title": "Parklife"
+      },
+      {
+        "position": 11,
+        "year": 1995,
+        "artist": "Blur",
+        "title": "Country House"
+      },
+      {
+        "position": 12,
+        "year": 1995,
+        "artist": "Pulp",
+        "title": "Disco 2000"
+      },
+      {
+        "position": 13,
+        "year": 1997,
+        "artist": "The Verve",
+        "title": "The Drugs Don't Work"
+      },
+      {
+        "position": 14,
+        "year": 1997,
+        "artist": "Radiohead",
+        "title": "Karma Police"
+      },
+      {
+        "position": 15,
+        "year": 1997,
+        "artist": "Radiohead",
+        "title": "Paranoid Android"
+      },
+      {
+        "position": 16,
+        "year": 1992,
+        "artist": "R.E.M.",
+        "title": "Everybody Hurts"
+      },
+      {
+        "position": 17,
+        "year": 1992,
+        "artist": "R.E.M.",
+        "title": "Man on the Moon"
+      },
+      {
+        "position": 18,
+        "year": 1994,
+        "artist": "Green Day",
+        "title": "When I Come Around"
+      },
+      {
+        "position": 19,
+        "year": 1997,
+        "artist": "Green Day",
+        "title": "Good Riddance (Time of Your Life)"
+      },
+      {
+        "position": 20,
+        "year": 1994,
+        "artist": "Weezer",
+        "title": "Buddy Holly"
+      },
+      {
+        "position": 21,
+        "year": 1994,
+        "artist": "Weezer",
+        "title": "Say It Ain't So"
+      },
+      {
+        "position": 22,
+        "year": 1997,
+        "artist": "Foo Fighters",
+        "title": "My Hero"
+      },
+      {
+        "position": 23,
+        "year": 1994,
+        "artist": "Soundgarden",
+        "title": "Black Hole Sun"
+      },
+      {
+        "position": 24,
+        "year": 1994,
+        "artist": "Soundgarden",
+        "title": "Spoonman"
+      },
+      {
+        "position": 25,
+        "year": 1991,
+        "artist": "Metallica",
+        "title": "The Unforgiven"
+      },
+      {
+        "position": 26,
+        "year": 1991,
+        "artist": "Metallica",
+        "title": "Sad But True"
+      },
+      {
+        "position": 27,
+        "year": 1994,
+        "artist": "The Cranberries",
+        "title": "Zombie"
+      },
+      {
+        "position": 28,
+        "year": 1995,
+        "artist": "Alanis Morissette",
+        "title": "You Oughta Know"
+      },
+      {
+        "position": 29,
+        "year": 1996,
+        "artist": "Alanis Morissette",
+        "title": "Hand in My Pocket"
+      },
+      {
+        "position": 30,
+        "year": 1995,
+        "artist": "No Doubt",
+        "title": "Just a Girl"
+      },
+      {
+        "position": 31,
+        "year": 1997,
+        "artist": "Third Eye Blind",
+        "title": "Semi-Charmed Life"
+      },
+      {
+        "position": 32,
+        "year": 1999,
+        "artist": "Blink-182",
+        "title": "What's My Age Again?"
+      },
+      {
+        "position": 33,
+        "year": 1998,
+        "artist": "BLØF",
+        "title": "Liefs uit Londen"
+      },
+      {
+        "position": 34,
+        "year": 1998,
+        "artist": "BLØF",
+        "title": "Aan de kust"
+      },
+      {
+        "position": 35,
+        "year": 1995,
+        "artist": "Smashing Pumpkins",
+        "title": "1979"
+      },
+      {
+        "position": 36,
+        "year": 1995,
+        "artist": "Smashing Pumpkins",
+        "title": "Bullet with Butterfly Wings"
+      },
+      {
+        "position": 37,
+        "year": 1994,
+        "artist": "Live",
+        "title": "Lightning Crashes"
+      },
+      {
+        "position": 38,
+        "year": 1996,
+        "artist": "Garbage",
+        "title": "Stupid Girl"
+      },
+      {
+        "position": 39,
+        "year": 1998,
+        "artist": "Semisonic",
+        "title": "Closing Time"
+      },
+      {
+        "position": 40,
+        "year": 1997,
+        "artist": "Anouk",
+        "title": "R U Kiddin' Me"
+      },
+      {
+        "position": 41,
+        "year": 1998,
+        "artist": "Krezip",
+        "title": "I Would Stay"
+      },
+      {
+        "position": 42,
+        "year": 1994,
+        "artist": "Stone Temple Pilots",
+        "title": "Interstate Love Song"
+      },
+      {
+        "position": 43,
+        "year": 1995,
+        "artist": "Bush",
+        "title": "Glycerine"
+      },
+      {
+        "position": 44,
+        "year": 1994,
+        "artist": "Hole",
+        "title": "Doll Parts"
+      },
+      {
+        "position": 45,
+        "year": 1995,
+        "artist": "Supergrass",
+        "title": "Alright"
+      },
+      {
+        "position": 46,
+        "year": 1993,
+        "artist": "Suede",
+        "title": "So Young"
+      },
+      {
+        "position": 47,
+        "year": 1997,
+        "artist": "Chumbawamba",
+        "title": "Tubthumping"
+      },
+      {
+        "position": 48,
+        "year": 1998,
+        "artist": "New Radicals",
+        "title": "You Get What You Give"
+      },
+      {
+        "position": 49,
+        "year": 1999,
+        "artist": "Train",
+        "title": "Drops of Jupiter"
+      },
+      {
+        "position": 50,
+        "year": 1999,
+        "artist": "Santana & Rob Thomas",
+        "title": "Smooth"
+      }
+    ]
+  },
+  {
+    "name": "Prutster 1990s Pt. 2 - Pop, R&B, Hip-Hop & Dance Anthems",
+    "slug": "12-1990s-pop-rnb-and-dance",
+    "decade": "1990",
+    "description": "50 iconic 1990s pop, R&B, hip-hop & dance anthems (zero overlap with S21).",
+    "tracks": 50,
+    "songs": [
+      {
+        "position": 1,
+        "year": 1997,
+        "artist": "Spice Girls",
+        "title": "Spice Up Your Life"
+      },
+      {
+        "position": 2,
+        "year": 1996,
+        "artist": "Spice Girls",
+        "title": "Say You'll Be There"
+      },
+      {
+        "position": 3,
+        "year": 1998,
+        "artist": "Backstreet Boys",
+        "title": "As Long as You Love Me"
+      },
+      {
+        "position": 4,
+        "year": 1999,
+        "artist": "Backstreet Boys",
+        "title": "Larger Than Life"
+      },
+      {
+        "position": 5,
+        "year": 1999,
+        "artist": "Britney Spears",
+        "title": "Sometimes"
+      },
+      {
+        "position": 6,
+        "year": 1990,
+        "artist": "Madonna",
+        "title": "Vogue"
+      },
+      {
+        "position": 7,
+        "year": 1998,
+        "artist": "Madonna",
+        "title": "Ray of Light"
+      },
+      {
+        "position": 8,
+        "year": 1998,
+        "artist": "Madonna",
+        "title": "Frozen"
+      },
+      {
+        "position": 9,
+        "year": 1995,
+        "artist": "Mariah Carey",
+        "title": "Fantasy"
+      },
+      {
+        "position": 10,
+        "year": 1993,
+        "artist": "Mariah Carey",
+        "title": "Hero"
+      },
+      {
+        "position": 11,
+        "year": 1990,
+        "artist": "George Michael",
+        "title": "Freedom! '90"
+      },
+      {
+        "position": 12,
+        "year": 1995,
+        "artist": "TLC",
+        "title": "Waterfalls"
+      },
+      {
+        "position": 13,
+        "year": 1999,
+        "artist": "Destiny's Child",
+        "title": "Bills, Bills, Bills"
+      },
+      {
+        "position": 14,
+        "year": 1999,
+        "artist": "Eminem",
+        "title": "My Name Is"
+      },
+      {
+        "position": 15,
+        "year": 1997,
+        "artist": "Puff Daddy & Faith Evans",
+        "title": "I'll Be Missing You"
+      },
+      {
+        "position": 16,
+        "year": 1998,
+        "artist": "Fatboy Slim",
+        "title": "Praise You"
+      },
+      {
+        "position": 17,
+        "year": 1998,
+        "artist": "Fatboy Slim",
+        "title": "The Rockafeller Skank"
+      },
+      {
+        "position": 18,
+        "year": 1997,
+        "artist": "Robbie Williams",
+        "title": "Feel"
+      },
+      {
+        "position": 19,
+        "year": 1998,
+        "artist": "Volumia!",
+        "title": "Hou me vast"
+      },
+      {
+        "position": 20,
+        "year": 1991,
+        "artist": "Michael Jackson",
+        "title": "Black or White"
+      },
+      {
+        "position": 21,
+        "year": 1995,
+        "artist": "Michael Jackson",
+        "title": "Earth Song"
+      },
+      {
+        "position": 22,
+        "year": 1992,
+        "artist": "SNAP!",
+        "title": "The Power"
+      },
+      {
+        "position": 23,
+        "year": 1990,
+        "artist": "Enigma",
+        "title": "Sadeness (Part I)"
+      },
+      {
+        "position": 24,
+        "year": 1993,
+        "artist": "2 Unlimited",
+        "title": "Tribal Dance"
+      },
+      {
+        "position": 25,
+        "year": 1994,
+        "artist": "2 Brothers On The 4th Floor",
+        "title": "Never Alone"
+      },
+      {
+        "position": 26,
+        "year": 1995,
+        "artist": "Nightcrawlers",
+        "title": "Push the Feeling On"
+      },
+      {
+        "position": 27,
+        "year": 1996,
+        "artist": "The Chemical Brothers",
+        "title": "Setting Sun"
+      },
+      {
+        "position": 28,
+        "year": 1997,
+        "artist": "The Prodigy",
+        "title": "Firestarter"
+      },
+      {
+        "position": 29,
+        "year": 1997,
+        "artist": "The Prodigy",
+        "title": "Smack My Bitch Up"
+      },
+      {
+        "position": 30,
+        "year": 1994,
+        "artist": "Massive Attack",
+        "title": "Protection"
+      },
+      {
+        "position": 31,
+        "year": 1998,
+        "artist": "Massive Attack",
+        "title": "Teardrop"
+      },
+      {
+        "position": 32,
+        "year": 1995,
+        "artist": "Björk",
+        "title": "It's Oh So Quiet"
+      },
+      {
+        "position": 33,
+        "year": 1996,
+        "artist": "Jamiroquai",
+        "title": "Virtual Insanity"
+      },
+      {
+        "position": 34,
+        "year": 1996,
+        "artist": "Jamiroquai",
+        "title": "Cosmic Girl"
+      },
+      {
+        "position": 35,
+        "year": 1995,
+        "artist": "Seal",
+        "title": "Kiss from a Rose"
+      },
+      {
+        "position": 36,
+        "year": 1991,
+        "artist": "Seal",
+        "title": "Crazy"
+      },
+      {
+        "position": 37,
+        "year": 1992,
+        "artist": "R. Kelly",
+        "title": "I Believe I Can Fly"
+      },
+      {
+        "position": 38,
+        "year": 1994,
+        "artist": "Boyz II Men",
+        "title": "I'll Make Love to You"
+      },
+      {
+        "position": 39,
+        "year": 1996,
+        "artist": "Toni Braxton",
+        "title": "Un-Break My Heart"
+      },
+      {
+        "position": 40,
+        "year": 1993,
+        "artist": "Janet Jackson",
+        "title": "That's the Way Love Goes"
+      },
+      {
+        "position": 41,
+        "year": 1997,
+        "artist": "Janet Jackson",
+        "title": "Together Again"
+      },
+      {
+        "position": 42,
+        "year": 1998,
+        "artist": "Jennifer Lopez",
+        "title": "If You Had My Love"
+      },
+      {
+        "position": 43,
+        "year": 1999,
+        "artist": "Enrique Iglesias",
+        "title": "Bailamos"
+      },
+      {
+        "position": 44,
+        "year": 1996,
+        "artist": "Ginuwine",
+        "title": "Pony"
+      },
+      {
+        "position": 45,
+        "year": 1995,
+        "artist": "Luniz",
+        "title": "Playa Hata"
+      },
+      {
+        "position": 46,
+        "year": 1994,
+        "artist": "Warren G & Nate Dogg",
+        "title": "Regulate"
+      },
+      {
+        "position": 47,
+        "year": 1992,
+        "artist": "Arrested Development",
+        "title": "Tennessee"
+      },
+      {
+        "position": 48,
+        "year": 1993,
+        "artist": "Salt-N-Pepa",
+        "title": "Shoop"
+      },
+      {
+        "position": 49,
+        "year": 1995,
+        "artist": "Shaggy",
+        "title": "Boombastic"
+      },
+      {
+        "position": 50,
+        "year": 1998,
+        "artist": "Will Smith",
+        "title": "Gettin' Jiggy wit It"
+      }
+    ]
+  },
+  {
+    "name": "Prutster 2010s - Pop, EDM, Indie & Dutch Hits",
+    "slug": "13-2010s-pop-edm-and-dutch-hits",
+    "decade": "2010",
+    "description": "60 iconic 2010s pop, EDM, indie & Dutch Top 40 hits (zero overlap with S21).",
+    "tracks": 60,
+    "songs": [
+      {
+        "position": 1,
+        "year": 2012,
+        "artist": "Adele",
+        "title": "Skyfall"
+      },
+      {
+        "position": 2,
+        "year": 2015,
+        "artist": "Adele",
+        "title": "Send My Love (To Your New Lover)"
+      },
+      {
+        "position": 3,
+        "year": 2016,
+        "artist": "Bruno Mars",
+        "title": "Finesse"
+      },
+      {
+        "position": 4,
+        "year": 2014,
+        "artist": "Taylor Swift",
+        "title": "Wildest Dreams"
+      },
+      {
+        "position": 5,
+        "year": 2017,
+        "artist": "Taylor Swift",
+        "title": "Look What You Made Me Do"
+      },
+      {
+        "position": 6,
+        "year": 2015,
+        "artist": "The Weeknd",
+        "title": "In the Night"
+      },
+      {
+        "position": 7,
+        "year": 2011,
+        "artist": "Avicii",
+        "title": "Levels"
+      },
+      {
+        "position": 8,
+        "year": 2013,
+        "artist": "Avicii",
+        "title": "Addicted to You"
+      },
+      {
+        "position": 9,
+        "year": 2013,
+        "artist": "Calvin Harris & Alesso",
+        "title": "Under Control"
+      },
+      {
+        "position": 10,
+        "year": 2014,
+        "artist": "Calvin Harris",
+        "title": "Blame"
+      },
+      {
+        "position": 11,
+        "year": 2011,
+        "artist": "David Guetta & Usher",
+        "title": "Without You"
+      },
+      {
+        "position": 12,
+        "year": 2013,
+        "artist": "Daft Punk",
+        "title": "Lose Yourself to Dance"
+      },
+      {
+        "position": 13,
+        "year": 2014,
+        "artist": "Imagine Dragons",
+        "title": "I Bet My Life"
+      },
+      {
+        "position": 14,
+        "year": 2012,
+        "artist": "Lana Del Rey",
+        "title": "Born to Die"
+      },
+      {
+        "position": 15,
+        "year": 2013,
+        "artist": "Lorde",
+        "title": "Team"
+      },
+      {
+        "position": 16,
+        "year": 2013,
+        "artist": "Lorde",
+        "title": "Tennis Court"
+      },
+      {
+        "position": 17,
+        "year": 2017,
+        "artist": "Lorde",
+        "title": "Green Light"
+      },
+      {
+        "position": 18,
+        "year": 2013,
+        "artist": "Arctic Monkeys",
+        "title": "R U Mine?"
+      },
+      {
+        "position": 19,
+        "year": 2015,
+        "artist": "Tame Impala",
+        "title": "Let It Happen"
+      },
+      {
+        "position": 20,
+        "year": 2012,
+        "artist": "Coldplay",
+        "title": "Charlie Brown"
+      },
+      {
+        "position": 21,
+        "year": 2014,
+        "artist": "Coldplay",
+        "title": "Magic"
+      },
+      {
+        "position": 22,
+        "year": 2011,
+        "artist": "Gotye",
+        "title": "Eyes Wide Open"
+      },
+      {
+        "position": 23,
+        "year": 2011,
+        "artist": "M83",
+        "title": "Reunion"
+      },
+      {
+        "position": 24,
+        "year": 2011,
+        "artist": "Foster The People",
+        "title": "Helena Beat"
+      },
+      {
+        "position": 25,
+        "year": 2012,
+        "artist": "Two Door Cinema Club",
+        "title": "What You Know"
+      },
+      {
+        "position": 26,
+        "year": 2012,
+        "artist": "The Black Keys",
+        "title": "Gold on the Ceiling"
+      },
+      {
+        "position": 27,
+        "year": 2014,
+        "artist": "Hozier",
+        "title": "Someone New"
+      },
+      {
+        "position": 28,
+        "year": 2013,
+        "artist": "Disclosure & Eliza Doolittle",
+        "title": "You & Me"
+      },
+      {
+        "position": 29,
+        "year": 2014,
+        "artist": "Clean Bandit",
+        "title": "Mozart's House"
+      },
+      {
+        "position": 30,
+        "year": 2015,
+        "artist": "Kygo & Parson James",
+        "title": "Stole the Show"
+      },
+      {
+        "position": 31,
+        "year": 2014,
+        "artist": "Kygo & Conrad Sewell",
+        "title": "Firestone"
+      },
+      {
+        "position": 32,
+        "year": 2013,
+        "artist": "Martin Garrix",
+        "title": "Animals"
+      },
+      {
+        "position": 33,
+        "year": 2015,
+        "artist": "Martin Garrix & Tiësto",
+        "title": "The Only Way Is Up"
+      },
+      {
+        "position": 34,
+        "year": 2014,
+        "artist": "Oliver Heldens",
+        "title": "Gecko (Overdrive)"
+      },
+      {
+        "position": 35,
+        "year": 2015,
+        "artist": "Lost Frequencies",
+        "title": "Are You with Me"
+      },
+      {
+        "position": 36,
+        "year": 2015,
+        "artist": "Robin Schulz & Francesco Yates",
+        "title": "Sugar"
+      },
+      {
+        "position": 37,
+        "year": 2016,
+        "artist": "Kungs & Cookin' on 3 Burners",
+        "title": "This Girl"
+      },
+      {
+        "position": 38,
+        "year": 2017,
+        "artist": "Portugal. The Man",
+        "title": "Live in the Moment"
+      },
+      {
+        "position": 39,
+        "year": 2018,
+        "artist": "Calvin Harris & Sam Smith",
+        "title": "Promises"
+      },
+      {
+        "position": 40,
+        "year": 2018,
+        "artist": "Silk City & Dua Lipa",
+        "title": "Electricity"
+      },
+      {
+        "position": 41,
+        "year": 2019,
+        "artist": "Post Malone",
+        "title": "Wow."
+      },
+      {
+        "position": 42,
+        "year": 2018,
+        "artist": "Lady Gaga",
+        "title": "I'll Never Love Again"
+      },
+      {
+        "position": 43,
+        "year": 2019,
+        "artist": "Lewis Capaldi",
+        "title": "Hold Me While You Wait"
+      },
+      {
+        "position": 44,
+        "year": 2016,
+        "artist": "Rihanna",
+        "title": "Work"
+      },
+      {
+        "position": 45,
+        "year": 2012,
+        "artist": "Swedish House Mafia & John Martin",
+        "title": "Don't You Worry Child"
+      },
+      {
+        "position": 46,
+        "year": 2015,
+        "artist": "Years & Years",
+        "title": "King"
+      },
+      {
+        "position": 47,
+        "year": 2013,
+        "artist": "Justin Timberlake",
+        "title": "Mirrors"
+      },
+      {
+        "position": 48,
+        "year": 2013,
+        "artist": "Justin Timberlake",
+        "title": "Suit & Tie"
+      },
+      {
+        "position": 49,
+        "year": 2011,
+        "artist": "Beyoncé",
+        "title": "Countdown"
+      },
+      {
+        "position": 50,
+        "year": 2016,
+        "artist": "Beyoncé",
+        "title": "Formation"
+      },
+      {
+        "position": 51,
+        "year": 2015,
+        "artist": "Drake",
+        "title": "Know Yourself"
+      },
+      {
+        "position": 52,
+        "year": 2017,
+        "artist": "Kendrick Lamar",
+        "title": "DNA."
+      },
+      {
+        "position": 53,
+        "year": 2015,
+        "artist": "Ronnie Flex & Lil Kleine",
+        "title": "Zeg dat niet"
+      },
+      {
+        "position": 54,
+        "year": 2016,
+        "artist": "Boef",
+        "title": "Habiba"
+      },
+      {
+        "position": 55,
+        "year": 2018,
+        "artist": "Kraantje Pappie",
+        "title": "Liefde in de lucht"
+      },
+      {
+        "position": 56,
+        "year": 2019,
+        "artist": "Snelle",
+        "title": "Reünie"
+      },
+      {
+        "position": 57,
+        "year": 2018,
+        "artist": "Nielson",
+        "title": "IJskoud"
+      },
+      {
+        "position": 58,
+        "year": 2017,
+        "artist": "Maan",
+        "title": "Blijf bij mij"
+      },
+      {
+        "position": 59,
+        "year": 2015,
+        "artist": "Douwe Bob",
+        "title": "Slow Down"
+      },
+      {
+        "position": 60,
+        "year": 2014,
+        "artist": "The Common Linnets",
+        "title": "Calm After the Storm"
+      }
+    ]
+  },
+  {
+    "name": "Prutster 2020s Pt. 1 - Global Pop & Chart Toppers",
+    "slug": "14-2020s-global-pop-hits",
+    "decade": "2020",
+    "description": "50 iconic 2020s global pop & radio chart toppers (zero overlap with S21).",
+    "tracks": 50,
+    "songs": [
+      {
+        "position": 1,
+        "year": 2023,
+        "artist": "Dua Lipa",
+        "title": "Dance the Night"
+      },
+      {
+        "position": 2,
+        "year": 2023,
+        "artist": "Dua Lipa",
+        "title": "Houdini"
+      },
+      {
+        "position": 3,
+        "year": 2024,
+        "artist": "Dua Lipa",
+        "title": "Illusion"
+      },
+      {
+        "position": 4,
+        "year": 2022,
+        "artist": "Harry Styles",
+        "title": "Late Night Talking"
+      },
+      {
+        "position": 5,
+        "year": 2022,
+        "artist": "Harry Styles",
+        "title": "Music for a Sushi Restaurant"
+      },
+      {
+        "position": 6,
+        "year": 2021,
+        "artist": "Olivia Rodrigo",
+        "title": "deja vu"
+      },
+      {
+        "position": 7,
+        "year": 2023,
+        "artist": "Olivia Rodrigo",
+        "title": "bad idea right?"
+      },
+      {
+        "position": 8,
+        "year": 2023,
+        "artist": "Taylor Swift",
+        "title": "Is It Over Now?"
+      },
+      {
+        "position": 9,
+        "year": 2024,
+        "artist": "Taylor Swift",
+        "title": "Fortnight"
+      },
+      {
+        "position": 10,
+        "year": 2024,
+        "artist": "Taylor Swift",
+        "title": "I Can Do It With a Broken Heart"
+      },
+      {
+        "position": 11,
+        "year": 2024,
+        "artist": "Sabrina Carpenter",
+        "title": "Taste"
+      },
+      {
+        "position": 12,
+        "year": 2023,
+        "artist": "Sabrina Carpenter",
+        "title": "Feather"
+      },
+      {
+        "position": 13,
+        "year": 2024,
+        "artist": "Chappell Roan",
+        "title": "HOT TO GO!"
+      },
+      {
+        "position": 14,
+        "year": 2024,
+        "artist": "Chappell Roan",
+        "title": "Pink Pony Club"
+      },
+      {
+        "position": 15,
+        "year": 2024,
+        "artist": "Charli xcx",
+        "title": "360"
+      },
+      {
+        "position": 16,
+        "year": 2024,
+        "artist": "Charli xcx",
+        "title": "Apple"
+      },
+      {
+        "position": 17,
+        "year": 2020,
+        "artist": "Lady Gaga & Ariana Grande",
+        "title": "Rain On Me"
+      },
+      {
+        "position": 18,
+        "year": 2020,
+        "artist": "Ariana Grande",
+        "title": "positions"
+      },
+      {
+        "position": 19,
+        "year": 2024,
+        "artist": "Ariana Grande",
+        "title": "yes, and?"
+      },
+      {
+        "position": 20,
+        "year": 2021,
+        "artist": "Ed Sheeran",
+        "title": "Overpass Graffiti"
+      },
+      {
+        "position": 21,
+        "year": 2023,
+        "artist": "Ed Sheeran",
+        "title": "Eyes Closed"
+      },
+      {
+        "position": 22,
+        "year": 2022,
+        "artist": "SZA",
+        "title": "Nobody Gets Me"
+      },
+      {
+        "position": 23,
+        "year": 2023,
+        "artist": "Tate McRae",
+        "title": "exes"
+      },
+      {
+        "position": 24,
+        "year": 2024,
+        "artist": "Tate McRae",
+        "title": "Sports car"
+      },
+      {
+        "position": 25,
+        "year": 2021,
+        "artist": "BTS",
+        "title": "Butter"
+      },
+      {
+        "position": 26,
+        "year": 2021,
+        "artist": "Elton John & Dua Lipa",
+        "title": "Cold Heart (PNAU Remix)"
+      },
+      {
+        "position": 27,
+        "year": 2023,
+        "artist": "Troye Sivan",
+        "title": "Rush"
+      },
+      {
+        "position": 28,
+        "year": 2024,
+        "artist": "Post Malone & Morgan Wallen",
+        "title": "I Had Some Help"
+      },
+      {
+        "position": 29,
+        "year": 2024,
+        "artist": "Myles Smith",
+        "title": "Stargazing"
+      },
+      {
+        "position": 30,
+        "year": 2025,
+        "artist": "Lady Gaga",
+        "title": "Abracadabra"
+      },
+      {
+        "position": 31,
+        "year": 2025,
+        "artist": "Bad Bunny",
+        "title": "BAILE INoLVIDABLE"
+      },
+      {
+        "position": 32,
+        "year": 2025,
+        "artist": "Doechii",
+        "title": "Anxiety"
+      },
+      {
+        "position": 33,
+        "year": 2025,
+        "artist": "Rosé & Bruno Mars",
+        "title": "Number One Girl"
+      },
+      {
+        "position": 34,
+        "year": 2020,
+        "artist": "Katy Perry",
+        "title": "Daisies"
+      },
+      {
+        "position": 35,
+        "year": 2022,
+        "artist": "Lizzy McAlpine",
+        "title": "ceilings"
+      },
+      {
+        "position": 36,
+        "year": 2023,
+        "artist": "Billie Eilish",
+        "title": "Lunch"
+      },
+      {
+        "position": 37,
+        "year": 2024,
+        "artist": "Billie Eilish",
+        "title": "CHIHIRO"
+      },
+      {
+        "position": 38,
+        "year": 2021,
+        "artist": "Adele",
+        "title": "Oh My God"
+      },
+      {
+        "position": 39,
+        "year": 2022,
+        "artist": "Miley Cyrus",
+        "title": "Used to Be Young"
+      },
+      {
+        "position": 40,
+        "year": 2023,
+        "artist": "Reneé Rapp",
+        "title": "Pretty Girls"
+      },
+      {
+        "position": 41,
+        "year": 2024,
+        "artist": "Hozier",
+        "title": "Nobody's Soldier"
+      },
+      {
+        "position": 42,
+        "year": 2023,
+        "artist": "Kylie Minogue",
+        "title": "Tension"
+      },
+      {
+        "position": 43,
+        "year": 2021,
+        "artist": "Coldplay",
+        "title": "Higher Power"
+      },
+      {
+        "position": 44,
+        "year": 2024,
+        "artist": "Coldplay",
+        "title": "feelslikeimfallinginlove"
+      },
+      {
+        "position": 45,
+        "year": 2022,
+        "artist": "Sam Smith",
+        "title": "I'm Not Here to Make Friends"
+      },
+      {
+        "position": 46,
+        "year": 2023,
+        "artist": "Jungle",
+        "title": "Back On 74"
+      },
+      {
+        "position": 47,
+        "year": 2023,
+        "artist": "RAYE",
+        "title": "Escapism."
+      },
+      {
+        "position": 48,
+        "year": 2023,
+        "artist": "RAYE",
+        "title": "Prada"
+      },
+      {
+        "position": 49,
+        "year": 2024,
+        "artist": "Benson Boone",
+        "title": "Slow It Down"
+      },
+      {
+        "position": 50,
+        "year": 2022,
+        "artist": "Rosa Linn",
+        "title": "SNAP"
+      }
+    ]
+  },
+  {
+    "name": "Prutster 2020s Pt. 2 - Dance, Electronic, Hip-Hop & Indie",
+    "slug": "15-2020s-dance-hiphop-and-indie",
+    "decade": "2020",
+    "description": "50 iconic 2020s dance, house, hip-hop & indie bangers (zero overlap with S21).",
+    "tracks": 50,
+    "songs": [
+      {
+        "position": 1,
+        "year": 2020,
+        "artist": "Jawsh 685 & Jason Derulo",
+        "title": "Savage Love (Laxed - Siren Beat)"
+      },
+      {
+        "position": 2,
+        "year": 2020,
+        "artist": "Topic & A7S",
+        "title": "Breaking Me"
+      },
+      {
+        "position": 3,
+        "year": 2020,
+        "artist": "Joel Corry & MNEK",
+        "title": "Head & Heart"
+      },
+      {
+        "position": 4,
+        "year": 2021,
+        "artist": "Acraze",
+        "title": "Do It to It"
+      },
+      {
+        "position": 5,
+        "year": 2021,
+        "artist": "Tiësto",
+        "title": "The Business"
+      },
+      {
+        "position": 6,
+        "year": 2021,
+        "artist": "Shouse",
+        "title": "Love Tonight"
+      },
+      {
+        "position": 7,
+        "year": 2022,
+        "artist": "LF SYSTEM",
+        "title": "Afraid to Feel"
+      },
+      {
+        "position": 8,
+        "year": 2023,
+        "artist": "Calvin Harris & Ellie Goulding",
+        "title": "Miracle"
+      },
+      {
+        "position": 9,
+        "year": 2023,
+        "artist": "David Guetta, Anne-Marie & Coi Leray",
+        "title": "Baby Don't Hurt Me"
+      },
+      {
+        "position": 10,
+        "year": 2024,
+        "artist": "Adam Port & Stryv",
+        "title": "Move"
+      },
+      {
+        "position": 11,
+        "year": 2024,
+        "artist": "Dom Dolla",
+        "title": "Saving Up"
+      },
+      {
+        "position": 12,
+        "year": 2024,
+        "artist": "Disclosure",
+        "title": "She's Gone, Dance On"
+      },
+      {
+        "position": 13,
+        "year": 2024,
+        "artist": "Fred again.. & Baby Keem",
+        "title": "leavemealone"
+      },
+      {
+        "position": 14,
+        "year": 2022,
+        "artist": "Fred again.. & Swedish House Mafia",
+        "title": "Turn On The Lights again.."
+      },
+      {
+        "position": 15,
+        "year": 2021,
+        "artist": "Doja Cat & SZA",
+        "title": "Kiss Me More"
+      },
+      {
+        "position": 16,
+        "year": 2020,
+        "artist": "Cardi B & Megan Thee Stallion",
+        "title": "WAP"
+      },
+      {
+        "position": 17,
+        "year": 2020,
+        "artist": "Jack Harlow",
+        "title": "WHATS POPPIN"
+      },
+      {
+        "position": 18,
+        "year": 2023,
+        "artist": "Jack Harlow",
+        "title": "Lovin On Me"
+      },
+      {
+        "position": 19,
+        "year": 2024,
+        "artist": "Kendrick Lamar & SZA",
+        "title": "luther"
+      },
+      {
+        "position": 20,
+        "year": 2024,
+        "artist": "Future, Metro Boomin & Kendrick Lamar",
+        "title": "Like That"
+      },
+      {
+        "position": 21,
+        "year": 2023,
+        "artist": "Travis Scott",
+        "title": "FE!N"
+      },
+      {
+        "position": 22,
+        "year": 2021,
+        "artist": "Drake & 21 Savage",
+        "title": "Jimmy Cooks"
+      },
+      {
+        "position": 23,
+        "year": 2022,
+        "artist": "Metro Boomin, The Weeknd & 21 Savage",
+        "title": "Creepin'"
+      },
+      {
+        "position": 24,
+        "year": 2022,
+        "artist": "Stephen Sanchez",
+        "title": "Until I Found You"
+      },
+      {
+        "position": 25,
+        "year": 2022,
+        "artist": "JVKE",
+        "title": "golden hour"
+      },
+      {
+        "position": 26,
+        "year": 2022,
+        "artist": "d4vd",
+        "title": "Romantic Homicide"
+      },
+      {
+        "position": 27,
+        "year": 2021,
+        "artist": "Wet Leg",
+        "title": "Chaise Longue"
+      },
+      {
+        "position": 28,
+        "year": 2023,
+        "artist": "boygenius",
+        "title": "Not Strong Enough"
+      },
+      {
+        "position": 29,
+        "year": 2024,
+        "artist": "Fontaines D.C.",
+        "title": "Starburster"
+      },
+      {
+        "position": 30,
+        "year": 2024,
+        "artist": "Magdalena Bay",
+        "title": "Image"
+      },
+      {
+        "position": 31,
+        "year": 2020,
+        "artist": "The Strokes",
+        "title": "The Adults Are Talking"
+      },
+      {
+        "position": 32,
+        "year": 2020,
+        "artist": "Tame Impala",
+        "title": "Borderline"
+      },
+      {
+        "position": 33,
+        "year": 2020,
+        "artist": "Surf Mesa",
+        "title": "ily (i love you baby)"
+      },
+      {
+        "position": 34,
+        "year": 2021,
+        "artist": "Lost Frequencies & Calum Scott",
+        "title": "Where Are You Now"
+      },
+      {
+        "position": 35,
+        "year": 2022,
+        "artist": "James Hype & Miggy Dela Rosa",
+        "title": "Ferrari"
+      },
+      {
+        "position": 36,
+        "year": 2022,
+        "artist": "Beyoncé",
+        "title": "BREAK MY SOUL"
+      },
+      {
+        "position": 37,
+        "year": 2024,
+        "artist": "Beyoncé",
+        "title": "TEXAS HOLD 'EM"
+      },
+      {
+        "position": 38,
+        "year": 2020,
+        "artist": "24kGoldn & iann dior",
+        "title": "Mood"
+      },
+      {
+        "position": 39,
+        "year": 2021,
+        "artist": "GAYLE",
+        "title": "abcdefu"
+      },
+      {
+        "position": 40,
+        "year": 2022,
+        "artist": "gorillaz",
+        "title": "New Gold"
+      },
+      {
+        "position": 41,
+        "year": 2023,
+        "artist": "Peggy Gou",
+        "title": "I Believe in Love Again"
+      },
+      {
+        "position": 42,
+        "year": 2024,
+        "artist": "Jamie xx",
+        "title": "Treat Each Other Right"
+      },
+      {
+        "position": 43,
+        "year": 2023,
+        "artist": "Barry Can't Swim",
+        "title": "Sunsleeper"
+      },
+      {
+        "position": 44,
+        "year": 2024,
+        "artist": "Charli xcx & Billie Eilish",
+        "title": "Guess"
+      },
+      {
+        "position": 45,
+        "year": 2021,
+        "artist": "Central Cee",
+        "title": "Obsessed With You"
+      },
+      {
+        "position": 46,
+        "year": 2022,
+        "artist": "Central Cee",
+        "title": "Sprinter"
+      },
+      {
+        "position": 47,
+        "year": 2023,
+        "artist": "Dave & Central Cee",
+        "title": "Trojan Horse"
+      },
+      {
+        "position": 48,
+        "year": 2021,
+        "artist": "Glass Animals",
+        "title": "I Don't Wanna Talk (I Just Wanna Dance)"
+      },
+      {
+        "position": 49,
+        "year": 2022,
+        "artist": "Oliver Tree & Robin Schulz",
+        "title": "Miss You"
+      },
+      {
+        "position": 50,
+        "year": 2023,
+        "artist": "Purple Disco Machine & Kungs",
+        "title": "Substitution"
+      }
+    ]
+  },
+  {
+    "name": "Prutster 2020s Pt. 3 - Dutch 2020s, Eurovision & Euro Hits",
+    "slug": "16-2020s-dutch-and-euro-hits",
+    "decade": "2020",
+    "description": "50 iconic 2020s Dutch Top 40, Nederpop & Eurovision hits (zero overlap with S21).",
+    "tracks": 50,
+    "songs": [
+      {
+        "position": 1,
+        "year": 2024,
+        "artist": "Joost",
+        "title": "Europapa"
+      },
+      {
+        "position": 2,
+        "year": 2022,
+        "artist": "Joost",
+        "title": "Friesenjung"
+      },
+      {
+        "position": 3,
+        "year": 2024,
+        "artist": "Roxy Dekker",
+        "title": "Sugardaddy"
+      },
+      {
+        "position": 4,
+        "year": 2023,
+        "artist": "Roxy Dekker",
+        "title": "Satisfyer"
+      },
+      {
+        "position": 5,
+        "year": 2024,
+        "artist": "Roxy Dekker",
+        "title": "Gaan We Weg?"
+      },
+      {
+        "position": 6,
+        "year": 2024,
+        "artist": "Robert van Hemert",
+        "title": "Zoet, zout, zuur"
+      },
+      {
+        "position": 7,
+        "year": 2021,
+        "artist": "Flemming",
+        "title": "Amsterdam"
+      },
+      {
+        "position": 8,
+        "year": 2022,
+        "artist": "Flemming",
+        "title": "Automatisch"
+      },
+      {
+        "position": 9,
+        "year": 2022,
+        "artist": "Flemming",
+        "title": "Zij mij"
+      },
+      {
+        "position": 10,
+        "year": 2022,
+        "artist": "Antoon",
+        "title": "Hallo"
+      },
+      {
+        "position": 11,
+        "year": 2022,
+        "artist": "Antoon",
+        "title": "Hotelschool"
+      },
+      {
+        "position": 12,
+        "year": 2022,
+        "artist": "Claude",
+        "title": "Ladada (Mon Dernier Mot)"
+      },
+      {
+        "position": 13,
+        "year": 2025,
+        "artist": "Claude",
+        "title": "C'est La Vie"
+      },
+      {
+        "position": 14,
+        "year": 2022,
+        "artist": "S10",
+        "title": "De diepte"
+      },
+      {
+        "position": 15,
+        "year": 2021,
+        "artist": "MEAU",
+        "title": "Dat heb jij gedaan"
+      },
+      {
+        "position": 16,
+        "year": 2023,
+        "artist": "Suzan & Freek",
+        "title": "Slapeloosheid"
+      },
+      {
+        "position": 17,
+        "year": 2020,
+        "artist": "Suzan & Freek & Snelle",
+        "title": "De overkant"
+      },
+      {
+        "position": 18,
+        "year": 2020,
+        "artist": "Snelle",
+        "title": "Smoorverliefd"
+      },
+      {
+        "position": 19,
+        "year": 2021,
+        "artist": "Snelle & Maan",
+        "title": "Blijven slapen"
+      },
+      {
+        "position": 20,
+        "year": 2022,
+        "artist": "Maan & Goldband",
+        "title": "Stiekem"
+      },
+      {
+        "position": 21,
+        "year": 2022,
+        "artist": "Goldband",
+        "title": "Witte Was"
+      },
+      {
+        "position": 22,
+        "year": 2021,
+        "artist": "Froukje",
+        "title": "Ik wil dansen"
+      },
+      {
+        "position": 23,
+        "year": 2024,
+        "artist": "Froukje",
+        "title": "Kwijt"
+      },
+      {
+        "position": 24,
+        "year": 2021,
+        "artist": "Tiësto & Karol G",
+        "title": "Don't Be Shy"
+      },
+      {
+        "position": 25,
+        "year": 2022,
+        "artist": "Kris Kross Amsterdam, Donnie & Tino Martin",
+        "title": "Vanavond (Uit M'n Bol)"
+      },
+      {
+        "position": 26,
+        "year": 2024,
+        "artist": "Frenna",
+        "title": "Pretty Girls"
+      },
+      {
+        "position": 27,
+        "year": 2021,
+        "artist": "Ronnie Flex & Emma Heesters",
+        "title": "Alles wat ik mis"
+      },
+      {
+        "position": 28,
+        "year": 2020,
+        "artist": "Bilal Wahib",
+        "title": "Tigers"
+      },
+      {
+        "position": 29,
+        "year": 2023,
+        "artist": "Bankzitters",
+        "title": "Je blik richting mij"
+      },
+      {
+        "position": 30,
+        "year": 2024,
+        "artist": "Bankzitters & Roxy Dekker",
+        "title": "Huisfeestje"
+      },
+      {
+        "position": 31,
+        "year": 2024,
+        "artist": "Bizzey, Kraantje Pappie & Rolf Sanchez",
+        "title": "Zin in de zomer man"
+      },
+      {
+        "position": 32,
+        "year": 2023,
+        "artist": "Pommelien Thijs",
+        "title": "Erop of eronder"
+      },
+      {
+        "position": 33,
+        "year": 2024,
+        "artist": "Pommelien Thijs",
+        "title": "Het beste moet nog komen"
+      },
+      {
+        "position": 34,
+        "year": 2022,
+        "artist": "Camille",
+        "title": "Vuurwerk"
+      },
+      {
+        "position": 35,
+        "year": 2023,
+        "artist": "Metejoor",
+        "title": "Dit is wat mijn mama zei"
+      },
+      {
+        "position": 36,
+        "year": 2024,
+        "artist": "Nemo",
+        "title": "The Code"
+      },
+      {
+        "position": 37,
+        "year": 2024,
+        "artist": "Baby Lasagna",
+        "title": "Rim Tim Tagi Dim"
+      },
+      {
+        "position": 38,
+        "year": 2022,
+        "artist": "Sam Ryder",
+        "title": "SPACE MAN"
+      },
+      {
+        "position": 39,
+        "year": 2020,
+        "artist": "Daði Freyr",
+        "title": "Think About Things"
+      },
+      {
+        "position": 40,
+        "year": 2021,
+        "artist": "Stromae",
+        "title": "Santé"
+      },
+      {
+        "position": 41,
+        "year": 2022,
+        "artist": "Stromae",
+        "title": "L'enfer"
+      },
+      {
+        "position": 42,
+        "year": 2023,
+        "artist": "Jungeli, Alonzo & Abou Debeing",
+        "title": "Petit génie"
+      },
+      {
+        "position": 43,
+        "year": 2020,
+        "artist": "Master KG & Nomcebo Zikode",
+        "title": "Jerusalema"
+      },
+      {
+        "position": 44,
+        "year": 2022,
+        "artist": "Shakira & Bizarrap",
+        "title": "Bzrp Music Sessions, Vol. 53"
+      },
+      {
+        "position": 45,
+        "year": 2023,
+        "artist": "Snollebollekes",
+        "title": "De Vloer Is Lava"
+      },
+      {
+        "position": 46,
+        "year": 2021,
+        "artist": "Jaap Reesema & Pommelien Thijs",
+        "title": "Nu wij niet meer praten"
+      },
+      {
+        "position": 47,
+        "year": 2023,
+        "artist": "Son Mieux",
+        "title": "Multicolor"
+      },
+      {
+        "position": 48,
+        "year": 2022,
+        "artist": "Son Mieux",
+        "title": "Tonight"
+      },
+      {
+        "position": 49,
+        "year": 2024,
+        "artist": "Douwe Bob",
+        "title": "This World Is Our Home"
+      },
+      {
+        "position": 50,
+        "year": 2023,
+        "artist": "Acda en De Munnik",
+        "title": "Morgen wordt fantastisch"
+      }
+    ]
+  }
+]

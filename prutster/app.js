@@ -2,7 +2,12 @@
 (() => {
   const STORE_KEY = "prutster_active_session_v1";
   const SETUP_KEY = "prutster_last_setup_v1";
-  const PLAYER_COLORS = ["#ff4d6d", "#ffb830", "#2de2e6", "#9b5de5", "#00f5d4", "#ff7b00", "#f15bb5", "#4cc9f0"];
+  const PLAYER_COLORS = [
+    "#ff3b5c", "#00d2ff", "#ffb800", "#22c55e",
+    "#a855f7", "#ff6b00", "#ec4899", "#3b82f6",
+    "#84cc16", "#14b8a6", "#f43f5e", "#eab308",
+    "#6366f1", "#f97316", "#e879f9", "#e2e8f0"
+  ];
   const CLIP_CHOICES = [20, 30, 40];
   const GENRES = [
     ["pop", "Pop"],
@@ -25,6 +30,14 @@
     ["2010", "2010s"],
     ["2020", "2020s"]
   ];
+  const ADJACENT_DECADE_PAIRS = [
+    ["1960", "1970", "60s–70s"],
+    ["1970", "1980", "70s–80s"],
+    ["1980", "1990", "80s–90s"],
+    ["1990", "2000", "90s–00s"],
+    ["2000", "2010", "00s–10s"],
+    ["2010", "2020", "10s–20s"]
+  ];
 
   const AVATAR_PATHS = [
     "M12 3a9 9 0 1 0 9 9 9 9 0 0 0-9-9zm0 12a3 3 0 1 1 3-3 3 3 0 0 1-3 3z",
@@ -44,10 +57,11 @@
   let healthSummary = null;
   let busy = false;
   let armedChallengerId = null;
-  let stealPickerOpen = false;
   let sfxEnabled = true;
   let wakeLock = null;
   let lastTimelineCounts = null;
+  let activeFilterTab = "genres";
+  let openColorPickerIdx = null;
 
   // Audio + background prefetch state
   const audioEl = new Audio();
@@ -67,6 +81,84 @@
     return n <= 25 ? 20 : n <= 35 ? 30 : 40;
   }
 
+  function hexToRgb(hex) {
+    const clean = String(hex || "").replace("#", "");
+    if (!/^[0-9a-f]{6}$/i.test(clean)) return [128, 128, 128];
+    return [
+      parseInt(clean.slice(0, 2), 16),
+      parseInt(clean.slice(2, 4), 16),
+      parseInt(clean.slice(4, 6), 16)
+    ];
+  }
+
+  function rgbHue(r, g, b) {
+    const rn = r / 255;
+    const gn = g / 255;
+    const bn = b / 255;
+    const max = Math.max(rn, gn, bn);
+    const min = Math.min(rn, gn, bn);
+    const d = max - min;
+    if (d < 0.08) return null;
+    let h = 0;
+    if (max === rn) h = ((gn - bn) / d) % 6;
+    else if (max === gn) h = (bn - rn) / d + 2;
+    else h = (rn - gn) / d + 4;
+    return ((h * 60) + 360) % 360;
+  }
+
+  function colorDistance(hexA, hexB) {
+    const [r1, g1, b1] = hexToRgb(hexA);
+    const [r2, g2, b2] = hexToRgb(hexB);
+    const rMean = (r1 + r2) / 2;
+    const dr = r1 - r2;
+    const dg = g1 - g2;
+    const db = b1 - b2;
+    const rgbDist = Math.sqrt(
+      (2 + rMean / 256) * dr * dr +
+      4 * dg * dg +
+      (2 + (255 - rMean) / 256) * db * db
+    );
+    const h1 = rgbHue(r1, g1, b1);
+    const h2 = rgbHue(r2, g2, b2);
+    let hueBonus = 180;
+    if (h1 !== null && h2 !== null) {
+      const diff = Math.abs(h1 - h2);
+      hueBonus = Math.min(diff, 360 - diff);
+    }
+    return rgbDist + hueBonus * 1.4;
+  }
+
+  function pickDistinctColor(usedColors) {
+    const usedSet = new Set((usedColors || []).map((c) => String(c || "").toLowerCase()));
+    const unused = PLAYER_COLORS.filter((c) => !usedSet.has(c.toLowerCase()));
+    const candidates = unused.length ? unused : PLAYER_COLORS;
+    if (!usedColors || usedColors.length === 0) return candidates[0];
+    let best = candidates[0];
+    let bestScore = -1;
+    for (const cand of candidates) {
+      const minDist = Math.min(...usedColors.map((u) => colorDistance(cand, u)));
+      if (minDist > bestScore) {
+        bestScore = minDist;
+        best = cand;
+      }
+    }
+    return best;
+  }
+
+  function formatDecadePairLabel(decades) {
+    if (!Array.isArray(decades) || decades.length !== 2) return "";
+    const sorted = [...decades].sort();
+    const match = ADJACENT_DECADE_PAIRS.find(([a, b]) => a === sorted[0] && b === sorted[1]);
+    if (match) return match[2];
+    return sorted.map((d) => d.slice(2) + "s").join("–");
+  }
+
+  function isAdjacentDecadePair(decades) {
+    if (!Array.isArray(decades) || decades.length !== 2) return false;
+    const sorted = [...decades].map(String).sort();
+    return ADJACENT_DECADE_PAIRS.some(([a, b]) => a === sorted[0] && b === sorted[1]);
+  }
+
   function loadSetupConfig() {
     const defaults = {
       edition: "normal",
@@ -77,14 +169,25 @@
       genres: [],
       decades: [],
       players: [
-        { name: "Player 1", color: PLAYER_COLORS[0], avatar: 0 },
-        { name: "Player 2", color: PLAYER_COLORS[2], avatar: 1 }
+        { name: "Player 1", color: PLAYER_COLORS[0], avatar: 0, decades: [] },
+        { name: "Player 2", color: PLAYER_COLORS[1], avatar: 1, decades: [] }
       ]
     };
     try {
       const saved = JSON.parse(localStorage.getItem(SETUP_KEY) || "null");
       if (saved && Array.isArray(saved.players) && saved.players.length >= 2) {
-        return { ...defaults, ...saved, clipSeconds: snapClipSeconds(saved.clipSeconds) };
+        const players = saved.players.map((p, idx) => ({
+          name: String(p.name || `Player ${idx + 1}`),
+          color: p.color || PLAYER_COLORS[idx % PLAYER_COLORS.length],
+          avatar: Number.isInteger(p.avatar) ? p.avatar : idx % AVATAR_PATHS.length,
+          decades: Array.isArray(p.decades) ? p.decades.map(String) : []
+        }));
+        return {
+          ...defaults,
+          ...saved,
+          clipSeconds: snapClipSeconds(saved.clipSeconds),
+          players
+        };
       }
     } catch {}
     return defaults;
@@ -123,7 +226,9 @@
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
       if (!audioContext) audioContext = new Ctx();
-      if (audioContext.state === "suspended") audioContext.resume();
+      if (audioContext.state === "suspended") {
+        audioContext.resume().catch(() => {});
+      }
       const now = audioContext.currentTime;
       const tone = (freq, start, dur, type = "triangle", gain = 0.08) => {
         const osc = audioContext.createOscillator();
@@ -138,23 +243,32 @@
         osc.stop(start + dur);
       };
       if (kind === "lock") {
-        tone(420, now, 0.08);
-        tone(630, now + 0.06, 0.11);
+        // Loud, bright 3-note game-show lock chime so everyone hears the Steal window is open!
+        tone(659.25, now, 0.14, "triangle", 0.25);
+        tone(830.61, now + 0.07, 0.16, "triangle", 0.25);
+        tone(987.77, now + 0.14, 0.28, "triangle", 0.26);
+        tone(1318.51, now + 0.14, 0.32, "sine", 0.16);
       } else if (kind === "challenge") {
-        tone(523, now, 0.09, "sawtooth", 0.06);
-        tone(659, now + 0.08, 0.13, "sawtooth", 0.06);
+        tone(523.25, now, 0.1, "sawtooth", 0.09);
+        tone(659.25, now + 0.08, 0.14, "sawtooth", 0.09);
+      } else if (kind === "coin_steal") {
+        tone(880, now, 0.08, "sine", 0.14);
+        tone(1318.5, now + 0.07, 0.18, "sine", 0.14);
+      } else if (kind === "undo") {
+        tone(520, now, 0.08, "triangle", 0.11);
+        tone(370, now + 0.07, 0.12, "triangle", 0.11);
       } else if (kind === "win") {
-        tone(523, now, 0.11);
-        tone(659, now + 0.09, 0.11);
-        tone(784, now + 0.18, 0.16);
-        tone(1046, now + 0.3, 0.24);
+        tone(523.25, now, 0.11);
+        tone(659.25, now + 0.09, 0.11);
+        tone(783.99, now + 0.18, 0.16);
+        tone(1046.5, now + 0.3, 0.24);
       } else if (kind === "steal") {
-        tone(587, now, 0.09, "square", 0.05);
-        tone(784, now + 0.09, 0.11, "square", 0.05);
-        tone(987, now + 0.2, 0.2, "square", 0.05);
+        tone(587.33, now, 0.09, "square", 0.07);
+        tone(783.99, now + 0.09, 0.11, "square", 0.07);
+        tone(987.77, now + 0.2, 0.2, "square", 0.07);
       } else if (kind === "miss") {
-        tone(280, now, 0.14, "sawtooth", 0.05);
-        tone(190, now + 0.12, 0.22, "sawtooth", 0.05);
+        tone(280, now, 0.14, "sawtooth", 0.07);
+        tone(190, now + 0.12, 0.22, "sawtooth", 0.07);
       }
     } catch {}
   }
@@ -218,15 +332,15 @@
     }
   }
 
-  function prefetchAudio(ticket, part = 1) {
+  function prefetchAudio(ticket) {
     if (!ticket) return Promise.resolve("");
-    const key = ticket + ":" + part;
+    const key = ticket + ":1";
     if (prefetchedBlobs.has(key)) return Promise.resolve(prefetchedBlobs.get(key));
     if (inflightPrefetches.has(key)) return inflightPrefetches.get(key).promise;
 
     clearPrefetchCache(key);
     const controller = new AbortController();
-    const url = "/prutster/api/audio/" + encodeURIComponent(ticket) + "?part=" + part;
+    const url = "/prutster/api/audio/" + encodeURIComponent(ticket) + "?part=1";
     const promise = fetch(url, { cache: "no-store", signal: controller.signal })
       .then(async (res) => {
         if (!res.ok) throw new Error("Could not load song clip from S21");
@@ -246,8 +360,7 @@
   async function loadAndPlayAudio(autoPlay = true) {
     const cur = state?.current;
     if (!cur?.audioTicket) return;
-    const part = cur.clipPart || 1;
-    const key = cur.audioTicket + ":" + part;
+    const key = cur.audioTicket + ":1";
 
     if (currentAudioKey === key && currentBlobUrl) {
       if (autoPlay) {
@@ -260,7 +373,7 @@
       $("btn-play-pause").textContent = "Loading…";
     }
     try {
-      const blobUrl = await prefetchAudio(cur.audioTicket, part);
+      const blobUrl = await prefetchAudio(cur.audioTicket);
       if (!blobUrl) return;
       currentBlobUrl = blobUrl;
       currentAudioKey = key;
@@ -307,14 +420,174 @@
     audioEl.currentTime = (Number(e.target.value) / 1000) * dur;
   });
 
-  // ---------- SETUP RENDERING ----------
+  // ---------- SETUP FILTER INTERSECTION HELPERS ----------
+  function countEligibleFromBuckets(edition, selectedGenres, selectedDecades) {
+    const buckets = healthSummary?.filterBuckets;
+    if (!Array.isArray(buckets)) return null;
+    const gList = (selectedGenres || []).map((g) => String(g).toLowerCase());
+    const dList = (selectedDecades || []).map(String);
+    let total = 0;
+    for (const b of buckets) {
+      if (edition === "guilty_pleasures" && !b.gp) continue;
+      if (dList.length && !dList.includes(String(b.d))) continue;
+      if (gList.length && !(b.g || []).some((bg) => gList.includes(String(bg).toLowerCase()))) continue;
+      total += Number(b.n || 0);
+    }
+    return total;
+  }
+
+  function renderFilterTabs() {
+    const isTwoDecades = setupConfig.mode === "two_decades";
+    $("tab-genres").classList.toggle("active", activeFilterTab === "genres");
+    $("tab-genres").setAttribute("aria-selected", String(activeFilterTab === "genres"));
+    $("tab-decades").classList.toggle("active", activeFilterTab === "decades");
+    $("tab-decades").setAttribute("aria-selected", String(activeFilterTab === "decades"));
+
+    $("panel-genres").hidden = activeFilterTab !== "genres";
+    $("panel-decades").hidden = activeFilterTab !== "decades";
+
+    const gBadge = $("tab-genres-badge");
+    if (setupConfig.genres.length > 0) {
+      gBadge.textContent = String(setupConfig.genres.length);
+      gBadge.hidden = false;
+    } else {
+      gBadge.hidden = true;
+    }
+
+    const dBadge = $("tab-decades-badge");
+    if (!isTwoDecades && setupConfig.decades.length > 0) {
+      dBadge.textContent = String(setupConfig.decades.length);
+      dBadge.hidden = false;
+    } else {
+      dBadge.hidden = true;
+    }
+
+    const hasAnyFilter = setupConfig.genres.length > 0 || (!isTwoDecades && setupConfig.decades.length > 0);
+    $("btn-reset-filters").hidden = !hasAnyFilter;
+  }
+
+  function renderFilterChips() {
+    const isTwoDecades = setupConfig.mode === "two_decades";
+    const activeDecades = isTwoDecades ? [] : setupConfig.decades;
+    const hasBuckets = Array.isArray(healthSummary?.filterBuckets);
+
+    const gWrap = $("genre-chips");
+    gWrap.replaceChildren();
+    const allGCount = countEligibleFromBuckets(setupConfig.edition, [], activeDecades);
+    const allG = document.createElement("button");
+    allG.type = "button";
+    allG.className = "chip" + (setupConfig.genres.length === 0 ? " selected" : "");
+    allG.textContent = allGCount !== null ? `All Genres (${allGCount})` : "All Genres";
+    allG.addEventListener("click", () => {
+      setupConfig.genres = [];
+      saveSetupConfig();
+      renderFilterChips();
+      if (isTwoDecades) renderRoster();
+    });
+    gWrap.appendChild(allG);
+
+    for (const [key, label] of GENRES) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const isSelected = setupConfig.genres.includes(key);
+      const count = hasBuckets
+        ? countEligibleFromBuckets(setupConfig.edition, [key], activeDecades)
+        : (setupConfig.edition === "normal" && !activeDecades.length ? (healthSummary?.genres?.[key] ?? null) : null);
+      btn.className = "chip" + (isSelected ? " selected" : "") + (count === 0 ? " empty-count" : "");
+      btn.textContent = count !== null ? `${label} (${count})` : label;
+      btn.addEventListener("click", () => {
+        const i = setupConfig.genres.indexOf(key);
+        if (i >= 0) setupConfig.genres.splice(i, 1);
+        else setupConfig.genres.push(key);
+        saveSetupConfig();
+        renderFilterChips();
+        if (isTwoDecades) renderRoster();
+      });
+      gWrap.appendChild(btn);
+    }
+
+    $("decades-two-mode-note").hidden = !isTwoDecades;
+    const dWrap = $("decade-chips");
+    dWrap.replaceChildren();
+    const allDCount = countEligibleFromBuckets(setupConfig.edition, setupConfig.genres, []);
+    const allD = document.createElement("button");
+    allD.type = "button";
+    allD.disabled = isTwoDecades;
+    allD.className = "chip" + (!isTwoDecades && setupConfig.decades.length === 0 ? " selected" : "");
+    allD.textContent = allDCount !== null ? `All Eras (${allDCount})` : "All Eras";
+    allD.addEventListener("click", () => {
+      setupConfig.decades = [];
+      saveSetupConfig();
+      renderFilterChips();
+    });
+    dWrap.appendChild(allD);
+
+    for (const [key, label] of DECADES) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.disabled = isTwoDecades;
+      const isSelected = !isTwoDecades && setupConfig.decades.includes(key);
+      const count = hasBuckets
+        ? countEligibleFromBuckets(setupConfig.edition, setupConfig.genres, [key])
+        : (setupConfig.edition === "normal" && !setupConfig.genres.length ? (healthSummary?.decades?.[key] ?? null) : null);
+      btn.className = "chip" + (isSelected ? " selected" : "") + (count === 0 ? " empty-count" : "");
+      btn.textContent = count !== null ? `${label} (${count})` : label;
+      btn.addEventListener("click", () => {
+        const i = setupConfig.decades.indexOf(key);
+        if (i >= 0) setupConfig.decades.splice(i, 1);
+        else setupConfig.decades.push(key);
+        saveSetupConfig();
+        renderFilterChips();
+      });
+      dWrap.appendChild(btn);
+    }
+
+    if (healthSummary) {
+      $("edition-normal-count").textContent = `${healthSummary.tracksWithYear} hits`;
+      const gp = healthSummary.guiltyPleasuresCount ?? 400;
+      $("edition-guilty-count").textContent = `${gp} hits`;
+    }
+
+    const totalEligible = countEligibleFromBuckets(setupConfig.edition, setupConfig.genres, activeDecades);
+    const estEl = $("pool-estimate");
+    const minNeeded = (setupConfig.mode === "coop" ? 1 : setupConfig.players.length) + setupConfig.targetCards + 4;
+    const tagParts = [];
+    if (setupConfig.genres.length) {
+      tagParts.push(setupConfig.genres.map((g) => GENRES.find((x) => x[0] === g)?.[1] || g).join("/"));
+    }
+    if (!isTwoDecades && setupConfig.decades.length) {
+      tagParts.push(setupConfig.decades.map((d) => DECADES.find((x) => x[0] === d)?.[1] || d).join("/"));
+    }
+    if (isTwoDecades) {
+      tagParts.push("Per-player eras");
+    }
+
+    if (totalEligible !== null) {
+      const suffix = tagParts.length ? ` · ${tagParts.join(" in ")}` : " · All Genres & Eras";
+      estEl.textContent = `${totalEligible} eligible${suffix}`;
+      estEl.classList.toggle("low-pool", !isTwoDecades && totalEligible < minNeeded);
+    } else {
+      estEl.textContent = tagParts.length ? tagParts.join(" · ") : "All Genres & Eras";
+      estEl.classList.remove("low-pool");
+    }
+
+    renderFilterTabs();
+  }
+
+  // ---------- SETUP ROSTER RENDERING ----------
   function renderRoster() {
     const container = $("player-roster");
+    const isTwoDecades = setupConfig.mode === "two_decades";
+    const hasBuckets = Array.isArray(healthSummary?.filterBuckets);
     container.replaceChildren();
+
     setupConfig.players.forEach((p, idx) => {
+      const card = document.createElement("div");
+      card.className = "player-setup-card" + (isTwoDecades && !isAdjacentDecadePair(p.decades) ? " needs-era" : "");
+      card.style.borderColor = p.color;
+
       const row = document.createElement("div");
       row.className = "player-edit-row";
-      row.style.borderColor = p.color;
 
       const avBtn = document.createElement("button");
       avBtn.type = "button";
@@ -341,12 +614,10 @@
       const colorBtn = document.createElement("button");
       colorBtn.type = "button";
       colorBtn.className = "color-dot-btn";
-      colorBtn.title = "Change color";
+      colorBtn.title = "Pick player color";
       colorBtn.style.backgroundColor = p.color;
       colorBtn.addEventListener("click", () => {
-        const curIdx = PLAYER_COLORS.indexOf(p.color);
-        p.color = PLAYER_COLORS[(curIdx + 1) % PLAYER_COLORS.length];
-        saveSetupConfig();
+        openColorPickerIdx = openColorPickerIdx === idx ? null : idx;
         renderRoster();
       });
 
@@ -360,85 +631,90 @@
         rm.title = "Remove player";
         rm.addEventListener("click", () => {
           setupConfig.players.splice(idx, 1);
+          if (openColorPickerIdx === idx) openColorPickerIdx = null;
+          else if (openColorPickerIdx !== null && openColorPickerIdx > idx) openColorPickerIdx -= 1;
           saveSetupConfig();
           renderRoster();
+          renderFilterChips();
         });
         row.appendChild(rm);
       }
 
-      container.appendChild(row);
+      card.appendChild(row);
+
+      if (openColorPickerIdx === idx) {
+        const usedByOthers = new Set(
+          setupConfig.players
+            .filter((_, j) => j !== idx)
+            .map((op) => String(op.color || "").toLowerCase())
+        );
+        const palette = document.createElement("div");
+        palette.className = "color-swatch-grid";
+        for (const hex of PLAYER_COLORS) {
+          const sw = document.createElement("button");
+          sw.type = "button";
+          const isMine = String(p.color || "").toLowerCase() === hex.toLowerCase();
+          const isTaken = usedByOthers.has(hex.toLowerCase());
+          sw.className = "color-swatch" + (isMine ? " selected" : "") + (isTaken ? " taken" : "");
+          sw.style.backgroundColor = hex;
+          sw.title = isTaken ? "Used by another player" : hex;
+          sw.addEventListener("click", () => {
+            p.color = hex;
+            openColorPickerIdx = null;
+            saveSetupConfig();
+            renderRoster();
+          });
+          palette.appendChild(sw);
+        }
+        card.appendChild(palette);
+      }
+
+      if (isTwoDecades) {
+        const eraWrap = document.createElement("div");
+        eraWrap.className = "player-era-picker";
+
+        const eraHead = document.createElement("div");
+        eraHead.className = "player-era-head";
+        const validPair = isAdjacentDecadePair(p.decades);
+        if (validPair) {
+          const pairCount = hasBuckets
+            ? countEligibleFromBuckets(setupConfig.edition, setupConfig.genres, p.decades)
+            : null;
+          eraHead.textContent = pairCount !== null
+            ? `✓ ${formatDecadePairLabel(p.decades)} (${pairCount} songs)`
+            : `✓ ${formatDecadePairLabel(p.decades)}`;
+          eraHead.classList.add("ready");
+        } else {
+          eraHead.textContent = "Pick 2 adjacent decades:";
+        }
+        eraWrap.appendChild(eraHead);
+
+        const pairGrid = document.createElement("div");
+        pairGrid.className = "player-era-grid";
+        for (const [d0, d1, label] of ADJACENT_DECADE_PAIRS) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          const selected = Array.isArray(p.decades) && p.decades.includes(d0) && p.decades.includes(d1);
+          const cnt = hasBuckets
+            ? countEligibleFromBuckets(setupConfig.edition, setupConfig.genres, [d0, d1])
+            : null;
+          btn.className = "era-pair-btn" + (selected ? " selected" : "") + (cnt === 0 ? " empty-count" : "");
+          btn.textContent = cnt !== null ? `${label} (${cnt})` : label;
+          btn.addEventListener("click", () => {
+            p.decades = [d0, d1];
+            saveSetupConfig();
+            renderRoster();
+          });
+          pairGrid.appendChild(btn);
+        }
+        eraWrap.appendChild(pairGrid);
+        card.appendChild(eraWrap);
+      }
+
+      container.appendChild(card);
     });
+
     $("btn-add-player").disabled = setupConfig.players.length >= 8;
-  }
-
-  function renderFilterChips() {
-    const gWrap = $("genre-chips");
-    gWrap.replaceChildren();
-    const allG = document.createElement("button");
-    allG.type = "button";
-    allG.className = "chip" + (setupConfig.genres.length === 0 ? " selected" : "");
-    allG.textContent = "All Genres";
-    allG.addEventListener("click", () => {
-      setupConfig.genres = [];
-      saveSetupConfig();
-      renderFilterChips();
-    });
-    gWrap.appendChild(allG);
-
-    for (const [key, label] of GENRES) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "chip" + (setupConfig.genres.includes(key) ? " selected" : "");
-      const count = healthSummary?.genres?.[key];
-      btn.textContent = count ? `${label} (${count})` : label;
-      btn.addEventListener("click", () => {
-        const i = setupConfig.genres.indexOf(key);
-        if (i >= 0) setupConfig.genres.splice(i, 1);
-        else setupConfig.genres.push(key);
-        saveSetupConfig();
-        renderFilterChips();
-      });
-      gWrap.appendChild(btn);
-    }
-
-    const dWrap = $("decade-chips");
-    dWrap.replaceChildren();
-    const allD = document.createElement("button");
-    allD.type = "button";
-    allD.className = "chip" + (setupConfig.decades.length === 0 ? " selected" : "");
-    allD.textContent = "All Eras";
-    allD.addEventListener("click", () => {
-      setupConfig.decades = [];
-      saveSetupConfig();
-      renderFilterChips();
-    });
-    dWrap.appendChild(allD);
-
-    for (const [key, label] of DECADES) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "chip" + (setupConfig.decades.includes(key) ? " selected" : "");
-      const count = healthSummary?.decades?.[key];
-      btn.textContent = count ? `${label} (${count})` : label;
-      btn.addEventListener("click", () => {
-        const i = setupConfig.decades.indexOf(key);
-        if (i >= 0) setupConfig.decades.splice(i, 1);
-        else setupConfig.decades.push(key);
-        saveSetupConfig();
-        renderFilterChips();
-      });
-      dWrap.appendChild(btn);
-    }
-
-    const parts = [];
-    if (setupConfig.genres.length) parts.push(`${setupConfig.genres.length} genres`);
-    if (setupConfig.decades.length) parts.push(`${setupConfig.decades.length} eras`);
-    if (healthSummary) {
-      $("edition-normal-count").textContent = `${healthSummary.tracksWithYear} hits`;
-      const gp = healthSummary.guiltyPleasuresCount ?? 400;
-      $("edition-guilty-count").textContent = `${gp} hits`;
-    }
-    $("pool-estimate").textContent = parts.length ? parts.join(" · ") : "All Genres & Eras";
   }
 
   function syncSetupButtons() {
@@ -474,6 +750,7 @@
         pill.className = "s21-pill online";
         text.textContent = `S21 ONLINE · ${h.tracksWithYear} hits`;
         renderFilterChips();
+        if (setupConfig.mode === "two_decades") renderRoster();
       } else {
         pill.className = "s21-pill offline";
         text.textContent = "S21 offline";
@@ -488,7 +765,7 @@
 
   // ---------- GAME ACTIONS ----------
   async function sendAction(op, payload = {}) {
-    if (busy || !token) return;
+    if (busy || !token) return false;
     busy = true;
     $("view-game").classList.add("is-busy");
     try {
@@ -499,11 +776,28 @@
       });
       state = res.state;
       renderApp();
+      return true;
     } catch (err) {
       toast(err.message || "Action failed");
+      return false;
     } finally {
       busy = false;
       $("view-game").classList.remove("is-busy");
+    }
+  }
+
+  async function performUndo() {
+    if (!state?.undoAvailable || busy) return;
+    const prevTicket = state?.current?.audioTicket || "";
+    const prevLabel = state.undoLabel || "last action";
+    armedChallengerId = null;
+    const ok = await sendAction("undo");
+    if (ok) {
+      playSfx("undo");
+      if ((state?.current?.audioTicket || "") !== prevTicket) {
+        stopAudio(true);
+      }
+      toast("Reversed: " + prevLabel, 2400);
     }
   }
 
@@ -519,10 +813,19 @@
   async function startNewGame(overrideConfig = null) {
     if (busy) return;
     const cfg = overrideConfig || setupConfig;
+    if (cfg.mode === "two_decades") {
+      const missing = cfg.players.find((p) => !isAdjacentDecadePair(p.decades));
+      if (missing) {
+        toast(`Pick 2 adjacent decades for ${missing.name || "every player"}!`);
+        renderRoster();
+        return;
+      }
+    }
     const cleanedPlayers = cfg.players.map((p, i) => ({
       name: (p.name || "").trim() || "Player " + (i + 1),
       color: p.color,
-      avatar: p.avatar
+      avatar: p.avatar,
+      decades: cfg.mode === "two_decades" ? [...p.decades].sort() : []
     }));
     busy = true;
     $("btn-start-game").textContent = "DEALING CARDS…";
@@ -537,14 +840,14 @@
           startingTokens: cfg.startingTokens,
           clipSeconds: snapClipSeconds(cfg.clipSeconds),
           genres: cfg.genres,
-          decades: cfg.decades,
+          decades: cfg.mode === "two_decades" ? [] : cfg.decades,
           players: cleanedPlayers
         })
       });
       token = res.token;
       state = res.state;
       armedChallengerId = null;
-      stealPickerOpen = false;
+      openColorPickerIdx = null;
       clearPrefetchCache();
       localStorage.setItem(STORE_KEY, JSON.stringify({ token, savedAt: Date.now() }));
       stopAudio(true);
@@ -567,7 +870,6 @@
     const era = document.createElement("div");
     era.className = "hit-card-era";
     era.textContent = isMystery ? "YOUR PICK" : `${decade}s`;
-
     el.appendChild(era);
 
     if (!isMystery && card.cover) {
@@ -665,6 +967,12 @@
       toks.textContent = `🪙${state.mode === "coop" ? state.sharedTokens : p.tokens}`;
 
       meta.append(name, cards, toks);
+      if (state.mode === "two_decades" && Array.isArray(p.decades) && p.decades.length === 2) {
+        const era = document.createElement("span");
+        era.className = "score-era-tag";
+        era.textContent = formatDecadePairLabel(p.decades);
+        meta.appendChild(era);
+      }
       btn.appendChild(meta);
       btn.addEventListener("click", () => openPeekModal(p));
       strip.appendChild(btn);
@@ -683,6 +991,14 @@
       ? `Team · ${timeline.length}/${s.targetCards}`
       : `${activePlayer.name} · ${timeline.length}/${s.targetCards}`;
 
+    const eraTag = $("timeline-era-badge");
+    if (s.mode === "two_decades" && Array.isArray(activePlayer.decades) && activePlayer.decades.length === 2) {
+      eraTag.textContent = formatDecadePairLabel(activePlayer.decades);
+      eraTag.hidden = false;
+    } else {
+      eraTag.hidden = true;
+    }
+
     const canActivePick = s.phase === "listening";
     const inChallenge = s.phase === "challenge";
     const isRevealed = s.phase === "revealed";
@@ -694,7 +1010,7 @@
     } else if (inChallenge) {
       if (armedChallengerId) {
         const ap = s.players.find((p) => p.id === armedChallengerId);
-        $("phase-pill").textContent = `⚡ ${ap?.name || "Steal"}: Tap a gap!`;
+        $("phase-pill").textContent = `⚡ ${ap?.name || "Steal"}: Tap a glowing gap!`;
       } else {
         $("phase-pill").textContent = "Steal or Reveal!";
       }
@@ -765,16 +1081,22 @@
         icon.textContent = armedChallengerId ? "⚡" : "+";
 
         const txt = document.createElement("span");
-        txt.textContent = armedPlayer
-          ? `STEAL\n${armedPlayer.name}`
-          : slotLabel(i);
+        txt.textContent = slotLabel(i);
         slotBtn.append(icon, txt);
+
+        if (armedPlayer) {
+          const targetBadge = document.createElement("span");
+          targetBadge.className = "steal-target-pill";
+          targetBadge.style.borderColor = armedPlayer.color;
+          targetBadge.textContent = `STEAL: ${armedPlayer.name}`;
+          slotBtn.appendChild(targetBadge);
+        }
 
         if (challengeOnSlot) {
           const cp = s.players.find((p) => p.id === challengeOnSlot.playerId);
           const badge = document.createElement("span");
           badge.className = "steal-badge";
-          badge.style.backgroundColor = cp?.color || "#ff4d6d";
+          badge.style.backgroundColor = cp?.color || "#ff3b5c";
           badge.textContent = "⚡ " + (cp?.name || "Steal");
           slotBtn.appendChild(badge);
         }
@@ -835,6 +1157,15 @@
     track.className = "timeline-track " + density;
   }
 
+  function syncUndoButton(btnId, labelId) {
+    const btn = $(btnId);
+    const lbl = $(labelId);
+    if (!btn || !lbl) return;
+    const avail = Boolean(state?.undoAvailable);
+    btn.disabled = !avail;
+    lbl.textContent = avail ? (state.undoLabel || "Undo last step") : "Nothing to undo yet";
+  }
+
   function renderDocks() {
     const s = state;
     const cur = s.current;
@@ -843,70 +1174,78 @@
     const isListening = s.phase === "listening";
     const inChallenge = s.phase === "challenge";
     const isRevealed = s.phase === "revealed";
+    const coop = s.mode === "coop";
 
     $("listening-dock").hidden = !isListening;
     $("challenge-dock").hidden = !inChallenge;
     $("reveal-dock").hidden = !isRevealed;
 
     if (isListening) {
-      const coop = s.mode === "coop";
-      $("listening-dock").classList.toggle("coop-dock", coop);
-      $("btn-steal-hint").hidden = coop;
       $("btn-skip-song").disabled = myTokens < 1;
       $("btn-buy-card").disabled = myTokens < 3;
-      const anyCanSteal = s.players.some((p, idx) => idx !== s.activePlayerIndex && p.tokens >= 1);
-      $("btn-steal-hint").disabled = !anyCanSteal;
+      syncUndoButton("btn-undo-listen", "undo-label-listen");
     }
 
     if (inChallenge) {
-      const coop = s.mode === "coop";
-      const ctrlRow = $("challenge-dock").querySelector(".challenge-controls-row");
-      ctrlRow.classList.toggle("coop-row", coop);
-      $("btn-steal-mode").hidden = coop;
       $("btn-skip-challenge").disabled = myTokens < 1;
+      syncUndoButton("btn-undo-challenge", "undo-label-challenge");
 
       const opps = s.players.filter((_, idx) => idx !== s.activePlayerIndex);
-      const canAnySteal = opps.some((p) => p.tokens >= 1) || cur.challenges.length > 0;
-      $("btn-steal-mode").disabled = !canAnySteal;
-      const isStealActive = Boolean(armedChallengerId) || stealPickerOpen || cur.challenges.length > 0;
-      $("btn-steal-mode").classList.toggle("armed", isStealActive);
+      const canAnySteal = !coop && (opps.some((p) => p.tokens >= 1) || cur.challenges.length > 0);
+      const stealPanel = $("steal-panel");
+      stealPanel.hidden = coop || !canAnySteal;
 
-      const stealTitleEl = $("btn-steal-mode").querySelector(".coin-act-title");
-      const stealCostEl = $("btn-steal-mode").querySelector(".coin-act-cost");
-      if (armedChallengerId) {
-        const ap = s.players.find((p) => p.id === armedChallengerId);
-        stealTitleEl.textContent = `⚡ ${ap?.name || "STEAL"} ARMED`;
-        stealCostEl.textContent = "Tap any open gap";
-      } else if (cur.challenges.length > 0) {
-        stealTitleEl.textContent = `⚡ STEAL (${cur.challenges.length} placed)`;
-        stealCostEl.textContent = "Tap to add / edit";
-      } else {
-        stealTitleEl.textContent = "⚡ STEAL CARD";
-        stealCostEl.textContent = "−1 🪙 · Pick player";
-      }
+      if (!stealPanel.hidden) {
+        const head = $("steal-panel-head");
+        const sub = $("steal-panel-sub");
+        stealPanel.classList.toggle("is-armed", Boolean(armedChallengerId));
+        if (armedChallengerId) {
+          const ap = s.players.find((p) => p.id === armedChallengerId);
+          head.textContent = `⚡ ${ap?.name || "PLAYER"} STEALING (−1 🪙)`;
+          sub.textContent = "Now tap any glowing gap on the timeline above!";
+        } else if (cur.challenges.length > 0) {
+          head.textContent = `⚡ ${cur.challenges.length} STEAL${cur.challenges.length > 1 ? "S" : ""} LOCKED IN`;
+          sub.textContent = "Tap another player to add a steal, or tap a placed player to cancel.";
+        } else {
+          head.textContent = "⚡ STEAL THIS CARD? (−1 🪙)";
+          sub.textContent = "1. Tap your player card below  →  2. Tap a glowing gap above";
+        }
 
-      const pickerWrap = $("steal-picker-wrap");
-      const cWrap = $("challenger-buttons");
-      cWrap.replaceChildren();
-      const showPicker = !coop && (stealPickerOpen || Boolean(armedChallengerId) || cur.challenges.length > 0);
-      pickerWrap.hidden = !showPicker;
-
-      if (showPicker) {
+        const cWrap = $("challenger-buttons");
+        cWrap.replaceChildren();
         opps.forEach((p) => {
           const existing = cur.challenges.find((c) => c.playerId === p.id);
+          const isArmed = armedChallengerId === p.id;
           const btn = document.createElement("button");
           btn.type = "button";
-          const isArmed = armedChallengerId === p.id;
-          btn.className = "challenger-btn" + (isArmed ? " armed" : "") + (existing ? " placed" : "");
+          btn.className = "steal-player-card" + (isArmed ? " armed" : "") + (existing ? " placed" : "");
+          btn.style.setProperty("--player-accent", p.color);
           btn.disabled = p.tokens < 1 && !existing;
-          btn.appendChild(makeSvgAvatar(p.avatar, p.color, 20));
-          const lbl = document.createElement("span");
-          lbl.textContent = existing
-            ? `${p.name} · ✕ Cancel`
-            : isArmed
-              ? `⚡ ${p.name} (Tap gap)`
-              : `${p.name} · 🪙${p.tokens}`;
-          btn.appendChild(lbl);
+
+          const av = makeSvgAvatar(p.avatar, p.color, 28);
+          const info = document.createElement("div");
+          info.className = "steal-player-info";
+          const nm = document.createElement("div");
+          nm.className = "steal-player-name";
+          nm.textContent = p.name;
+          const st = document.createElement("div");
+          st.className = "steal-player-status";
+          if (existing) {
+            st.textContent = `✓ Placed · Tap to cancel`;
+          } else if (isArmed) {
+            st.textContent = `⚡ TAP A GAP ABOVE`;
+          } else if (p.tokens < 1) {
+            st.textContent = `No coins left`;
+          } else {
+            st.textContent = `Tap to steal (−1 🪙)`;
+          }
+          info.append(nm, st);
+
+          const coinPill = document.createElement("span");
+          coinPill.className = "steal-coin-pill";
+          coinPill.textContent = existing ? "✕" : `🪙 ${p.tokens}`;
+
+          btn.append(av, info, coinPill);
           btn.addEventListener("click", async () => {
             if (existing) {
               armedChallengerId = null;
@@ -920,6 +1259,10 @@
           cWrap.appendChild(btn);
         });
       }
+
+      $("btn-reveal-now").textContent = cur.challenges.length > 0
+        ? `REVEAL CARD · ${cur.challenges.length} STEAL${cur.challenges.length > 1 ? "S" : ""}`
+        : "REVEAL CARD";
     }
 
     if (isRevealed && cur.reveal) {
@@ -927,6 +1270,7 @@
       const res = rev.resolution;
       const vb = $("verdict-banner");
       const vh = $("verdict-headline");
+      const vs = $("verdict-sub");
 
       vb.className = "verdict-banner " + (res.outcome === "active_win" ? "win" : res.outcome === "stolen" ? "stolen" : "missed");
       if (res.outcome === "active_win") {
@@ -937,18 +1281,75 @@
         vh.textContent = `✗ MISSED · ${rev.year}`;
       }
 
+      const coinStealPid = rev.coinStealPlayerId || null;
+      const thief = coinStealPid ? s.players.find((p) => p.id === coinStealPid) : null;
+      if (thief) {
+        vs.textContent = `🎤 ${thief.name} called Artist & Title and steals 1 🪙 from ${activePlayer.name}!`;
+        vs.hidden = false;
+      } else {
+        vs.hidden = true;
+      }
+
+      const coinPanel = $("coin-steal-panel");
+      if (coop) {
+        coinPanel.hidden = true;
+      } else {
+        coinPanel.hidden = false;
+        const activeCoins = activePlayer.tokens;
+        $("coin-steal-sub").textContent = activeCoins > 0
+          ? `Did someone else call the full Artist & Title? Tap them to steal 1 🪙 from ${activePlayer.name}!`
+          : `Did someone else call the full Artist & Title? Tap them for +1 🪙! (${activePlayer.name} has 0 🪙)`;
+
+        const csWrap = $("coin-steal-buttons");
+        csWrap.replaceChildren();
+        const opps = s.players.filter((_, idx) => idx !== s.activePlayerIndex);
+        opps.forEach((p) => {
+          const isChosen = coinStealPid === p.id;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "steal-player-card coin-steal-card" + (isChosen ? " placed" : "");
+          btn.style.setProperty("--player-accent", p.color);
+
+          const av = makeSvgAvatar(p.avatar, p.color, 28);
+          const info = document.createElement("div");
+          info.className = "steal-player-info";
+          const nm = document.createElement("div");
+          nm.className = "steal-player-name";
+          nm.textContent = p.name;
+          const st = document.createElement("div");
+          st.className = "steal-player-status";
+          st.textContent = isChosen
+            ? "✓ Stealing 1 🪙 · Tap to undo"
+            : "Tap to steal 1 🪙";
+          info.append(nm, st);
+
+          const coinPill = document.createElement("span");
+          coinPill.className = "steal-coin-pill";
+          coinPill.textContent = isChosen ? "+1 🪙" : `🪙 ${p.tokens}`;
+
+          btn.append(av, info, coinPill);
+          btn.addEventListener("click", async () => {
+            const ok = await sendAction("coin_steal", { playerId: p.id });
+            if (ok && !isChosen) playSfx("coin_steal");
+          });
+          csWrap.appendChild(btn);
+        });
+      }
+
       const bonusBtn = $("btn-bonus-toggle");
-      if (s.mode === "original") {
+      if (s.mode === "original" || s.mode === "two_decades") {
         bonusBtn.classList.toggle("active", Boolean(rev.bonusAwarded));
         $("bonus-btn-label").textContent = rev.bonusAwarded
-          ? "✓ +1 🪙 AWARDED"
-          : "+1 🪙 ARTIST & TITLE";
+          ? `✓ +1 🪙 TO ${activePlayer.name.toUpperCase()}`
+          : `+1 🪙 ${activePlayer.name.toUpperCase()} KNEW IT`;
       } else {
         bonusBtn.classList.toggle("active", Boolean(rev.artistTitleOk));
         $("bonus-btn-label").textContent = rev.artistTitleOk
           ? "✓ KNEW SONG"
           : "✗ MISSED SONG";
       }
+
+      syncUndoButton("btn-undo-reveal", "undo-label-reveal");
 
       const nextIdx = (s.activePlayerIndex + 1) % s.players.length;
       const nextName = s.players[nextIdx].name;
@@ -967,12 +1368,16 @@
     const isGuiltyGame = s.edition === "guilty_pleasures";
     document.body.classList.toggle("edition-guilty", isGuiltyGame);
     $("hud-edition-badge").textContent = isGuiltyGame ? "GUILTY" : "NORMAL";
-    $("hud-mode-badge").textContent = s.mode.toUpperCase();
+    const modeLabel = s.mode === "two_decades" ? "2 DECADES" : s.mode.toUpperCase();
+    $("hud-mode-badge").textContent = modeLabel;
     $("hud-mode-badge").hidden = s.mode === "original";
 
     $("turn-avatar").replaceChildren(makeSvgAvatar(activePlayer.avatar, activePlayer.color, 26));
     $("turn-title").textContent = activePlayer.name;
-    $("turn-meta").textContent = `🪙 ${s.mode === "coop" ? s.sharedTokens : activePlayer.tokens} · R${s.round}`;
+    const eraText = s.mode === "two_decades" && activePlayer.decades?.length === 2
+      ? ` · ${formatDecadePairLabel(activePlayer.decades)}`
+      : "";
+    $("turn-meta").textContent = `🪙 ${s.mode === "coop" ? s.sharedTokens : activePlayer.tokens} · R${s.round}${eraText}`;
     $("hud-turn-pill").style.borderColor = activePlayer.color;
     $("deck-left-pill").textContent = `${s.remainingDeck} left`;
 
@@ -980,9 +1385,6 @@
     $("turntable-deck").hidden = isRevealed;
     $("reveal-card-hero").hidden = !isRevealed;
     $("expert-year-box").hidden = s.mode !== "expert" || isRevealed;
-
-    $("btn-alt-clip").textContent = (cur.clipPart || 1) === 1 ? "♪ Part 2" : "♪ Part 1";
-    $("btn-alt-clip").disabled = isRevealed;
 
     if (isRevealed && cur.reveal) {
       const rev = cur.reveal;
@@ -1010,13 +1412,12 @@
     renderTimeline();
     renderDocks();
 
-    const part = cur.clipPart || 1;
-    const wantedKey = cur.audioTicket + ":" + part;
+    const wantedKey = cur.audioTicket + ":1";
     if (!isRevealed) {
       if (currentAudioKey !== wantedKey) {
         stopAudio(true);
       }
-      prefetchAudio(cur.audioTicket, part).catch(() => {});
+      prefetchAudio(cur.audioTicket).catch(() => {});
     }
   }
 
@@ -1027,6 +1428,12 @@
     const winner = s.players.find((p) => p.id === s.winnerId) || s.players[0];
     $("victory-winner-name").textContent = s.mode === "coop" ? "Team Victory!" : `${winner.name} Wins!`;
     $("victory-sub").textContent = `${winner.timeline.length} cards in ${s.round} rounds`;
+
+    const undoVic = $("btn-undo-victory");
+    undoVic.hidden = !s.undoAvailable;
+    if (s.undoAvailable) {
+      undoVic.textContent = `↩ ${s.undoLabel || "Undo Last Turn"}`;
+    }
 
     const tl = $("victory-timeline");
     tl.replaceChildren();
@@ -1043,14 +1450,15 @@
       head.textContent = `#${rank + 1} ${p.name} — ${p.timeline.length} cards`;
       const meta = document.createElement("div");
       meta.className = "muted-text";
-      meta.textContent = `🪙 ${p.tokens} · Steals: ${p.stats.steals}`;
+      const coinSt = p.stats.coinSteals ? ` · Coin Steals: ${p.stats.coinSteals}` : "";
+      meta.textContent = `🪙 ${p.tokens} · Card Steals: ${p.stats.steals}${coinSt}`;
       card.append(head, meta);
       st.appendChild(card);
     });
 
     const conf = $("confetti-layer");
     conf.replaceChildren();
-    const colors = [PLAYER_COLORS[0], PLAYER_COLORS[1], PLAYER_COLORS[2], PLAYER_COLORS[4]];
+    const colors = [PLAYER_COLORS[0], PLAYER_COLORS[1], PLAYER_COLORS[2], PLAYER_COLORS[3]];
     for (let i = 0; i < 32; i++) {
       const bit = document.createElement("span");
       bit.className = "confetti-piece";
@@ -1078,8 +1486,11 @@
 
   function openPeekModal(player) {
     const timeline = state.mode === "coop" ? state.players[0].timeline : player.timeline;
+    const eraStr = state.mode === "two_decades" && player.decades?.length === 2
+      ? ` · ${formatDecadePairLabel(player.decades)}`
+      : "";
     $("peek-title").textContent = `${player.name}'s Timeline`;
-    $("peek-meta").textContent = `${timeline.length}/${state.targetCards} cards · 🪙 ${state.mode === "coop" ? state.sharedTokens : player.tokens}`;
+    $("peek-meta").textContent = `${timeline.length}/${state.targetCards} cards · 🪙 ${state.mode === "coop" ? state.sharedTokens : player.tokens}${eraStr}`;
     const wrap = $("peek-cards");
     wrap.replaceChildren();
     timeline.forEach((c) => wrap.appendChild(buildTimelineCard(c, false)));
@@ -1090,13 +1501,17 @@
   $("btn-add-player").addEventListener("click", () => {
     if (setupConfig.players.length >= 8) return;
     const idx = setupConfig.players.length;
+    const usedColors = setupConfig.players.map((p) => p.color);
     setupConfig.players.push({
       name: "Player " + (idx + 1),
-      color: PLAYER_COLORS[idx % PLAYER_COLORS.length],
-      avatar: idx % AVATAR_PATHS.length
+      color: pickDistinctColor(usedColors),
+      avatar: idx % AVATAR_PATHS.length,
+      decades: []
     });
+    openColorPickerIdx = null;
     saveSetupConfig();
     renderRoster();
+    renderFilterChips();
   });
 
   $("edition-selector").addEventListener("click", (e) => {
@@ -1106,15 +1521,20 @@
     saveSetupConfig();
     syncSetupButtons();
     renderFilterChips();
+    if (setupConfig.mode === "two_decades") renderRoster();
   });
 
   $("mode-selector").addEventListener("click", (e) => {
     const card = e.target.closest(".mode-card");
     if (!card) return;
     setupConfig.mode = card.dataset.mode;
+    if (setupConfig.mode === "two_decades" && activeFilterTab === "decades") {
+      activeFilterTab = "genres";
+    }
     saveSetupConfig();
     syncSetupButtons();
     renderRoster();
+    renderFilterChips();
   });
 
   $("target-pills").addEventListener("click", (e) => {
@@ -1123,6 +1543,7 @@
     setupConfig.targetCards = Number(chip.dataset.target);
     saveSetupConfig();
     syncSetupButtons();
+    renderFilterChips();
   });
 
   $("token-pills").addEventListener("click", (e) => {
@@ -1141,13 +1562,28 @@
     syncSetupButtons();
   });
 
+  document.querySelector(".filter-tabs").addEventListener("click", (e) => {
+    const tab = e.target.closest(".filter-tab");
+    if (!tab) return;
+    activeFilterTab = tab.dataset.tab === "decades" ? "decades" : "genres";
+    renderFilterTabs();
+  });
+
+  $("btn-reset-filters").addEventListener("click", () => {
+    setupConfig.genres = [];
+    if (setupConfig.mode !== "two_decades") setupConfig.decades = [];
+    saveSetupConfig();
+    renderFilterChips();
+    if (setupConfig.mode === "two_decades") renderRoster();
+  });
+
   $("btn-retry-s21").addEventListener("click", checkS21Health);
   $("btn-start-game").addEventListener("click", () => startNewGame());
 
   $("btn-play-pause").addEventListener("click", async () => {
     const cur = state?.current;
     if (!cur?.audioTicket) return;
-    const key = cur.audioTicket + ":" + (cur.clipPart || 1);
+    const key = cur.audioTicket + ":1";
     if (currentAudioKey === key && currentBlobUrl) {
       if (audioEl.paused) {
         try { await audioEl.play(); } catch { toast("Tap PLAY CLIP again"); }
@@ -1162,7 +1598,7 @@
   $("btn-replay").addEventListener("click", async () => {
     const cur = state?.current;
     if (!cur?.audioTicket) return;
-    const key = cur.audioTicket + ":" + (cur.clipPart || 1);
+    const key = cur.audioTicket + ":1";
     if (currentAudioKey === key && currentBlobUrl) {
       audioEl.currentTime = 0;
       try { await audioEl.play(); } catch {}
@@ -1171,52 +1607,31 @@
     }
   });
 
-  $("btn-alt-clip").addEventListener("click", async () => {
-    stopAudio(true);
-    await sendAction("alt_clip");
-    await loadAndPlayAudio(true);
-  });
-
   $("btn-skip-song").addEventListener("click", async () => {
     stopAudio(true);
     armedChallengerId = null;
-    stealPickerOpen = false;
     await sendAction("skip");
   });
 
   $("btn-skip-challenge").addEventListener("click", async () => {
     stopAudio(true);
     armedChallengerId = null;
-    stealPickerOpen = false;
     await sendAction("skip");
-  });
-
-  $("btn-steal-hint").addEventListener("click", () => {
-    toast("Place the card first, then tap ⚡ STEAL CARD to pick who steals!");
-  });
-
-  $("btn-steal-mode").addEventListener("click", () => {
-    if (!state || state.phase !== "challenge" || state.mode === "coop") return;
-    stealPickerOpen = !stealPickerOpen;
-    if (!stealPickerOpen) armedChallengerId = null;
-    renderTimeline();
-    renderDocks();
   });
 
   $("btn-buy-card").addEventListener("click", async () => {
     await sendAction("buy_card");
   });
 
-  $("btn-change-slot").addEventListener("click", async () => {
-    armedChallengerId = null;
-    stealPickerOpen = false;
-    await sendAction("adjust_slot", { slotIndex: null });
-  });
+  $("btn-undo-listen").addEventListener("click", performUndo);
+  $("btn-undo-challenge").addEventListener("click", performUndo);
+  $("btn-undo-reveal").addEventListener("click", performUndo);
+  $("btn-undo-victory").addEventListener("click", performUndo);
 
   $("btn-reveal-now").addEventListener("click", async () => {
     armedChallengerId = null;
-    stealPickerOpen = false;
-    await sendAction("reveal");
+    const ok = await sendAction("reveal");
+    if (!ok) return;
     const out = state?.current?.reveal?.resolution?.outcome;
     if (out === "active_win") playSfx("win");
     else if (out === "stolen") playSfx("steal");
@@ -1228,7 +1643,6 @@
   $("btn-next-turn").addEventListener("click", async () => {
     stopAudio(true);
     armedChallengerId = null;
-    stealPickerOpen = false;
     await sendAction("next_turn");
   });
 
@@ -1273,7 +1687,12 @@
   });
 
   $("btn-play-again").addEventListener("click", () => {
-    const samePlayers = state.players.map((p) => ({ name: p.name, color: p.color, avatar: p.avatar }));
+    const samePlayers = state.players.map((p) => ({
+      name: p.name,
+      color: p.color,
+      avatar: p.avatar,
+      decades: Array.isArray(p.decades) ? [...p.decades] : []
+    }));
     startNewGame({
       ...setupConfig,
       edition: state.edition || setupConfig.edition || "normal",

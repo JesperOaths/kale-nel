@@ -1,0 +1,51 @@
+position,year,artist,title,decade,spotify_search,existing_audio_on_s21,playlist
+1,2023,Dua Lipa,Dance the Night,2020,https://open.spotify.com/search/Dua%20Lipa%20Dance%20the%20Night,No - decade balance addition,14-2020s-global-pop-hits
+2,2023,Dua Lipa,Houdini,2020,https://open.spotify.com/search/Dua%20Lipa%20Houdini,No - decade balance addition,14-2020s-global-pop-hits
+3,2024,Dua Lipa,Illusion,2020,https://open.spotify.com/search/Dua%20Lipa%20Illusion,No - decade balance addition,14-2020s-global-pop-hits
+4,2022,Harry Styles,Late Night Talking,2020,https://open.spotify.com/search/Harry%20Styles%20Late%20Night%20Talking,No - decade balance addition,14-2020s-global-pop-hits
+5,2022,Harry Styles,Music for a Sushi Restaurant,2020,https://open.spotify.com/search/Harry%20Styles%20Music%20for%20a%20Sushi%20Restaurant,No - decade balance addition,14-2020s-global-pop-hits
+6,2021,Olivia Rodrigo,deja vu,2020,https://open.spotify.com/search/Olivia%20Rodrigo%20deja%20vu,No - decade balance addition,14-2020s-global-pop-hits
+7,2023,Olivia Rodrigo,bad idea right?,2020,https://open.spotify.com/search/Olivia%20Rodrigo%20bad%20idea%20right%3F,No - decade balance addition,14-2020s-global-pop-hits
+8,2023,Taylor Swift,Is It Over Now?,2020,https://open.spotify.com/search/Taylor%20Swift%20Is%20It%20Over%20Now%3F,No - decade balance addition,14-2020s-global-pop-hits
+9,2024,Taylor Swift,Fortnight,2020,https://open.spotify.com/search/Taylor%20Swift%20Fortnight,No - decade balance addition,14-2020s-global-pop-hits
+10,2024,Taylor Swift,I Can Do It With a Broken Heart,2020,https://open.spotify.com/search/Taylor%20Swift%20I%20Can%20Do%20It%20With%20a%20Broken%20Heart,No - decade balance addition,14-2020s-global-pop-hits
+11,2024,Sabrina Carpenter,Taste,2020,https://open.spotify.com/search/Sabrina%20Carpenter%20Taste,No - decade balance addition,14-2020s-global-pop-hits
+12,2023,Sabrina Carpenter,Feather,2020,https://open.spotify.com/search/Sabrina%20Carpenter%20Feather,No - decade balance addition,14-2020s-global-pop-hits
+13,2024,Chappell Roan,HOT TO GO!,2020,https://open.spotify.com/search/Chappell%20Roan%20HOT%20TO%20GO%21,No - decade balance addition,14-2020s-global-pop-hits
+14,2024,Chappell Roan,Pink Pony Club,2020,https://open.spotify.com/search/Chappell%20Roan%20Pink%20Pony%20Club,No - decade balance addition,14-2020s-global-pop-hits
+15,2024,Charli xcx,360,2020,https://open.spotify.com/search/Charli%20xcx%20360,No - decade balance addition,14-2020s-global-pop-hits
+16,2024,Charli xcx,Apple,2020,https://open.spotify.com/search/Charli%20xcx%20Apple,No - decade balance addition,14-2020s-global-pop-hits
+17,2020,Lady Gaga & Ariana Grande,Rain On Me,2020,https://open.spotify.com/search/Lady%20Gaga%20%26%20Ariana%20Grande%20Rain%20On%20Me,No - decade balance addition,14-2020s-global-pop-hits
+18,2020,Ariana Grande,positions,2020,https://open.spotify.com/search/Ariana%20Grande%20positions,No - decade balance addition,14-2020s-global-pop-hits
+19,2024,Ariana Grande,"yes, and?",2020,https://open.spotify.com/search/Ariana%20Grande%20yes%2C%20and%3F,No - decade balance addition,14-2020s-global-pop-hits
+20,2021,Ed Sheeran,Overpass Graffiti,2020,https://open.spotify.com/search/Ed%20Sheeran%20Overpass%20Graffiti,No - decade balance addition,14-2020s-global-pop-hits
+21,2023,Ed Sheeran,Eyes Closed,2020,https://open.spotify.com/search/Ed%20Sheeran%20Eyes%20Closed,No - decade balance addition,14-2020s-global-pop-hits
+22,2022,SZA,Nobody Gets Me,2020,https://open.spotify.com/search/SZA%20Nobody%20Gets%20Me,No - decade balance addition,14-2020s-global-pop-hits
+23,2023,Tate McRae,exes,2020,https://open.spotify.com/search/Tate%20McRae%20exes,No - decade balance addition,14-2020s-global-pop-hits
+24,2024,Tate McRae,Sports car,2020,https://open.spotify.com/search/Tate%20McRae%20Sports%20car,No - decade balance addition,14-2020s-global-pop-hits
+25,2021,BTS,Butter,2020,https://open.spotify.com/search/BTS%20Butter,No - decade balance addition,14-2020s-global-pop-hits
+26,2021,Elton John & Dua Lipa,Cold Heart (PNAU Remix),2020,https://open.spotify.com/search/Elton%20John%20%26%20Dua%20Lipa%20Cold%20Heart%20%28PNAU%20Remix%29,No - decade balance addition,14-2020s-global-pop-hits
+27,2023,Troye Sivan,Rush,2020,https://open.spotify.com/search/Troye%20Sivan%20Rush,No - decade balance addition,14-2020s-global-pop-hits
+28,2024,Post Malone & Morgan Wallen,I Had Some Help,2020,https://open.spotify.com/search/Post%20Malone%20%26%20Morgan%20Wallen%20I%20Had%20Some%20Help,No - decade balance addition,14-2020s-global-pop-hits
+29,2024,Myles Smith,Stargazing,2020,https://open.spotify.com/search/Myles%20Smith%20Stargazing,No - decade balance addition,14-2020s-global-pop-hits
+30,2025,Lady Gaga,Abracadabra,2020,https://open.spotify.com/search/Lady%20Gaga%20Abracadabra,No - decade balance addition,14-2020s-global-pop-hits
+31,2025,Bad Bunny,BAILE INoLVIDABLE,2020,https://open.spotify.com/search/Bad%20Bunny%20BAILE%20INoLVIDABLE,No - decade balance addition,14-2020s-global-pop-hits
+32,2025,Doechii,Anxiety,2020,https://open.spotify.com/search/Doechii%20Anxiety,No - decade balance addition,14-2020s-global-pop-hits
+33,2025,Rosé & Bruno Mars,Number One Girl,2020,https://open.spotify.com/search/Ros%C3%A9%20%26%20Bruno%20Mars%20Number%20One%20Girl,No - decade balance addition,14-2020s-global-pop-hits
+34,2020,Katy Perry,Daisies,2020,https://open.spotify.com/search/Katy%20Perry%20Daisies,No - decade balance addition,14-2020s-global-pop-hits
+35,2022,Lizzy McAlpine,ceilings,2020,https://open.spotify.com/search/Lizzy%20McAlpine%20ceilings,No - decade balance addition,14-2020s-global-pop-hits
+36,2023,Billie Eilish,Lunch,2020,https://open.spotify.com/search/Billie%20Eilish%20Lunch,No - decade balance addition,14-2020s-global-pop-hits
+37,2024,Billie Eilish,CHIHIRO,2020,https://open.spotify.com/search/Billie%20Eilish%20CHIHIRO,No - decade balance addition,14-2020s-global-pop-hits
+38,2021,Adele,Oh My God,2020,https://open.spotify.com/search/Adele%20Oh%20My%20God,No - decade balance addition,14-2020s-global-pop-hits
+39,2022,Miley Cyrus,Used to Be Young,2020,https://open.spotify.com/search/Miley%20Cyrus%20Used%20to%20Be%20Young,No - decade balance addition,14-2020s-global-pop-hits
+40,2023,Reneé Rapp,Pretty Girls,2020,https://open.spotify.com/search/Rene%C3%A9%20Rapp%20Pretty%20Girls,No - decade balance addition,14-2020s-global-pop-hits
+41,2024,Hozier,Nobody's Soldier,2020,https://open.spotify.com/search/Hozier%20Nobody%27s%20Soldier,No - decade balance addition,14-2020s-global-pop-hits
+42,2023,Kylie Minogue,Tension,2020,https://open.spotify.com/search/Kylie%20Minogue%20Tension,No - decade balance addition,14-2020s-global-pop-hits
+43,2021,Coldplay,Higher Power,2020,https://open.spotify.com/search/Coldplay%20Higher%20Power,No - decade balance addition,14-2020s-global-pop-hits
+44,2024,Coldplay,feelslikeimfallinginlove,2020,https://open.spotify.com/search/Coldplay%20feelslikeimfallinginlove,No - decade balance addition,14-2020s-global-pop-hits
+45,2022,Sam Smith,I'm Not Here to Make Friends,2020,https://open.spotify.com/search/Sam%20Smith%20I%27m%20Not%20Here%20to%20Make%20Friends,No - decade balance addition,14-2020s-global-pop-hits
+46,2023,Jungle,Back On 74,2020,https://open.spotify.com/search/Jungle%20Back%20On%2074,No - decade balance addition,14-2020s-global-pop-hits
+47,2023,RAYE,Escapism.,2020,https://open.spotify.com/search/RAYE%20Escapism.,No - decade balance addition,14-2020s-global-pop-hits
+48,2023,RAYE,Prada,2020,https://open.spotify.com/search/RAYE%20Prada,No - decade balance addition,14-2020s-global-pop-hits
+49,2024,Benson Boone,Slow It Down,2020,https://open.spotify.com/search/Benson%20Boone%20Slow%20It%20Down,No - decade balance addition,14-2020s-global-pop-hits
+50,2022,Rosa Linn,SNAP,2020,https://open.spotify.com/search/Rosa%20Linn%20SNAP,No - decade balance addition,14-2020s-global-pop-hits

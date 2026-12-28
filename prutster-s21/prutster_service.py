@@ -110,7 +110,7 @@ class PrutsterHandler(BaseHTTPRequestHandler):
         path = parsed.path
 
         if path == "/api/health":
-            summary = catalog_summary(ENGINE.catalog_db)
+            summary = catalog_summary(ENGINE.catalog_db, tracks_dir=ENGINE.tracks_dir)
             return self._send_json(200, {
                 "service": "prutster-s21",
                 "online": True,
