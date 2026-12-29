@@ -1,9 +1,9 @@
 # Prutster Popular Deck (700 #1 Hits & Top-5 Songs)
 
-- **Total tracks:** 700 (strict max 2 per artist across 500 unique artists)
+- **Total tracks:** 700 (strict max 2 per artist across 499 unique artists)
 - **Already playable on S21:** 484
-- **In Vol. 1 Spotify playlist:** 83
-- **New tracks for Vol. 2 Spotify CSV (incl. 3 fixed titles):** 133
+- **In Vol. 1 Spotify playlist:** 82
+- **New tracks for Vol. 2 Spotify CSV (incl. 3 fixed titles):** 134
 
 ## Decade & Genre Breakdown
 
@@ -151,7 +151,7 @@
 | 128 | 1970s | 1976 | disco | The Trammps | Disco Inferno | Vol 2 (Spotify) |
 | 129 | 1970s | 1979 | rock | The Clash | London Calling | Vol 2 (Spotify) |
 | 130 | 1970s | 1977 | rock | Sex Pistols | God Save The Queen | Vol 2 (Spotify) |
-| 131 | 1970s | 1973 | rock | Paul McCartney & Wings | Live and Let Die | Vol 2 (Spotify) |
+| 131 | 1970s | 1976 | rock | Thin Lizzy | The Boys Are Back in Town | Vol 2 (Spotify) |
 | 132 | 1970s | 1978 | disco | Patrick Hernandez | Born to Be Alive | On S21 |
 | 133 | 1970s | 1972 | soul | The O'Jays | Love Train | On S21 |
 | 134 | 1970s | 1978 | rock | The Cars | Just What I Needed | Vol 2 (Spotify) |
@@ -297,7 +297,7 @@
 | 274 | 1990s | 1999 | rnb | TLC | No Scrubs | On S21 |
 | 275 | 1990s | 1994 | rnb | TLC | Waterfalls | On S21 |
 | 276 | 1990s | 1999 | rnb | Destiny's Child | Say My Name | On S21 |
-| 277 | 1990s | 1998 | rnb | Lauryn Hill | Doo Wop (That Thing) | Vol 1 Spotify |
+| 277 | 1990s | 1994 | rnb | Boyz II Men | I'll Make Love to You | Vol 2 (Spotify) |
 | 278 | 1990s | 1992 | indie | Radiohead | Creep | On S21 |
 | 279 | 1990s | 1991 | indie | R.E.M. | Losing My Religion | On S21 |
 | 280 | 1990s | 1991 | metal | Metallica | Enter Sandman | On S21 |
