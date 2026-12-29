@@ -20,6 +20,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from prutster_questions import TIMERS
 from prutster_bingo import (
     BINGO_CATEGORIES, BINGO_COLORS, BingoRoom, GameError, _bingo_winning_lines,
     new_room_code, phone_digest,
@@ -284,11 +285,11 @@ class PrutsterEngine:
         random.shuffle(pool)
         return pool
 
-    def _draw_track(self, s: dict, allowed_decades: list[str] | None = None) -> dict:
+    def _draw_track(self, s: dict, allowed_decades: list[str] | None = None, selected=None) -> dict:
         used_shas = set(s["usedShas"])
         used_idents = set(s["usedIdents"])
         decade_filter = set(allowed_decades) if allowed_decades else None
-        for track in s["pool"]:
+        for track in ([selected] if selected is not None else s["pool"]):
             if track["sha256"] in used_shas:
                 continue
             if decade_filter is not None:
@@ -336,8 +337,16 @@ class PrutsterEngine:
             daemon=True,
         ).start()
 
-    def _deal_bingo_round(self, s: dict) -> None:
-        track = self._draw_track(s)
+    def _deal_bingo_round(self, s: dict) -> bool:
+        # Plan before cueing audio. No prompt or answer leaves the server at deal.
+        if s.get("roomCode"):
+            planned = BingoRoom(self, s).plan_round()
+            if not planned:
+                return False
+            selected, category, expected = planned
+            track = self._draw_track(s, selected=selected)
+        else:
+            track = self._draw_track(s)
         mp3_path = self.tracks_dir / f"{track['sha256']}.mp3"
         cue1, cue2 = pick_cues(mp3_path, duration_s=s["clipSeconds"])
         ticket = secrets.token_urlsafe(24)
@@ -357,11 +366,14 @@ class PrutsterEngine:
             "cover": None,
             "resolution": None,
         }
+        if s.get("roomCode"):
+            s["current"]["plan"] = [category, expected]
         Thread(
             target=self._prefetch_cover,
             args=(ticket, track.get("spotifyUri", ""), track.get("artist", ""), track.get("title", "")),
             daemon=True,
         ).start()
+        return True
 
     def _prefetch_cover(self, ticket: str, spotify_uri: str, artist: str, title: str) -> None:
         """Resolve reveal artwork asynchronously while players listen to the clip."""
@@ -466,6 +478,13 @@ class PrutsterEngine:
                         "Broaden genres or pick different decades!"
                     )
         elif mode == "bingo":
+            level = payload.get("bingoDifficulty", "expert" if bingo_side == "b" else "classic")
+            if not isinstance(level, str) or level not in TIMERS:
+                raise GameError("Choose Casual, Classic or Expert.")
+            erase = payload.get("bingoErase", False)
+            if type(erase) is not bool:
+                raise GameError("Choose whether to allow erase bonuses.")
+            bingo_side = "b" if level == "expert" else "a"
             min_needed = 16
             if len(pool) < min_needed:
                 raise GameError(
@@ -523,7 +542,8 @@ class PrutsterEngine:
             }
 
             if mode == "bingo":
-                s.update(version=2, phase="bingo_lobby", revision=1,
+                s.update(version=3, phase="bingo_lobby", revision=1,
+                         bingoDifficulty=level, bingoErase=level != "casual" or erase,
                          roomCode=new_room_code(self._sessions.values()))
             elif mode == "coop":
                 starter = self._draw_track(s)

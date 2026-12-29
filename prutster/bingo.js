@@ -16,10 +16,15 @@ window.createBingo = function createBingo({apiFetch, makeSvgAvatar, toast, reque
     return node;
   };
   const phoneKey = code => "prutster_bingo_v2_" + code;
+  const levels = {casual: "Casual", classic: "Classic", expert: "Expert"};
   const labels = {
-    a: {green: "Act / title", pink: "Before 2000", yellow: "Decade", blue: "±4 years", orange: "±2 years"},
-    b: {green: "Title", pink: "Exact year", yellow: "Artist", blue: "Decade", orange: "±3 years"}
+    casual: {green: "Artist", pink: "Before / after", yellow: "Era", blue: "Song / act", orange: "Year"},
+    classic: {green: "Artist", pink: "Before / after", yellow: "Era", blue: "Mixed", orange: "Year"},
+    expert: {green: "Title", pink: "Release", yellow: "Artist", blue: "Era", orange: "Year"}
   };
+  const level = () => game.bingoDifficulty || (game.bingoSide === "b" ? "expert" : "classic");
+  const settings = () => levels[level()] + " · " + (game.answerSeconds || 25) + "s to answer"
+    + " · Erases " + (game.bingoErase === false ? "off" : "on");
   const symbols = {green: "◆", pink: "♥", yellow: "★", blue: "●", orange: "▲"};
   let game, key, pollTimer, clockTimer, deadline, loading, saving, invite, lastPopup;
   let phone = false;
@@ -137,7 +142,7 @@ window.createBingo = function createBingo({apiFetch, makeSvgAvatar, toast, reque
 
   function legend(node) {
     node.replaceChildren();
-    for (const [color, text] of Object.entries(labels[game.bingoSide])) {
+    for (const [color, text] of Object.entries(labels[level()])) {
       node.append(el("span", symbols[color] + " " + text, "b-chip bingo-c-" + color));
     }
   }
@@ -175,8 +180,7 @@ window.createBingo = function createBingo({apiFetch, makeSvgAvatar, toast, reque
       }
     }
     $("b-code").textContent = game.roomCode;
-    $("b-settings").textContent = (game.bingoSide === "a" ? "Side A · Classic" : "Side B · Expert")
-      + "  /  " + game.clipSeconds + "s clips";
+    $("b-settings").textContent = settings() + " · " + game.clipSeconds + "s clips";
     $("b-count").textContent = count + " of 8 joined";
     $("b-guests").replaceChildren();
     for (const p of game.players) {
@@ -224,7 +228,7 @@ window.createBingo = function createBingo({apiFetch, makeSvgAvatar, toast, reque
     if (cat) $("b-category").append(el("span", symbols[cat.color] + " " + cat.name, "b-chip bingo-c-" + cat.color));
     $("b-question").textContent = spin ? (tiebreak ? "Who breaks the tie?" : "Ready to spin?")
       : listen ? cat.prompt : current.reveal.answer;
-    $("b-detail").textContent = spin ? (tiebreak ? "Only tied players answer this round." : "One song. One answer. 25 seconds.")
+    $("b-detail").textContent = spin ? (tiebreak ? "Only tied players answer this round." : settings())
       : listen ? "Answers lock as soon as you send them."
       : current.reveal.artist + " · " + current.reveal.title + " · " + current.reveal.year;
     $("b-legend").hidden = !spin;
@@ -247,7 +251,7 @@ window.createBingo = function createBingo({apiFetch, makeSvgAvatar, toast, reque
     const next = $("btn-bingo-next");
     next.hidden = !reveal;
     next.disabled = !!waitingCount;
-    next.textContent = waitingCount ? "Waiting for choices…" : players.some(p => p.lines) || !game.remainingDeck
+    next.textContent = waitingCount ? "Waiting for choices…" : players.some(p => p.lines) || game.remainingDeck < 2
       ? "See result →" : "Next round →";
   }
 
@@ -311,6 +315,7 @@ window.createBingo = function createBingo({apiFetch, makeSvgAvatar, toast, reque
     inputs.className = "b-inputs b-" + cat.kind;
     $("b-answer").onsubmit = e => e.preventDefault();
     if (cat.choices) {
+      if (["artistChoice", "titleChoice"].includes(cat.family)) inputs.classList.add("b-names");
       for (const text of cat.choices) inputs.append(button(text, () => send(text)));
     } else {
       const input = el("input");
@@ -376,7 +381,7 @@ window.createBingo = function createBingo({apiFetch, makeSvgAvatar, toast, reque
     let msg, hint;
     if (phase === "bingo_lobby") {
       msg = "You’re in!";
-      hint = players.length + " of 8 joined. Your card will appear when the host starts.";
+      hint = settings() + " · " + players.length + " of 8 joined";
     } else if (phase === "finished") {
       msg = game.winnerId === me.id ? "You won!" : players.find(p => p.id === game.winnerId).name + " wins!";
       hint = "Game over · " + round + " rounds";
@@ -392,6 +397,7 @@ window.createBingo = function createBingo({apiFetch, makeSvgAvatar, toast, reque
     } else {
       msg = me.mayPlace ? "Tap a glowing " + symbols[cat.color] : self.correct ? "Correct!" : me.submitted ? "Not quite" : "Time’s up";
       hint = (me.mayPlace ? "We’ll pick if time runs out. " : "") + "Answer · " + current.reveal.answer;
+      if (cat.family === "closest" && me.answer) hint += " · " + Math.abs(+me.answer - +current.reveal.year) + " years off";
       if (me.answer && !self.correct) hint += " · You chose " + me.answer;
       if (me.erased) hint += " · Lost " + me.erased + " to a bonus";
       if (me.mayErase && !me.mayPlace) {

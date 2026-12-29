@@ -160,7 +160,8 @@
     const defaults = {
       edition: "all",
       mode: "original",
-      bingoSide: "a",
+      bingoDifficulty: "classic",
+      bingoErase: false,
       targetCards: 10,
       startingTokens: 2,
       clipSeconds: 30,
@@ -185,7 +186,9 @@
           ...defaults,
           ...saved,
           edition: validEdition,
-          bingoSide: saved.bingoSide === "b" ? "b" : "a",
+          bingoDifficulty: ["casual", "classic", "expert"].includes(saved.bingoDifficulty)
+            ? saved.bingoDifficulty : saved.bingoSide === "b" ? "expert" : "classic",
+          bingoErase: saved.bingoErase === true,
           clipSeconds: snapClipSeconds(saved.clipSeconds),
           players
         };
@@ -729,8 +732,20 @@
     if ($("btn-start-game").parentElement !== startHome) startHome.append($("btn-start-game"));
     $("btn-start-game").textContent = isBingo ? "OPEN BINGO LOBBY" : "START GAME";
     document.querySelectorAll("#bingo-side-pills .chip").forEach((el) => {
-      el.classList.toggle("selected", el.dataset.side === setupConfig.bingoSide);
+      const selected = el.dataset.level === setupConfig.bingoDifficulty;
+      el.classList.toggle("selected", selected);
+      el.setAttribute("aria-pressed", String(selected));
     });
+    const details = {
+      casual: ["Casual · 30 seconds", "Yes or no, three choices and year guesses within ±5 years."],
+      classic: ["Classic · 25 seconds", "Artist and title choices, yes or no and ±2 to ±4 years. Exact guesses in margin rounds earn an erase."],
+      expert: ["Expert · 20 seconds", "Type titles and artists. Guess the exact year or get within ±1 year. An exact guess in a ±1 round earns an erase."]
+    };
+    const [label, detail] = details[setupConfig.bingoDifficulty];
+    $("b-level-name").textContent = label;
+    $("b-level-detail").textContent = detail;
+    $("b-erase-option").hidden = setupConfig.bingoDifficulty !== "casual";
+    $("b-erase").checked = setupConfig.bingoErase;
     document.querySelectorAll("#target-pills .chip").forEach((el) => {
       el.classList.toggle("selected", Number(el.dataset.target) === setupConfig.targetCards);
     });
@@ -841,7 +856,9 @@
         body: JSON.stringify({
           edition: cfg.edition || "all",
           mode: cfg.mode,
-          bingoSide: cfg.bingoSide || "a",
+          bingoSide: cfg.bingoDifficulty === "expert" ? "b" : "a",
+          bingoDifficulty: cfg.bingoDifficulty,
+          bingoErase: cfg.bingoErase,
           targetCards: cfg.targetCards,
           startingTokens: cfg.startingTokens,
           clipSeconds: snapClipSeconds(cfg.clipSeconds),
@@ -850,7 +867,7 @@
           players: cfg.mode === "bingo" ? [] : cleanedPlayers
         })
       });
-      if (cfg.mode === "bingo" && !res.state?.roomCode) throw new Error("Bingo is updating. Try again shortly.");
+      if (cfg.mode === "bingo" && (!res.state?.roomCode || res.state.bingoDifficulty !== cfg.bingoDifficulty)) throw new Error("Bingo is updating. Try again shortly.");
       token = res.token;
       $("resume-banner").hidden = true;
       state = res.state;
@@ -1383,7 +1400,7 @@
     $("turn-avatar").replaceChildren(makeSvgAvatar(isBingo ? 0 : activePlayer.avatar, isBingo ? "#ffd166" : activePlayer.color, 26));
     $("turn-title").textContent = isBingo ? "Prutster" : activePlayer.name;
     if (isBingo) {
-      $("turn-meta").textContent = `🪩 R${s.round} · Side ${(s.bingoSide || "a").toUpperCase()}`;
+      $("turn-meta").textContent = `🪩 R${s.round} · ${s.bingoDifficulty || "Bingo"}`;
     } else {
       const eraText = s.mode === "two_decades" && activePlayer.decades?.length === 2
         ? ` · ${formatDecadePairLabel(activePlayer.decades)}`
@@ -1591,9 +1608,14 @@
   $("bingo-side-pills").addEventListener("click", (e) => {
     const chip = e.target.closest(".chip");
     if (!chip) return;
-    setupConfig.bingoSide = chip.dataset.side === "b" ? "b" : "a";
+    setupConfig.bingoDifficulty = chip.dataset.level;
     saveSetupConfig();
     syncSetupButtons();
+  });
+
+  $("b-erase").addEventListener("change", (e) => {
+    setupConfig.bingoErase = e.target.checked;
+    saveSetupConfig();
   });
 
   $("target-pills").addEventListener("click", (e) => {
@@ -1756,7 +1778,8 @@
       ...setupConfig,
       edition: state.edition || setupConfig.edition || "all",
       mode: state.mode,
-      bingoSide: state.bingoSide || setupConfig.bingoSide || "a",
+      bingoDifficulty: state.bingoDifficulty || setupConfig.bingoDifficulty,
+      bingoErase: state.bingoErase ?? setupConfig.bingoErase,
       targetCards: state.targetCards,
       clipSeconds: snapClipSeconds(state.clipSeconds),
       genres: state.genres,

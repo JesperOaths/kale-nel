@@ -3,12 +3,11 @@ from __future__ import annotations
 
 import hashlib
 import random
-import re
 import secrets
 import time
 import unicodedata
 
-from prutster_catalog import strip_title_noise
+from prutster_questions import TIMERS, GameError, difficulty, grade, plan, settle_closest
 
 BINGO_COLORS = ("green", "pink", "yellow", "blue", "orange")
 BINGO_CATEGORIES = {
@@ -27,10 +26,6 @@ BINGO_CATEGORIES = {
         "orange": {"color": "orange", "name": "Within ±3 Years", "prompt": "Guess the release year within 3 years! Exact year = erase 1 opponent ✕.", "exactBonus": True, "margin": 3},
     },
 }
-
-
-class GameError(ValueError):
-    pass
 
 
 def _generate_bingo_board() -> list[list[dict]]:
@@ -74,7 +69,6 @@ def _bingo_winning_lines(board: list[list[dict]] | None) -> list[list[list[int]]
 
 
 
-ANSWER_SECONDS = 25
 PLACE_SECONDS = 15
 ROOM_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
@@ -89,97 +83,6 @@ def new_room_code(sessions):
 
 def phone_digest(token):
     return hashlib.sha256(token.encode("ascii")).hexdigest()
-
-
-def _text(value):
-    clean = unicodedata.normalize("NFKD", value.casefold().replace("&", " and "))
-    return "".join(c for c in clean if c.isalnum())
-
-
-# The library has artist credits but no artist-type field. Only ask Solo or
-# Group for known credits. Never infer a band from spaces or a leading "The".
-def _credits(names):
-    return {name.strip().casefold() for name in names.split("|")}
-
-
-SOLO = _credits(
-    "Bruno Mars|The Weeknd|Drake|Rihanna|Lady Gaga|Eminem|Calvin Harris|Billie Eilish|"
-    "Beyoncé|Taylor Swift|Justin Bieber|Marco Borsato|Katy Perry|Ed Sheeran|Britney Spears|"
-    "Adele|Kendrick Lamar|Elton John|Dua Lipa|David Guetta|Ariana Grande|Shawn Mendes|"
-    "Shakira|Sam Smith|Post Malone|Olivia Rodrigo|Michael Jackson|Doja Cat|Bad Bunny|50 Cent|"
-    "USHER|SZA|Kylie Minogue|Justin Timberlake|Harry Styles|DJ Khaled|Cyndi Lauper|"
-    "Charlie Puth|Camila Cabello|Bruce Springsteen|Billy Joel|Avril Lavigne|Avicii|Alicia Keys|"
-    "Travis Scott|Tina Turner|The Notorious B.I.G.|Sia|Sean Paul|Robbie Williams|Pitbull|"
-    "P!nk|Nelly Furtado|Nas|Miley Cyrus|Mariah Carey|Lil Nas X|Kygo|Kanye West|Jennifer Lopez|"
-    "JAŸ-Z|Guus Meeuwis|Future|Flo Rida|Falco|Elvis Presley|Donna Summer|Dolly Parton|"
-    "Diana Ross|David Bowie|Ciara|Christina Aguilera|Bob Dylan|Bill Withers|Bebe Rexha|"
-    "Barry White|André Hazes|Amy Winehouse|2Pac|ZAYN|Youssou N'Dour|Will Smith|Whitney Houston|"
-    "Tyla|Teddy Swims|Madonna|Prince|Cher|Stevie Wonder|Bob Marley|Tom Jones|Pink"
-)
-GROUP = _credits(
-    "ABBA|Queen|Linkin Park|Coldplay|Maroon 5|Imagine Dragons|The Beatles|Red Hot Chili Peppers|"
-    "Boney M.|Bee Gees|U2|One Direction|Dire Straits|Daft Punk|Arctic Monkeys|AC/DC|"
-    "The Rolling Stones|The Cure|TOTO|Suzan & Freek|Simon & Garfunkel|Nirvana|Nickelback|"
-    "Metallica|Guns N' Roses|Green Day|Foo Fighters|Fleetwood Mac|Destiny's Child|Depeche Mode|"
-    "Creedence Clearwater Revival|Bon Jovi|Backstreet Boys|Aqua|a-ha|Wu-Tang Clan|"
-    "Twenty One Pilots|The Script|The Offspring|The Killers|The Chainsmokers|The Beach Boys|"
-    "System Of A Down|Pink Floyd|Pearl Jam|Måneskin|Muse|Kings of Leon|Golden Earring|"
-    "Earth, Wind & Fire|Doe Maar|Daryl Hall & John Oates|Clean Bandit|CHIC|Black Eyed Peas|"
-    "Ace of Base|*NSYNC|t.A.T.u.|blink-182|Wir sind Helden|Wham!|Weezer|Volbeat|Vengaboys|"
-    "The Strokes|The Police|The Neighbourhood|The Lumineers|The Cardigans|Oasis|Spice Girls"
-)
-
-
-def question(side, color, track):
-    cat = dict(BINGO_CATEGORIES[side][color])
-    year = int(track["year"])
-    if "margin" in cat:
-        cat["kind"] = "year"
-        expected = str(year)
-    elif side == "a" and color == "green":
-        credit = track["artist"].strip().casefold()
-        if credit in SOLO or credit in GROUP:
-            cat.update(kind="choice", prompt="Is the credited act a solo artist or a group?",
-                       choices=["Solo", "Group"])
-            expected = "Solo" if credit in SOLO else "Group"
-        else:
-            cat.update(kind="choice", name="Title length", choices=["Yes", "No"],
-                       prompt="Does the song title have at least three words?")
-            expected = "Yes" if len(strip_title_noise(track["title"]).split()) >= 3 else "No"
-    elif side == "a" and color == "pink":
-        cat.update(kind="choice", name="Before 2000?", choices=["Yes", "No"],
-                   prompt="Was this song released before 2000?")
-        expected = "Yes" if year < 2000 else "No"
-    elif side == "b" and color in ("green", "yellow"):
-        field = "title" if color == "green" else "artist"
-        cat.update(kind=field, prompt="What is the song title?" if field == "title"
-                   else "Who is the credited artist or band?")
-        expected = track[field]
-    else:
-        cat.update(kind="decade", prompt="Which decade was this song released in?",
-                   choices=[f"{y}s" for y in range(1940, 2030, 10)])
-        expected = f"{year // 10 * 10}s"
-    return cat, expected
-
-
-def grade(cat, expected, answer):
-    """Validate the raw choice, returning (correct, earned an erasure)."""
-    if not isinstance(answer, str) or not 1 <= len(answer.strip()) <= 160:
-        raise GameError("Enter one answer.")
-    answer = answer.strip()
-    if "choices" in cat:
-        if answer not in cat["choices"]:
-            raise GameError("Pick one of the displayed answers.")
-        return answer == expected, False
-    if cat["kind"] == "year":
-        if not re.fullmatch(r"[0-9]{4}", answer) or not 1940 <= int(answer) <= 2029:
-            raise GameError("Enter a year from 1940 to 2029.")
-        diff = abs(int(answer) - int(expected))
-        return diff <= cat["margin"], diff == 0 and cat["exactBonus"]
-    accepted = {_text(expected)}
-    if cat["kind"] == "title":
-        accepted.add(_text(strip_title_noise(expected)))
-    return bool(_text(answer)) and _text(answer) in accepted, False
 
 
 def _cells(player):
@@ -215,16 +118,30 @@ class BingoRoom:
         tied = self.s["bingoTiebreakIds"]
         return [p for p in self.players if not tied or p["id"] in tied]
 
-    def _spin(self):
+    def plan_round(self, fixed=None):
         s = self.s
-        cur = s["current"]
         colors = {cell["color"] for p in self._eligible() for cell in _cells(p) if not cell["marked"]}
         if len(colors) > 1:
             colors.discard(s["bingoLastColor"])
         color = secrets.choice(sorted(colors) or list(BINGO_COLORS))
-        cat, expected = question(s["bingoSide"], color, cur["track"])
+        return plan(s, color, fixed)
+
+    def _spin(self):
+        s = self.s
+        cur = s["current"]
+        if "plan" in cur:
+            cat, expected = cur.pop("plan")
+        else:
+            # A room saved before the upgrade may already have a song cued.
+            result = self.plan_round(cur["track"])
+            if not result:
+                self._end_deck()
+                return
+            _, cat, expected = result
+        color = cat["color"]
+        s["recentQuestions"] = (s.get("recentQuestions", []) + [cat["family"]])[-4:]
         cur.update(bingoCategory=cat, bingoColor=color, expected=expected, answers={},
-                   deadline=time.time() + ANSWER_SECONDS, pending=[], bonuses=[], erased=[])
+                   deadline=time.time() + TIMERS[difficulty(s)], pending=[], bonuses=[], erased=[])
         s.update(phase="bingo_listen", bingoLastColor=color)
 
     def _options(self, player):
@@ -240,6 +157,9 @@ class BingoRoom:
         with self.engine._cover_lock:
             cur["cover"] = self.engine._prefetched_covers.pop(cur["ticket"], None)
         s["phase"] = "bingo_reveal"
+        s["previousYear"] = cur["track"]["year"]
+        if cur["bingoCategory"].get("family") == "closest":
+            settle_closest(cur["answers"], cur["expected"])
         cur["deadline"] = now + PLACE_SECONDS
         for p in self._eligible():
             pid = p["id"]
@@ -289,7 +209,7 @@ class BingoRoom:
             if pid in cur["answers"] or time.time() >= cur["deadline"]:
                 raise GameError("Answers are locked.")
             raw = data.get("answer")
-            correct, bonus = grade(cur["bingoCategory"], cur["expected"], raw)
+            correct, bonus = grade(cur["bingoCategory"], cur["expected"], raw, s["pool"])
             cur["answers"][pid] = dict(value=raw.strip(), correct=correct, bonus=bonus)
         elif op == "bingo_place" and s["phase"] == "bingo_reveal" and pid in cur["pending"]:
             r, c = data.get("row"), data.get("col")
@@ -328,13 +248,14 @@ class BingoRoom:
             s.update(phase="finished", winnerId=winners[0]["id"])
             return
         s["bingoTiebreakIds"] = [p["id"] for p in winners]
-        if len(s["usedShas"]) >= len(s["pool"]):
-            leaders = winners or contenders
-            high = max(p["stats"]["bingoMarks"] for p in leaders)
-            s.update(phase="finished", deckEnded=True,
-                     winnerId=secrets.choice([p for p in leaders if p["stats"]["bingoMarks"] == high])["id"])
-            return
-        self.engine._deal_bingo_round(s)
+        if not self.engine._deal_bingo_round(s):
+            self._end_deck()
+
+    def _end_deck(self):
+        leaders = self._eligible()
+        high = max(p["stats"]["bingoMarks"] for p in leaders)
+        winner = secrets.choice([p for p in leaders if p["stats"]["bingoMarks"] == high])
+        self.s.update(phase="finished", deckEnded=True, winnerId=winner["id"])
 
     def act(self, player, data):
         s = self.s
@@ -361,7 +282,8 @@ class BingoRoom:
                     board = _generate_bingo_board()
                 p["bingoBoard"] = board
                 dealt.append(board)
-            self.engine._deal_bingo_round(s)
+            if not self.engine._deal_bingo_round(s):
+                raise GameError("Broaden the filters to include more distinct songs.")
         elif op == "bingo_spin" and s["phase"] == "bingo_spin":
             self._spin()
         elif op == "bingo_next" and s["phase"] == "bingo_reveal":
@@ -379,6 +301,8 @@ class BingoRoom:
             "mode", "version", "revision", "roomCode", "phase", "bingoSide",
             "round", "winnerId", "edition", "clipSeconds", "genres", "decades",
         )}
+        public.update(bingoDifficulty=difficulty(s), bingoErase=s.get("bingoErase", True),
+                      answerSeconds=TIMERS[difficulty(s)])
         eligible = [p["id"] for p in self._eligible()]
         revealed = phase in ("bingo_reveal", "finished")
         waiting = set(cur.get("pending", [])) | set(cur.get("bonuses", []))
@@ -386,7 +310,7 @@ class BingoRoom:
         current = {"bingoCategory": cur.get("bingoCategory")}
         if not player and phase in ("bingo_listen", "bingo_reveal"):
             current["audioTicket"] = cur["ticket"]
-        if revealed:
+        if revealed and "expected" in cur:
             track = cur["track"]
             current["reveal"] = dict(title=track["title"], artist=track["artist"],
                                      year=track["year"], cover=cur.get("cover"),
@@ -412,7 +336,7 @@ class BingoRoom:
         if player:
             pid = player["id"]
             me = dict(id=pid, board=player["bingoBoard"], submitted=pid in answers)
-            if revealed:
+            if revealed and "expected" in cur:
                 me.update(answer=answers.get(pid, {}).get("value"),
                           mayPlace=pid in cur["pending"], mayErase=pid in cur["bonuses"],
                           erased=cur["erased"].count(pid),

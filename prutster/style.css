@@ -446,16 +446,20 @@ button:disabled {
 
 #bingo-side-pills {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 
 #bingo-side-pills .chip-lg {
-  padding: 8px 12px;
+  padding: 8px 3px;
+  display: grid;
+  gap: 3px;
   font-size: 0.94rem;
   white-space: normal;
   line-height: 1.2;
 }
+
+#bingo-side-pills small { font-size: .78rem; opacity: .85; }
 
 .config-row-3 {
   display: grid;
@@ -2143,6 +2147,24 @@ body.edition-guilty .edition-tag {
 #bingo-setup { padding: 8px 0 16px; }
 #bingo-setup .setup-start-btn { width: 100%; margin-top: 16px; }
 #bingo-setup h2 { margin: 8px 0; }
+.b-level {
+  background: #ffffff0a;
+  border: 1px solid #ffffff20;
+  border-radius: 16px;
+  padding: 14px 16px;
+  margin: 16px 0 12px;
+}
+.b-level strong { color: var(--gold); }
+#bingo-setup #b-level-detail { margin: 5px 0 0; }
+#bingo-setup #b-filter-note { font-size: .9rem; }
+#b-erase-option:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+#b-erase { width: 20px; height: 20px; flex: none; accent-color: var(--gold); }
 .b-rail, .b-seat {
   display: flex;
   align-items: center;
@@ -2347,8 +2369,17 @@ body.edition-guilty .edition-tag {
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
-.b-choice { grid-template-columns: 1fr 1fr; }
-.b-choice button { min-height: 80px; font-size: 1.3rem; }
+.b-choice { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.b-choice button {
+  min-height: 72px;
+  padding: 12px 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: clamp(1.05rem, 5vw, 1.3rem);
+}
+.b-names { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+.b-names button { min-height: 54px; font-size: 1.07rem; padding: 10px 12px; }
+#b-question, #b-detail { overflow-wrap: anywhere; }
 .b-decade { grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .b-decade button { padding: 10px 2px; min-height: 56px; }
 #b-answer[aria-busy="true"] .b-inputs { pointer-events: none; opacity: .6; }

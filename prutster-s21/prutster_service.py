@@ -114,7 +114,7 @@ class PrutsterHandler(BaseHTTPRequestHandler):
             summary = catalog_summary(ENGINE.catalog_db, tracks_dir=ENGINE.tracks_dir)
             return self._send_json(200, {
                 "service": "prutster-s21",
-                "bingoProtocol": 2,
+                "bingoProtocol": 3,
                 "online": True,
                 "ready": summary["tracksWithYear"] >= 16,
                 **summary,

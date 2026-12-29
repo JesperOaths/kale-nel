@@ -11,7 +11,10 @@ import threading
 import time
 import unittest
 
-from prutster_bingo import _generate_bingo_board, grade, question
+from prutster_bingo import _generate_bingo_board
+from prutster_questions import (
+    ACTS, THEMES, TIMERS, _CREDITS, _try, canonical, fair_margin, grade, plan, year_prompt,
+)
 from prutster_audio import extract_clip
 from prutster_catalog import (
     build_catalog,
@@ -748,7 +751,10 @@ class PrutsterTests(unittest.TestCase):
             st = self.engine.get_state(t)["state"]
             self.assertEqual(st["me"]["board"], self.room["players"][i]["bingoBoard"])
             self.assertEqual(len(st["me"]["board"]), 5)
-            raw = json.dumps(st)
+            # A multiple-choice prompt intentionally contains several real names.
+            public = json.loads(json.dumps(st))
+            public["current"]["bingoCategory"].pop("choices", None)
+            raw = json.dumps(public)
             for private in (self.host, self.a, self.b, "phone", "audioTicket", "Mystery",
                             "reveal", "answers", "expected", "sha256", "bingoBoard", "correct"):
                 self.assertNotIn(private, raw)
@@ -757,30 +763,202 @@ class PrutsterTests(unittest.TestCase):
             with self.assertRaises(GameError):
                 self._act(self.host, op)
 
-    def test_all_questions(self):
-        song = dict(artist="Beyoncé", title="Déjà Vu (feat. JAY-Z)", year=2000)
-        for side, color, answer, expected in (
-            ("a", "green", "Solo", True), ("a", "pink", "No", True),
-            ("a", "yellow", "2000s", True), ("a", "blue", "1996", True),
-            ("a", "orange", "1997", False), ("b", "green", "Deja vu", True),
-            ("b", "yellow", "beyonce", True), ("b", "yellow", "bey", False),
-            ("b", "pink", "1999", False), ("b", "blue", "1990s", False),
-            ("b", "orange", "2003", True), ("b", "orange", "1996", False),
+    def test_text_grading(self):
+        for kind, expected, answer, right in (
+            ("title", "Déjà Vu (feat. JAY-Z)", "Deja vu", True),
+            ("artist", "Beyoncé", "beyonce", True),
+            ("artist", "Beyoncé", "Bey", False),
+            ("artist", "The Beatles", "Beatles", True),
+            ("artist", "Beyoncé", "Beyonec", True),
+            ("artist", "Red Hot Chili Peppers", "RHCP", True),
+            ("artist", "Red Hot Chili Peppers", "Chili Peppers", False),
+            ("artist", "2Pac", "Tupac", True),
+            ("artist", "Snoop Doggy Dogg", "Snoop Dogg", True),
+            ("artist", "P!nk", "Pink", True),
+            ("artist", "ABBA", "ABBC", False),
+            ("artist", "U2", "U3", False),
+            ("title", "Track 123", "Track 124", False),
+            ("title", "September", "Septembr", True),
+            ("title", "September", "Sep", False),
+            ("title", "September", "September (feat. October)", False),
         ):
-            q, key = question(side, color, song)
-            self.assertEqual(grade(q, key, answer), (expected, False))
-            if q["exactBonus"]:
-                self.assertEqual(grade(q, key, "2000"), (True, True))
-            for invalid in ("", None, True, 2000, [], {}):
+            self.assertEqual(grade({"kind": kind}, expected, answer), (right, False), answer)
+        self.assertFalse(grade({"kind": "title"}, "Shivers", "Shiver", [{"title": "Shiver"}])[0])
+
+    def test_difficulties_and_erase(self):
+        for level, seconds in TIMERS.items():
+            for erase in (False, True):
+                host = self.engine.create_session(dict(mode="bingo", bingoDifficulty=level, bingoErase=erase))
+                self.assertEqual(host["state"]["answerSeconds"], seconds)
+                self.assertEqual(host["state"]["bingoDifficulty"], level)
+                self.assertEqual(host["state"]["bingoErase"], erase or level != "casual")
+        for payload in [dict(bingoDifficulty="god"), dict(bingoDifficulty=[]), dict(bingoErase="yes")]:
+            with self.assertRaises(GameError):
+                self.engine.create_session(dict(mode="bingo", **payload))
+        for margin in range(6):
+            q = year_prompt("blue", "within" + str(margin) if margin else "exact", True)
+            self.assertEqual(grade(q, "2000", "2000"), (True, bool(margin)))
+            self.assertTrue(grade(q, "2000", str(2000 + margin))[0])
+            self.assertFalse(grade(q, "2000", str(1999 - margin))[0])
+            for invalid in ("", None, True, 2000, [], {}, "2000.0", "1939", "2030"):
                 with self.assertRaises(GameError):
-                    grade(q, key, invalid)
-        self.assertEqual(question("a", "green", dict(song, artist="Queen"))[1], "Group")
-        # "Déjà Vu" has two words. A guest credit is not part of the title.
-        other = dict(song, artist="Unknown")
-        self.assertEqual(question("a", "green", other)[1], "No")
-        self.assertEqual(question("a", "green", dict(other, title="Three Word Title"))[1], "Yes")
-        with self.assertRaises(GameError):
-            grade(*question("a", "blue", song), "2000.0")
+                    grade(q, "2000", invalid)
+        self.assertEqual(grade(year_prompt("orange", "within5", False), "2000", "2000"), (True, False))
+        self.assertEqual(self.engine.create_session(dict(mode="bingo", bingoSide="b"))["state"]["bingoDifficulty"], "expert")
+
+    def test_credit_registry_and_unknowns(self):
+        self.assertEqual(len(ACTS), sum(len(_CREDITS[k]) for k in ("solo", "group", "collaboration")))
+        self.assertFalse(set(ACTS) & _CREDITS["ambiguous"])
+        self.assertFalse(_CREDITS["dutch"] & _CREDITS["international"])
+        self.assertGreater(len(ACTS), 1300)
+        self._room()
+        tracks = [dict(artist=a) for a in ("Beyoncé", "Queen", "Doe Maar", "Brandy & Monica", "Unknown", "M83")]
+        def check(family, idx, subset=tracks):
+            result = _try(family, "green", subset, [], self.room, tracks[idx])
+            return result[2] if result else None
+        self.assertEqual(check("act", 0), "Solo")
+        self.assertEqual(check("act", 1), "Group / duet")
+        self.assertEqual(check("collaboration", 3), "Yes")
+        self.assertEqual(check("collaboration", 2), "No")
+        self.assertEqual(check("dutch", 2), "Yes")
+        self.assertEqual(check("dutch", 0), "No")
+        for f in ("act", "collaboration", "dutch"):
+            self.assertIsNone(check(f, 4))
+            self.assertIsNone(check(f, 5))
+            self.assertIsNone(check(f, 0, tracks[:1]))
+        self.room["genres"] = ["dutch"]
+        self.assertIsNone(check("dutch", 2))
+
+    def test_every_family_uses_real_alternatives(self):
+        self._room()
+        self.room["previousYear"] = 1995
+        tracks = [dict(year=y, title="Title " + str(i),
+                       artist=["Queen", "Brandy & Monica", "Beyoncé", "Doe Maar", "ABBA", "Tupac"][i])
+                  for i, y in enumerate((1971, 1982, 1995, 2001, 2016, 2026))]
+        years = [t["year"] for t in tracks]
+        for level, colors in THEMES.items():
+            self.room["bingoDifficulty"] = level
+            for color, families in colors.items():
+                for family in families:
+                    result = _try(family, color, tracks, years, self.room, None)
+                    self.assertIsNotNone(result, family)
+                    track, cat, expected = result
+                    self.assertIn(track, tracks)
+                    self.assertEqual(cat["color"], color)
+                    self.assertTrue(grade(cat, expected, expected)[0])
+                    if "choices" in cat:
+                        choices = cat["choices"]
+                        self.assertEqual(len(set(choices)), len(choices))
+                        self.assertIn(expected, choices)
+                        self.assertGreaterEqual(len(choices), 2)
+                        self.assertFalse(grade(cat, expected, next(c for c in choices if c != expected))[0])
+                        with self.assertRaises(GameError):
+                            grade(cat, expected, "made up")
+                        if family.endswith("Choice"):
+                            field = family.removesuffix("Choice")
+                            self.assertEqual(len(choices), 3 if level == "casual" else 4)
+                            self.assertTrue(set(choices) <= {str(t[field]) for t in tracks})
+                    for invalid in ("", None, True, 2000, [], {}):
+                        with self.assertRaises(GameError):
+                            grade(cat, expected, invalid)
+
+    def test_no_free_squares_after_filtering_or_depletion(self):
+        self._room()
+        s = self.room
+        self.assertFalse(fair_margin([1980, 1985, 1989], 5))
+        self.assertFalse(fair_margin([1970] + [1985] * 8 + [2026], 1))
+        self.assertTrue(fair_margin(list(range(1980, 1990)), 2))
+        s["pool"] = [dict(sha256=str(i), year=1980 + i % 10, title=f"Test {i}", artist="ABBA")
+                     for i in range(20)]
+        s["usedShas"] = []
+        s["previousYear"] = 1979
+        s["decades"] = ["1980"]
+        for family in ("previous", "recent", "act", "collaboration", "artist", "artistChoice",
+                       "within5", "within4", "decade"):
+            self.assertIsNone(_try(family, "pink", s["pool"], sorted(t["year"] for t in s["pool"]), s, None), family)
+        # Even with a broad original pool, only the unplayed songs may be used.
+        s["usedShas"] = [t["sha256"] for t in s["pool"] if t["year"] != 1980]
+        for level in TIMERS:
+            s["bingoDifficulty"] = level
+            for color in THEMES[level]:
+                song, cat, expected = plan(s, color)
+                self.assertIn(cat["family"], ("titleChoice", "title"))
+                self.assertEqual(song["title"], expected)
+                self.assertEqual(cat["color"], color)
+                if "choices" in cat:
+                    self.assertEqual(set(cat["choices"]), {"Test 0", "Test 10"})
+        s["usedShas"].append("0")
+        self.assertIsNone(plan(s, "orange"))
+        self.assertEqual(canonical("artist", "Snoop Dogg"), canonical("artist", "Snoop Doggy Dogg"))
+
+    def test_exhaustion_and_upgrading_an_already_dealt_room(self):
+        self._room(start=False)
+        self._act(self.host, "bingo_start", revision=self.room["revision"])
+        # v2 saved at the spin screen. Keep the preloaded audio and private cue.
+        s = self.room
+        s["version"] = 2
+        s.pop("bingoDifficulty")
+        s.pop("bingoErase")
+        s["current"].pop("plan")
+        sha = s["current"]["track"]["sha256"]
+        st = self._act(self.host, "bingo_spin")
+        self.assertEqual(st["bingoDifficulty"], "classic")
+        self.assertEqual(sha, s["current"]["track"]["sha256"])
+        s["current"]["deadline"] = 0
+        self.engine.get_state(self.host)
+        s["usedShas"] = [t["sha256"] for t in s["pool"]][:-1]
+        st = self._act(self.host, "bingo_next")
+        self.assertTrue(st["deckEnded"])
+        self.assertEqual(st["phase"], "finished")
+
+    def test_planner_with_filtered_decks(self):
+        self._room()
+        s = self.room
+        for period in (1, 4, 10, 30):
+            s["pool"] = [dict(sha256=str(i), year=1980 + i % period,
+                              artist=f"Name {i}", title=f"Song {i}") for i in range(40)]
+            for level in TIMERS:
+                s.update(bingoDifficulty=level, usedShas=[], recentQuestions=[], previousYear=1990)
+                for color in list(THEMES[level]) * 6:
+                    track, cat, expected = plan(s, color)
+                    self.assertNotIn(track["sha256"], s["usedShas"])
+                    self.assertTrue(grade(cat, expected, expected)[0])
+                    unseen = [t for t in s["pool"] if t["sha256"] not in s["usedShas"]]
+                    if period <= 10:
+                        self.assertNotEqual(cat["family"], "decade")
+                    if period <= 4:
+                        self.assertNotIn(cat["family"], ("half", "recent", "before"))
+                    if period == 1:
+                        self.assertIn(cat["family"], ("titleChoice", "artistChoice", "title", "artist"))
+                    if cat["kind"] == "year":
+                        years = [t["year"] for t in unseen]
+                        coverage = max(sum(abs(y - guess) <= cat["margin"] for y in years)
+                                       for guess in range(min(years), max(years)+1))
+                        self.assertLessEqual(10 * coverage, 7 * len(years))
+                    if cat["family"].endswith("Choice"):
+                        field = cat["family"].removesuffix("Choice")
+                        self.assertTrue(set(cat["choices"]) <= {str(t[field]) for t in unseen})
+                    s["usedShas"].append(track["sha256"])
+                    s["recentQuestions"] = (s["recentQuestions"] + [cat["family"]])[-4:]
+                    s["previousYear"] = track["year"]
+
+    def test_closest_is_resolved_after_lock(self):
+        for a, b, results in [("1999", "2003", [True, False]), ("1999", "2001", [True, True]),
+                              ("1999", "1999", [False, False]), ("2000", "2000", [True, True]),
+                              ("1999", None, [False, None])]:
+            self._room()
+            cur = self.room["current"]
+            cur.update(bingoCategory=year_prompt("orange", "closest", False), bingoColor="orange",
+                       expected="2000")
+            state = self._act(self.a, "bingo_answer", answer=a)
+            self.assertNotIn("correct", state["players"][0])
+            if b:
+                state = self._act(self.b, "bingo_answer", answer=b)
+            else:
+                cur["deadline"] = time.time() - 1
+                state = self.engine.get_state(self.a)["state"]
+            self.assertEqual([p["correct"] for p in state["players"]], results)
+            self.assertFalse(state["me"]["mayErase"])
 
     def test_locked_answers_reconnect_expiry_and_no_replay(self):
         self._room()
@@ -818,7 +996,8 @@ class PrutsterTests(unittest.TestCase):
         self._room()
         cur = self.room["current"]
         cur["bingoColor"] = "blue"
-        cur["bingoCategory"], cur["expected"] = question("a", "blue", cur["track"])
+        cur["bingoCategory"] = year_prompt("blue", "within4", True)
+        cur["expected"] = str(cur["track"]["year"])
         first, other = self.room["players"]
         other["bingoBoard"][0][0]["marked"] = True
         other["stats"]["bingoMarks"] = 1
