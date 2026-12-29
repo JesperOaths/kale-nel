@@ -496,6 +496,147 @@ class PrutsterTests(unittest.TestCase):
         self.assertEqual(dutch_70s, 2)
         self.assertEqual(pop_70s, 1)
 
+    def test_all_edition_and_dedup_summary(self) -> None:
+        dedup_db = Path(self.tmp.name) / "dedup_prutster.sqlite3"
+        conn = init_prutster_db(dedup_db)
+        rows = [
+            (f"{601:064x}", "spotify:track:q1", "Bohemian Rhapsody", "Queen", 1975, "manual", '["rock"]', '["1970"]'),
+            (f"{602:064x}", "spotify:track:q2", "Bohemian Rhapsody", "Queen", 1975, "manual", '["rock"]', '["1970"]'),
+            (f"{603:064x}", "prutster-guilty:01:01", "Waterloo", "ABBA", 1974, "prutster-guilty:01:01", '["pop"]', '["1970"]'),
+            (f"{604:064x}", "spotify:track:snolle", "Links Rechts", "Snollebollekes", 2019, "manual", '["party"]', '["2010"]'),
+        ]
+        for sha, cid, title, artist, yr, ysrc, gj, dj in rows:
+            _make_synthetic_mp3(self.tracks_dir / f"{sha}.mp3", frames=1000, id3_year=yr)
+            conn.execute(
+                """
+                INSERT INTO prutster_tracks
+                    (sha256, catalog_id, title, artist, year, year_source, genres_json, decades_json, spotify_uri, rank, duration_ms, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, '', 100, 26000, 1)
+                """,
+                (sha, cid, title, artist, yr, ysrc, gj, dj),
+            )
+        conn.commit()
+        conn.close()
+
+        summary = catalog_summary(dedup_db, tracks_dir=self.tracks_dir)
+        self.assertEqual(summary["tracksWithYear"], 3)
+        self.assertEqual(summary["normalCount"], 2)
+        self.assertEqual(summary["guiltyPleasuresCount"], 1)
+        self.assertEqual(sum(b["n"] for b in summary["filterBuckets"]), 3)
+        self.assertEqual(sum(b["n"] for b in summary["filterBuckets"] if b.get("nm")), 2)
+        self.assertEqual(sum(b["n"] for b in summary["filterBuckets"] if b.get("gp")), 1)
+
+        engine = PrutsterEngine(
+            sessions_db=Path(self.tmp.name) / "dedup_sessions.sqlite3",
+            catalog_db=dedup_db,
+            tracks_dir=self.tracks_dir,
+            cover_resolver=lambda *_: "",
+        )
+        try:
+            all_pool = engine._load_pool([], [], edition="all")
+            normal_pool = engine._load_pool([], [], edition="normal")
+            gp_pool = engine._load_pool([], [], edition="guilty_pleasures")
+            self.assertEqual(len(all_pool), 3)
+            self.assertEqual(len(normal_pool), 2)
+            self.assertEqual(len(gp_pool), 1)
+            self.assertFalse(any(str(c.get("catalogId", "")).startswith("prutster-guilty:") for c in normal_pool))
+        finally:
+            engine.close()
+
+    def test_hitster_bingo_mode(self) -> None:
+        created = self.engine.create_session(
+            {
+                "mode": "bingo",
+                "edition": "all",
+                "bingoSide": "a",
+                "players": [{"name": "Alice"}, {"name": "Bob"}],
+            }
+        )
+        tok = created["token"]
+        st = created["state"]
+        self.assertEqual(st["mode"], "bingo")
+        self.assertEqual(st["bingoSide"], "a")
+        self.assertEqual(st["phase"], "bingo_spin")
+        for p in st["players"]:
+            self.assertEqual(len(p["bingoBoard"]), 5)
+            self.assertTrue(all(len(row) == 5 for row in p["bingoBoard"]))
+
+        # Spin -> Listen -> Reveal
+        st = self.engine.apply_action(tok, {"op": "bingo_spin"})["state"]
+        self.assertEqual(st["phase"], "bingo_listen")
+        color = st["current"]["bingoColor"]
+
+        st = self.engine.apply_action(tok, {"op": "bingo_reveal"})["state"]
+        self.assertEqual(st["phase"], "bingo_reveal")
+        self.assertTrue(st["current"]["reveal"]["title"])
+
+        # Locate matching and non-matching squares on Alice's board
+        alice = st["players"][0]
+        match_rc = next(
+            (r, c)
+            for r in range(5)
+            for c in range(5)
+            if alice["bingoBoard"][r][c]["color"] == color
+        )
+        wrong_rc = next(
+            (r, c)
+            for r in range(5)
+            for c in range(5)
+            if alice["bingoBoard"][r][c]["color"] != color
+        )
+
+        with self.assertRaises(GameError):
+            self.engine.apply_action(tok, {"op": "bingo_mark", "playerId": "p1", "row": wrong_rc[0], "col": wrong_rc[1]})
+
+        st = self.engine.apply_action(tok, {"op": "bingo_mark", "playerId": "p1", "row": match_rc[0], "col": match_rc[1]})["state"]
+        self.assertTrue(st["players"][0]["bingoBoard"][match_rc[0]][match_rc[1]]["marked"])
+        st = self.engine.apply_action(tok, {"op": "bingo_mark", "playerId": "p1", "row": match_rc[0], "col": match_rc[1]})["state"]
+        self.assertFalse(st["players"][0]["bingoBoard"][match_rc[0]][match_rc[1]]["marked"])
+
+        # Undo in Bingo works
+        st = self.engine.apply_action(tok, {"op": "undo"})["state"]
+        self.assertTrue(st["players"][0]["bingoBoard"][match_rc[0]][match_rc[1]]["marked"])
+
+        # Test exact-year opponent erase bonus on margin-year round (+/- 4 Years)
+        sess = self.engine._sessions[tok]
+        sess["current"]["bingoColor"] = "blue"
+        sess["current"]["bingoCategory"] = {
+            "color": "blue", "key": "plus_minus_4", "label": "±4 Years",
+            "prompt": "Within 4 years", "exactBonus": True,
+        }
+        sess["phase"] = "bingo_reveal"
+        sess["players"][1]["bingoBoard"][0][0]["marked"] = True
+        sess["players"][1]["stats"]["bingoMarks"] = 1
+        st = self.engine.apply_action(tok, {"op": "bingo_erase", "targetPlayerId": "p2", "row": 0, "col": 0})["state"]
+        self.assertFalse(st["players"][1]["bingoBoard"][0][0]["marked"])
+
+        # Test simultaneous Bingo tie-breaker & resolution
+        sess = self.engine._sessions[tok]
+        for c in range(5):
+            sess["players"][0]["bingoBoard"][0][c]["marked"] = True
+        for c in range(4):
+            sess["players"][1]["bingoBoard"][0][c]["marked"] = True
+        bob_c4_color = sess["players"][1]["bingoBoard"][0][4]["color"]
+        sess["current"]["bingoColor"] = bob_c4_color
+        sess["current"]["bingoCategory"] = {
+            "color": bob_c4_color, "key": "decade", "label": "Decade",
+            "prompt": "Name the decade", "exactBonus": False,
+        }
+        sess["current"]["markedThisRound"] = {}
+        sess["phase"] = "bingo_reveal"
+        st = self.engine.apply_action(tok, {"op": "bingo_mark", "playerId": "p2", "row": 0, "col": 4})["state"]
+        st = self.engine.apply_action(tok, {"op": "bingo_next"})["state"]
+        self.assertEqual(st["phase"], "bingo_spin")
+        self.assertEqual(set(st["bingoTiebreakIds"]), {"p1", "p2"})
+
+        # Resolve tie-breaker cleanly for Alice alone
+        sess = self.engine._sessions[tok]
+        sess["players"][1]["bingoBoard"][0][4]["marked"] = False
+        sess["phase"] = "bingo_reveal"
+        st = self.engine.apply_action(tok, {"op": "bingo_next"})["state"]
+        self.assertEqual(st["phase"], "finished")
+        self.assertEqual(st["winnerId"], "p1")
+
 
 if __name__ == "__main__":
     unittest.main()

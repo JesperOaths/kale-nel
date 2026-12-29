@@ -39,10 +39,27 @@ SESSION_TTL_SECONDS = 24 * 60 * 60
 MAX_SESSIONS = 24
 MAX_TOKENS = 5
 MAX_UNDO_STEPS = 10
-VALID_MODES = frozenset(("original", "pro", "expert", "coop", "two_decades"))
-VALID_EDITIONS = frozenset(("normal", "guilty_pleasures"))
+VALID_MODES = frozenset(("original", "pro", "expert", "coop", "two_decades", "bingo"))
+VALID_EDITIONS = frozenset(("all", "normal", "guilty_pleasures"))
 VALID_TARGETS = frozenset((6, 8, 10, 12))
 VALID_DECADES = ("1960", "1970", "1980", "1990", "2000", "2010", "2020")
+BINGO_COLORS = ("green", "pink", "yellow", "blue", "orange")
+BINGO_CATEGORIES = {
+    "a": {
+        "green": {"color": "green", "name": "Solo or Group?", "prompt": "Is the song by a solo artist, or a band / group / duet?", "exactBonus": False},
+        "pink": {"color": "pink", "name": "Before or After 2000?", "prompt": "Was this song released before 2000, or in 2000 or later?", "exactBonus": False},
+        "yellow": {"color": "yellow", "name": "Decade", "prompt": "Which decade was this song released in? (e.g. 80s, 90s)", "exactBonus": False},
+        "blue": {"color": "blue", "name": "Within ±4 Years", "prompt": "Guess the release year within 4 years! Exact year = erase 1 opponent ✕.", "exactBonus": True, "margin": 4},
+        "orange": {"color": "orange", "name": "Within ±2 Years", "prompt": "Guess the release year within 2 years! Exact year = erase 1 opponent ✕.", "exactBonus": True, "margin": 2},
+    },
+    "b": {
+        "green": {"color": "green", "name": "Song Title", "prompt": "Write or name the exact song title!", "exactBonus": False},
+        "yellow": {"color": "yellow", "name": "Artist / Band", "prompt": "Write or name the exact artist or band!", "exactBonus": False},
+        "pink": {"color": "pink", "name": "Exact Year", "prompt": "Name the exact release year (0-year margin)!", "exactBonus": False, "margin": 0},
+        "blue": {"color": "blue", "name": "Decade", "prompt": "Which decade was this song released in?", "exactBonus": False},
+        "orange": {"color": "orange", "name": "Within ±3 Years", "prompt": "Guess the release year within 3 years! Exact year = erase 1 opponent ✕.", "exactBonus": True, "margin": 3},
+    },
+}
 PLAYER_COLORS = (
     "#ff3b5c", "#00d2ff", "#ffb800", "#22c55e",
     "#a855f7", "#ff6b00", "#ec4899", "#3b82f6",
@@ -144,6 +161,46 @@ def _validate_adjacent_decades(raw_decades) -> list[str]:
     return cleaned
 
 
+def _generate_bingo_board() -> list[list[dict]]:
+    """Build a randomized 5x5 Hitster Bingo grid (Latin square of the 5 category colors)."""
+    base = list(BINGO_COLORS)
+    random.shuffle(base)
+    row_shifts = list(range(5))
+    col_order = list(range(5))
+    random.shuffle(row_shifts)
+    random.shuffle(col_order)
+    board: list[list[dict]] = []
+    for r_idx, shift in enumerate(row_shifts):
+        row = []
+        for c_idx, c_base in enumerate(col_order):
+            row.append({
+                "r": r_idx,
+                "c": c_idx,
+                "color": base[(c_base + shift) % 5],
+                "marked": False,
+            })
+        board.append(row)
+    return board
+
+
+def _bingo_winning_lines(board: list[list[dict]] | None) -> list[list[list[int]]]:
+    """Return all completed 5-cell rows, columns, and main diagonals on a Bingo board."""
+    if not board or len(board) != 5:
+        return []
+    lines: list[list[list[int]]] = []
+    for r in range(5):
+        if all(board[r][c]["marked"] for c in range(5)):
+            lines.append([[r, c] for c in range(5)])
+    for c in range(5):
+        if all(board[r][c]["marked"] for r in range(5)):
+            lines.append([[r, c] for r in range(5)])
+    if all(board[i][i]["marked"] for i in range(5)):
+        lines.append([[i, i] for i in range(5)])
+    if all(board[i][4 - i]["marked"] for i in range(5)):
+        lines.append([[i, 4 - i] for i in range(5)])
+    return lines
+
+
 class PrutsterEngine:
     """Stateful, SQLite-backed Hitster/Prutster engine running on S21."""
 
@@ -212,7 +269,7 @@ class PrutsterEngine:
         self._conn.execute("DELETE FROM sessions WHERE updated_at < ?", (cutoff,))
         self._conn.commit()
 
-    def _load_pool(self, genres: list[str], decades: list[str], edition: str = "normal") -> list[dict]:
+    def _load_pool(self, genres: list[str], decades: list[str], edition: str = "all") -> list[dict]:
         if not self.catalog_db.is_file():
             raise GameError("Prutster song catalog is not built yet.")
         with closing(sqlite3.connect(self.catalog_db, timeout=10)) as db:
@@ -237,10 +294,13 @@ class PrutsterEngine:
             mp3_path = self.tracks_dir / f"{sha}.mp3"
             if not mp3_path.is_file() or mp3_path.is_symlink():
                 continue
+            catalog_id = str(r["catalog_id"] or "")
+            if edition == "normal" and catalog_id.startswith("prutster-guilty:"):
+                continue
             if guilty_keys is not None and (norm(r["artist"]), norm(r["title"])) not in guilty_keys:
                 continue
             t_genres = enrich_track_genres(
-                r["artist"], json.loads(r["genres_json"] or "[]"), r["catalog_id"] or ""
+                r["artist"], json.loads(r["genres_json"] or "[]"), catalog_id
             )
             y = int(r["year"])
             t_decade = str((y // 10) * 10)
@@ -319,6 +379,33 @@ class PrutsterEngine:
             daemon=True,
         ).start()
 
+    def _deal_bingo_round(self, s: dict) -> None:
+        track = self._draw_track(s)
+        mp3_path = self.tracks_dir / f"{track['sha256']}.mp3"
+        cue1, cue2 = pick_cues(mp3_path, duration_s=s["clipSeconds"])
+        ticket = secrets.token_urlsafe(24)
+        s["round"] += 1
+        s["phase"] = "bingo_spin"
+        s["current"] = {
+            "track": track,
+            "ticket": ticket,
+            "cueMs1": cue1,
+            "cueMs2": cue2,
+            "clipPart": 1,
+            "bingoColor": None,
+            "bingoCategory": None,
+            "markedThisRound": {},
+            "erasedThisRound": [],
+            "challenges": [],
+            "cover": None,
+            "resolution": None,
+        }
+        Thread(
+            target=self._prefetch_cover,
+            args=(ticket, track.get("spotifyUri", ""), track.get("artist", ""), track.get("title", "")),
+            daemon=True,
+        ).start()
+
     def _prefetch_cover(self, ticket: str, spotify_uri: str, artist: str, title: str) -> None:
         """Resolve reveal artwork asynchronously while players listen to the clip."""
         try:
@@ -336,9 +423,12 @@ class PrutsterEngine:
         mode = str(payload.get("mode") or "original").lower()
         if mode not in VALID_MODES:
             raise GameError("Unsupported game mode.")
-        edition = str(payload.get("edition") or "normal").lower()
+        edition = str(payload.get("edition") or "all").lower()
         if edition not in VALID_EDITIONS:
             raise GameError("Unsupported game edition.")
+        bingo_side = str(payload.get("bingoSide") or "a").lower()
+        if bingo_side not in ("a", "b"):
+            raise GameError("Bingo board side must be 'a' or 'b'.")
         target_cards = payload.get("targetCards", 10)
         if type(target_cards) is not int or target_cards not in VALID_TARGETS:
             raise GameError("Target cards must be 6, 8, 10, or 12.")
@@ -380,10 +470,12 @@ class PrutsterEngine:
                 "decades": p_decades,
                 "tokens": starting_tokens,
                 "timeline": [],
+                "bingoBoard": _generate_bingo_board() if mode == "bingo" else None,
                 "stats": {
                     "cardsWon": 0,
                     "steals": 0,
                     "coinSteals": 0,
+                    "bingoMarks": 0,
                     "tokensEarned": 0,
                     "streak": 0,
                     "bestStreak": 0,
@@ -413,6 +505,12 @@ class PrutsterEngine:
                         f"Only {avail} songs match {era_label} for {who} (need at least {needed}). "
                         "Broaden genres or pick different decades!"
                     )
+        elif mode == "bingo":
+            min_needed = max(16, len(players) * 2 + 8)
+            if len(pool) < min_needed:
+                raise GameError(
+                    f"Only {len(pool)} year-verified songs match these filters (need at least {min_needed} for Hitster Bingo)."
+                )
         else:
             starter_count = 1 if mode == "coop" else len(players)
             min_needed = starter_count + target_cards + 4
@@ -433,6 +531,9 @@ class PrutsterEngine:
                 "version": 1,
                 "mode": mode,
                 "edition": edition,
+                "bingoSide": bingo_side,
+                "bingoLastColor": None,
+                "bingoTiebreakIds": [],
                 "targetCards": target_cards,
                 "startingTokens": starting_tokens,
                 "clipSeconds": clip_seconds,
@@ -445,7 +546,7 @@ class PrutsterEngine:
                 "sharedTokens": starting_tokens if mode == "coop" else None,
                 "activePlayerIndex": 0,
                 "round": 0,
-                "phase": "listening",
+                "phase": "bingo_spin" if mode == "bingo" else "listening",
                 "current": None,
                 "history": [],
                 "undoStack": [],
@@ -454,19 +555,23 @@ class PrutsterEngine:
                 "updatedAt": time.time(),
             }
 
-            if mode == "coop":
+            if mode == "bingo":
+                self._deal_bingo_round(s)
+            elif mode == "coop":
                 starter = self._draw_track(s)
                 players[0]["timeline"] = [_public_card(starter)]
+                self._deal_mystery(s)
             elif mode == "two_decades":
                 for p in players:
                     starter = self._draw_track(s, allowed_decades=p["decades"])
                     p["timeline"] = [_public_card(starter)]
+                self._deal_mystery(s)
             else:
                 for p in players:
                     starter = self._draw_track(s)
                     p["timeline"] = [_public_card(starter)]
+                self._deal_mystery(s)
 
-            self._deal_mystery(s)
             self._sessions[token] = s
             self._persist(token)
             return {"token": token, "state": self.public_view(s)}
@@ -587,6 +692,8 @@ class PrutsterEngine:
             "round": s["round"],
             "activePlayerIndex": s["activePlayerIndex"],
             "sharedTokens": s.get("sharedTokens"),
+            "bingoLastColor": s.get("bingoLastColor"),
+            "bingoTiebreakIds": list(s.get("bingoTiebreakIds") or []),
             "winnerId": s.get("winnerId"),
             "usedShas": list(s["usedShas"]),
             "usedIdents": list(s["usedIdents"]),
@@ -624,6 +731,8 @@ class PrutsterEngine:
                 s["round"] = snap["round"]
                 s["activePlayerIndex"] = snap["activePlayerIndex"]
                 s["sharedTokens"] = snap["sharedTokens"]
+                s["bingoLastColor"] = snap.get("bingoLastColor")
+                s["bingoTiebreakIds"] = list(snap.get("bingoTiebreakIds") or [])
                 s["winnerId"] = snap["winnerId"]
                 s["usedShas"] = snap["usedShas"]
                 s["usedIdents"] = snap["usedIdents"]
@@ -870,6 +979,162 @@ class PrutsterEngine:
                         best = max(s["players"], key=lambda p: (len(p["timeline"]), p["tokens"]))
                         s["winnerId"] = best["id"]
 
+            elif op == "bingo_spin":
+                if s["mode"] != "bingo" or s["phase"] != "bingo_spin":
+                    raise GameError("Can only spin the Disco Ball at the start of a Bingo round.")
+                tie_ids = set(s.get("bingoTiebreakIds") or [])
+                relevant_players = [p for p in s["players"] if not tie_ids or p["id"] in tie_ids]
+                available_colors = [
+                    col for col in BINGO_COLORS
+                    if any(
+                        cell["color"] == col and not cell["marked"]
+                        for p in relevant_players
+                        for row in (p.get("bingoBoard") or [])
+                        for cell in row
+                    )
+                ]
+                if not available_colors:
+                    available_colors = list(BINGO_COLORS)
+                if len(available_colors) > 1 and s.get("bingoLastColor") in available_colors:
+                    available_colors = [c for c in available_colors if c != s.get("bingoLastColor")]
+                chosen_color = random.choice(available_colors)
+                self._push_undo(s, "Undo Disco Ball spin")
+                cur["bingoColor"] = chosen_color
+                cur["bingoCategory"] = dict(BINGO_CATEGORIES[s.get("bingoSide", "a")][chosen_color])
+                s["bingoLastColor"] = chosen_color
+                s["phase"] = "bingo_listen"
+
+            elif op == "bingo_reveal":
+                if s["mode"] != "bingo" or s["phase"] != "bingo_listen":
+                    raise GameError("Spin the Disco Ball and listen before revealing.")
+                self._push_undo(s, "Undo Bingo reveal")
+                with self._cover_lock:
+                    cur["cover"] = self._prefetched_covers.pop(cur["ticket"], None)
+                s["phase"] = "bingo_reveal"
+
+            elif op == "bingo_mark":
+                if s["mode"] != "bingo" or s["phase"] != "bingo_reveal":
+                    raise GameError("Reveal the Bingo song before marking squares.")
+                pid = payload.get("playerId")
+                row = payload.get("row")
+                col = payload.get("col")
+                p_idx = next((i for i, p in enumerate(s["players"]) if p["id"] == pid), None)
+                if p_idx is None:
+                    raise GameError("Invalid Bingo player.")
+                if type(row) is not int or type(col) is not int or not (0 <= row < 5 and 0 <= col < 5):
+                    raise GameError("Invalid Bingo board cell.")
+                target_player = s["players"][p_idx]
+                board = target_player["bingoBoard"]
+                cell = board[row][col]
+                if cell["color"] != cur.get("bingoColor"):
+                    raise GameError(f"You can only mark {cur.get('bingoColor')} squares this round.")
+                marked_map = cur.setdefault("markedThisRound", {})
+                prev_rc = marked_map.get(pid)
+                if prev_rc == [row, col]:
+                    self._push_undo(s, f"Restore {target_player['name']}'s mark")
+                    cell["marked"] = False
+                    marked_map.pop(pid, None)
+                    target_player["stats"]["bingoMarks"] = max(0, int(target_player["stats"].get("bingoMarks", 0)) - 1)
+                else:
+                    if cell["marked"]:
+                        raise GameError("That square was already marked in an earlier round.")
+                    self._push_undo(s, f"Undo {target_player['name']}'s mark")
+                    if prev_rc is not None:
+                        board[prev_rc[0]][prev_rc[1]]["marked"] = False
+                    else:
+                        target_player["stats"]["bingoMarks"] = int(target_player["stats"].get("bingoMarks", 0)) + 1
+                    cell["marked"] = True
+                    marked_map[pid] = [row, col]
+
+            elif op == "bingo_erase":
+                if s["mode"] != "bingo" or s["phase"] != "bingo_reveal":
+                    raise GameError("Can only erase an opponent's mark during Bingo reveal.")
+                cat = cur.get("bingoCategory") or {}
+                if not cat.get("exactBonus"):
+                    raise GameError("Exact-year erase bonus only applies on ±2, ±3, or ±4 year categories.")
+                target_pid = payload.get("targetPlayerId")
+                row = payload.get("row")
+                col = payload.get("col")
+                t_idx = next((i for i, p in enumerate(s["players"]) if p["id"] == target_pid), None)
+                if t_idx is None:
+                    raise GameError("Invalid target player.")
+                if type(row) is not int or type(col) is not int or not (0 <= row < 5 and 0 <= col < 5):
+                    raise GameError("Invalid Bingo board cell.")
+                target_player = s["players"][t_idx]
+                cell = target_player["bingoBoard"][row][col]
+                if not cell["marked"]:
+                    raise GameError("That square is not marked.")
+                self._push_undo(s, f"Restore {target_player['name']}'s erased X")
+                cell["marked"] = False
+                target_player["stats"]["bingoMarks"] = max(0, int(target_player["stats"].get("bingoMarks", 0)) - 1)
+                marked_map = cur.setdefault("markedThisRound", {})
+                if marked_map.get(target_pid) == [row, col]:
+                    marked_map.pop(target_pid, None)
+                cur.setdefault("erasedThisRound", []).append({
+                    "targetPlayerId": target_pid,
+                    "row": row,
+                    "col": col,
+                })
+
+            elif op == "bingo_next":
+                if s["mode"] != "bingo" or s["phase"] != "bingo_reveal":
+                    raise GameError("Reveal the Bingo song before advancing.")
+                self._push_undo(s, "Back to Bingo reveal")
+                track_card = _public_card({**cur["track"], "cover": cur.get("cover")})
+                for p in s["players"]:
+                    p["stats"]["roundsPlayed"] += 1
+                s["history"].append({
+                    "round": s["round"],
+                    "playerId": active_player["id"],
+                    "playerName": active_player["name"],
+                    "outcome": "bingo_round",
+                    "bingoColor": cur.get("bingoColor"),
+                    "markedPlayerIds": list((cur.get("markedThisRound") or {}).keys()),
+                    "card": track_card,
+                })
+                winners = [p for p in s["players"] if _bingo_winning_lines(p.get("bingoBoard"))]
+                tie_ids = list(s.get("bingoTiebreakIds") or [])
+                if tie_ids:
+                    marked_ids = set((cur.get("markedThisRound") or {}).keys())
+                    still_winning = [p for p in winners if p["id"] in tie_ids]
+                    scored_contenders = [p for p in still_winning if p["id"] in marked_ids]
+                    if len(winners) == 1:
+                        s["phase"] = "finished"
+                        s["winnerId"] = winners[0]["id"]
+                    elif len(scored_contenders) == 1:
+                        s["phase"] = "finished"
+                        s["winnerId"] = scored_contenders[0]["id"]
+                    else:
+                        if not still_winning and len(winners) > 1:
+                            s["bingoTiebreakIds"] = [p["id"] for p in winners]
+                        s["activePlayerIndex"] = (active_idx + 1) % len(s["players"])
+                        try:
+                            self._deal_bingo_round(s)
+                        except GameError:
+                            s["phase"] = "finished"
+                            best = max(s["players"], key=lambda p: (len(_bingo_winning_lines(p.get("bingoBoard"))), p["stats"].get("bingoMarks", 0)))
+                            s["winnerId"] = best["id"]
+                elif len(winners) == 1:
+                    s["phase"] = "finished"
+                    s["winnerId"] = winners[0]["id"]
+                elif len(winners) > 1:
+                    s["bingoTiebreakIds"] = [p["id"] for p in winners]
+                    s["activePlayerIndex"] = (active_idx + 1) % len(s["players"])
+                    try:
+                        self._deal_bingo_round(s)
+                    except GameError:
+                        s["phase"] = "finished"
+                        best = max(winners, key=lambda p: p["stats"].get("bingoMarks", 0))
+                        s["winnerId"] = best["id"]
+                else:
+                    s["activePlayerIndex"] = (active_idx + 1) % len(s["players"])
+                    try:
+                        self._deal_bingo_round(s)
+                    except GameError:
+                        s["phase"] = "finished"
+                        best = max(s["players"], key=lambda p: p["stats"].get("bingoMarks", 0))
+                        s["winnerId"] = best["id"]
+
             elif op == "finish":
                 s["phase"] = "finished"
                 if not s.get("winnerId"):
@@ -886,7 +1151,7 @@ class PrutsterEngine:
         """Build client-safe game state, strictly withholding mystery track metadata until reveal."""
         cur = s.get("current") or {}
         phase = s["phase"]
-        revealed = phase in ("revealed", "finished")
+        revealed = phase in ("revealed", "bingo_reveal", "finished")
 
         current_view = {
             "audioTicket": cur.get("ticket"),
@@ -895,13 +1160,20 @@ class PrutsterEngine:
             "placedSlot": cur.get("placedSlot"),
             "exactYear": cur.get("exactYear"),
             "challenges": list(cur.get("challenges") or []),
+            "bingoColor": cur.get("bingoColor"),
+            "bingoCategory": cur.get("bingoCategory"),
+            "markedThisRound": dict(cur.get("markedThisRound") or {}),
+            "erasedThisRound": list(cur.get("erasedThisRound") or []),
         }
         if revealed and cur.get("track"):
             track = cur["track"]
+            yr = int(track["year"])
             current_view["reveal"] = {
                 "title": track["title"],
                 "artist": track["artist"],
-                "year": int(track["year"]),
+                "year": yr,
+                "decade": f"{(yr // 10) * 10}s",
+                "before2000": yr < 2000,
                 "genres": track.get("genres", []),
                 "cover": cur.get("cover"),
                 "bonusAwarded": bool(cur.get("bonusAwarded")),
@@ -926,7 +1198,9 @@ class PrutsterEngine:
         return {
             "version": 1,
             "mode": s["mode"],
-            "edition": s.get("edition", "normal"),
+            "edition": s.get("edition", "all"),
+            "bingoSide": s.get("bingoSide", "a"),
+            "bingoTiebreakIds": list(s.get("bingoTiebreakIds") or []),
             "phase": phase,
             "round": s["round"],
             "targetCards": s["targetCards"],
@@ -949,6 +1223,8 @@ class PrutsterEngine:
                     "decades": list(p.get("decades") or []),
                     "tokens": p["tokens"],
                     "timeline": list(p["timeline"]),
+                    "bingoBoard": p.get("bingoBoard"),
+                    "bingoLines": _bingo_winning_lines(p.get("bingoBoard")),
                     "stats": dict(p["stats"]),
                 }
                 for p in s["players"]

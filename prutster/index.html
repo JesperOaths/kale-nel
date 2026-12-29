@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Prutster · Music Timeline Party</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23120a22' stroke='%23ffb830' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%23ff4d6d'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23120a22'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=20261229r7">
+  <link rel="stylesheet" href="./style.css?v=20261229r8">
 </head>
 <body>
   <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
@@ -46,10 +46,14 @@
           <div class="block-head">
             <h2>Deck</h2>
           </div>
-          <div id="edition-selector" class="edition-grid" role="radiogroup" aria-label="Prutster Edition">
-            <button type="button" class="edition-box selected" data-edition="normal">
+          <div id="edition-selector" class="edition-grid" role="radiogroup" aria-label="Prutster Deck">
+            <button type="button" class="edition-box all-box selected" data-edition="all">
+              <strong>All Decks</strong>
+              <span id="edition-all-count" class="edition-count">All hits</span>
+            </button>
+            <button type="button" class="edition-box" data-edition="normal">
               <strong>Normal</strong>
-              <span id="edition-normal-count" class="edition-count">Full library</span>
+              <span id="edition-normal-count" class="edition-count">Main library</span>
             </button>
             <button type="button" class="edition-box guilty-box" data-edition="guilty_pleasures">
               <strong>Guilty Pleasures</strong>
@@ -77,14 +81,18 @@
               <strong>Co-op</strong>
               <span>Shared timeline</span>
             </button>
-            <button type="button" class="mode-card mode-card-wide" data-mode="two_decades">
+            <button type="button" class="mode-card" data-mode="two_decades">
               <strong>Two Decades</strong>
-              <span>Each player picks 2 close decades (e.g. 80s–90s)</span>
+              <span>2 close eras per player</span>
+            </button>
+            <button type="button" class="mode-card bingo-mode-card" data-mode="bingo">
+              <strong>🪩 Hitster Bingo</strong>
+              <span>5×5 colored grid · Disco Ball</span>
             </button>
           </div>
 
           <div class="config-row-3" style="margin-top: 16px;">
-            <div class="config-block compact">
+            <div id="target-config-block" class="config-block compact">
               <h3>Cards</h3>
               <div id="target-pills" class="pill-group">
                 <button type="button" class="chip chip-lg" data-target="6">6</button>
@@ -93,13 +101,20 @@
                 <button type="button" class="chip chip-lg" data-target="12">12</button>
               </div>
             </div>
-            <div class="config-block compact">
+            <div id="token-config-block" class="config-block compact">
               <h3>Coins 🪙</h3>
               <div id="token-pills" class="pill-group">
                 <button type="button" class="chip chip-lg" data-tokens="0">0</button>
                 <button type="button" class="chip chip-lg" data-tokens="1">1</button>
                 <button type="button" class="chip chip-lg selected" data-tokens="2">2</button>
                 <button type="button" class="chip chip-lg" data-tokens="3">3</button>
+              </div>
+            </div>
+            <div id="bingo-side-block" class="config-block compact bingo-side-block" hidden>
+              <h3>Bingo Board</h3>
+              <div id="bingo-side-pills" class="pill-group">
+                <button type="button" class="chip chip-lg selected" data-side="a">Side A · Classic</button>
+                <button type="button" class="chip chip-lg" data-side="b">Side B · Expert</button>
               </div>
             </div>
             <div class="config-block compact">
@@ -129,21 +144,13 @@
               <button id="btn-reset-filters" class="btn-mini" type="button" hidden>Reset</button>
             </div>
 
-            <div class="filter-tabs" role="tablist" aria-label="Filter categories">
-              <button id="tab-genres" class="filter-tab active" type="button" role="tab" aria-selected="true" data-tab="genres">
-                <span>Genres</span>
-                <span id="tab-genres-badge" class="tab-badge" hidden>0</span>
-              </button>
-              <button id="tab-decades" class="filter-tab" type="button" role="tab" aria-selected="false" data-tab="decades">
-                <span>Decades</span>
-                <span id="tab-decades-badge" class="tab-badge" hidden>0</span>
-              </button>
-            </div>
-
-            <div id="panel-genres" class="filter-panel">
+            <div class="filter-section">
+              <div class="filter-group-label">Genres</div>
               <div id="genre-chips" class="filter-chips"></div>
             </div>
-            <div id="panel-decades" class="filter-panel" hidden>
+
+            <div class="filter-section">
+              <div class="filter-group-label">Decades</div>
               <div id="decades-two-mode-note" class="filter-mode-note" hidden>
                 In <strong>Two Decades</strong> mode, each player selects their own 2 adjacent decades on their player card above.
               </div>
@@ -169,7 +176,7 @@
           <div id="turn-title" class="turn-title">Player</div>
           <div id="turn-meta" class="turn-meta">🪙 2 · R1</div>
         </div>
-        <span id="hud-edition-badge" class="edition-tag">NORMAL</span>
+        <span id="hud-edition-badge" class="edition-tag">ALL DECKS</span>
         <span id="hud-mode-badge" class="mode-tag" hidden>ORIGINAL</span>
       </div>
 
@@ -251,9 +258,9 @@
         </div>
       </aside>
 
-      <!-- RIGHT / TIMELINE + COINS & ACTIONS -->
+      <!-- RIGHT / TIMELINE OR HITSTER BINGO STAGE -->
       <section class="timeline-panel">
-        <div class="timeline-header">
+        <div id="timeline-header" class="timeline-header">
           <div class="timeline-title-wrap">
             <h2 id="timeline-owner-title">Timeline · 1/10</h2>
             <span id="timeline-era-badge" class="era-tag" hidden>80s–90s</span>
@@ -342,6 +349,65 @@
             <button id="btn-next-turn" class="btn btn-primary btn-mega" type="button">NEXT → PLAYER</button>
           </div>
         </div>
+
+        <!-- HITSTER BINGO STAGE -->
+        <div id="bingo-stage" class="bingo-stage" hidden>
+          <div class="bingo-top-bar">
+            <div class="bingo-title-group">
+              <h2 id="bingo-round-title">🪩 Hitster Bingo · Round 1</h2>
+              <span id="bingo-side-badge" class="era-tag">SIDE A · CLASSIC</span>
+              <span id="bingo-tie-badge" class="bingo-tie-badge" hidden>⚡ TIE-BREAKER</span>
+            </div>
+            <button id="btn-undo-bingo" class="btn btn-undo btn-undo-compact" type="button" disabled>
+              <span class="undo-title">↩ UNDO</span>
+              <span id="undo-label-bingo" class="undo-sub">Nothing to undo</span>
+            </button>
+          </div>
+
+          <!-- BINGO PHASE 1: SPIN DISCO BALL -->
+          <div id="bingo-spin-box" class="bingo-spin-box" hidden>
+            <div id="bingo-disco-ball" class="disco-ball">🪩</div>
+            <div id="bingo-spinner-prompt" class="bingo-spin-title">Player's turn to spin!</div>
+            <div id="bingo-legend-row" class="bingo-legend-row"></div>
+            <button id="btn-bingo-spin" class="btn btn-gold btn-xxl bingo-spin-cta" type="button">🪩 SPIN DISCO BALL</button>
+          </div>
+
+          <!-- BINGO PHASE 2: LISTEN & 25s TIMER -->
+          <div id="bingo-listen-box" class="bingo-listen-box" hidden>
+            <div id="bingo-cat-banner" class="bingo-cat-banner">
+              <div id="bingo-cat-color-pill" class="bingo-cat-color-pill">GREEN</div>
+              <div class="bingo-cat-text">
+                <div id="bingo-cat-name" class="bingo-cat-name">Category</div>
+                <div id="bingo-cat-prompt" class="bingo-cat-prompt">Listen and write your answer!</div>
+              </div>
+              <div id="bingo-timer-box" class="bingo-timer-box">
+                <div id="bingo-timer-num" class="bingo-timer-num">25s</div>
+                <button id="btn-bingo-timer" class="btn-mini" type="button">▶ Start 25s</button>
+              </div>
+            </div>
+            <div class="bingo-boards-scroll">
+              <div id="bingo-listen-boards" class="bingo-boards-grid"></div>
+            </div>
+            <button id="btn-bingo-reveal" class="btn btn-gold btn-mega" type="button">REVEAL ANSWER</button>
+          </div>
+
+          <!-- BINGO PHASE 3: REVEAL & MARK CARDS -->
+          <div id="bingo-reveal-box" class="bingo-reveal-box" hidden>
+            <div id="bingo-answer-banner" class="bingo-answer-banner">
+              <div id="bingo-answer-pills" class="bingo-answer-pills"></div>
+              <div id="bingo-mark-hint" class="bingo-mark-hint">Tap a glowing square on each player who answered right!</div>
+            </div>
+            <div id="bingo-erase-bar" class="bingo-erase-bar" hidden>
+              <button id="btn-bingo-erase-mode" class="btn btn-outline bingo-erase-btn" type="button">
+                🎯 EXACT YEAR BONUS: Tap to erase an opponent's ✕
+              </button>
+            </div>
+            <div class="bingo-boards-scroll">
+              <div id="bingo-reveal-boards" class="bingo-boards-grid"></div>
+            </div>
+            <button id="btn-bingo-next" class="btn btn-primary btn-mega" type="button">NEXT ROUND →</button>
+          </div>
+        </div>
       </section>
     </div>
   </section>
@@ -372,13 +438,12 @@
       </div>
       <div class="modal-body rules-list">
         <p><strong>Place Card:</strong> Listen and tap a timeline gap where the song's release year fits. Ties count on either side.</p>
-        <p><strong>⚡ Steal Card (−1 🪙):</strong> After the active player places their card, tap your name in the big Steal panel and tap a different glowing gap on the timeline.</p>
-        <p><strong>🎤 Artist &amp; Title Coin Steal:</strong> If the active player doesn't know the full Artist &amp; Title, another player can call it out on Reveal and tap their card to steal 1 coin from them!</p>
-        <p><strong>Two Decades Mode:</strong> Each player picks 2 adjacent decades (e.g. 80s–90s) and only receives songs from their own chosen eras.</p>
-        <p><strong>⏭ Skip (−1 🪙):</strong> Official Hitster rule — pay 1 coin to swap the current mystery song for a new track.</p>
-        <p><strong>🃏 Free Card (−3 🪙):</strong> Official Hitster rule — spend 3 coins before placing for an instant card in your timeline.</p>
-        <p><strong>+1 🪙 Artist &amp; Title:</strong> Name both Artist &amp; Title aloud before Reveal for +1 coin (max 5 held).</p>
-        <p><strong>↩ Undo:</strong> Mistake? Use the Undo button at any point to reverse the last placement, steal, skip, free card, reveal, or turn advance.</p>
+        <p><strong>⚡ Steal Card (−1 🪙):</strong> After placing, tap your name in the Steal panel and tap a different glowing gap on the timeline.</p>
+        <p><strong>🎤 Artist &amp; Title Coin Steal:</strong> If the active player misses the Artist &amp; Title, tap the opponent who called it out on Reveal to steal 1 coin!</p>
+        <p><strong>Two Decades Mode:</strong> Each player picks 2 adjacent decades (e.g. 80s–90s) and only receives songs from their chosen eras.</p>
+        <p><strong>🪩 Hitster Bingo Mode:</strong> Spin the Disco Ball to pick one of 5 colored categories (Side A Classic or Side B Expert), answer within the 25s timer, and mark matching colored squares on your 5×5 Bingo board. First full row, column, or diagonal wins! Guessing an exact year on ±2/±3/±4 Year categories lets you erase 1 opponent's ✕. Simultaneous Bingos trigger a sudden-death tie-breaker.</p>
+        <p><strong>⏭ Skip (−1 🪙) &amp; 🃏 Free Card (−3 🪙):</strong> Official Hitster coin actions — skip a track for 1 coin or buy a free timeline card for 3 coins.</p>
+        <p><strong>↩ Undo:</strong> Reverse mistakes across placements, steals, skips, free cards, reveals, Bingo marks, or turns.</p>
       </div>
     </div>
   </dialog>
@@ -395,6 +460,6 @@
     </div>
   </dialog>
 
-  <script src="./app.js?v=20261229r7" defer></script>
+  <script src="./app.js?v=20261229r8" defer></script>
 </body>
 </html>

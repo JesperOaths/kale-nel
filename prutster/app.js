@@ -38,6 +38,22 @@
     ["2000", "2010", "00s–10s"],
     ["2010", "2020", "10s–20s"]
   ];
+  const BINGO_SIDE_META = {
+    a: [
+      ["green", "Solo or Group?"],
+      ["pink", "Before 2000?"],
+      ["yellow", "Decade"],
+      ["blue", "±4 Years"],
+      ["orange", "±2 Years"]
+    ],
+    b: [
+      ["green", "Song Title"],
+      ["yellow", "Artist / Band"],
+      ["pink", "Exact Year"],
+      ["blue", "Decade"],
+      ["orange", "±3 Years"]
+    ]
+  };
 
   const AVATAR_PATHS = [
     "M12 3a9 9 0 1 0 9 9 9 9 0 0 0-9-9zm0 12a3 3 0 1 1 3-3 3 3 0 0 1-3 3z",
@@ -60,8 +76,14 @@
   let sfxEnabled = true;
   let wakeLock = null;
   let lastTimelineCounts = null;
-  let activeFilterTab = "genres";
   let openColorPickerIdx = null;
+  let bingoEraseMode = false;
+
+  // 25s Bingo Disco Ball timer state
+  let bingoTimerTicket = "";
+  let bingoTimerSec = 25;
+  let bingoTimerRunning = false;
+  let bingoTimerInterval = null;
 
   // Audio + background prefetch state
   const audioEl = new Audio();
@@ -161,8 +183,9 @@
 
   function loadSetupConfig() {
     const defaults = {
-      edition: "normal",
+      edition: "all",
       mode: "original",
+      bingoSide: "a",
       targetCards: 10,
       startingTokens: 2,
       clipSeconds: 30,
@@ -182,9 +205,12 @@
           avatar: Number.isInteger(p.avatar) ? p.avatar : idx % AVATAR_PATHS.length,
           decades: Array.isArray(p.decades) ? p.decades.map(String) : []
         }));
+        const validEdition = ["all", "normal", "guilty_pleasures"].includes(saved.edition) ? saved.edition : "all";
         return {
           ...defaults,
           ...saved,
+          edition: validEdition,
+          bingoSide: saved.bingoSide === "b" ? "b" : "a",
           clipSeconds: snapClipSeconds(saved.clipSeconds),
           players
         };
@@ -243,7 +269,6 @@
         osc.stop(start + dur);
       };
       if (kind === "lock") {
-        // Loud, bright 3-note game-show lock chime so everyone hears the Steal window is open!
         tone(659.25, now, 0.14, "triangle", 0.25);
         tone(830.61, now + 0.07, 0.16, "triangle", 0.25);
         tone(987.77, now + 0.14, 0.28, "triangle", 0.26);
@@ -254,6 +279,13 @@
       } else if (kind === "coin_steal") {
         tone(880, now, 0.08, "sine", 0.14);
         tone(1318.5, now + 0.07, 0.18, "sine", 0.14);
+      } else if (kind === "spin") {
+        [440, 523, 659, 784, 880, 1046].forEach((f, idx) => {
+          tone(f, now + idx * 0.055, 0.07, "sine", 0.1);
+        });
+      } else if (kind === "buzzer") {
+        tone(220, now, 0.22, "sawtooth", 0.22);
+        tone(196, now + 0.22, 0.34, "sawtooth", 0.22);
       } else if (kind === "undo") {
         tone(520, now, 0.08, "triangle", 0.11);
         tone(370, now + 0.07, 0.12, "triangle", 0.11);
@@ -317,6 +349,53 @@
     $("vinyl-disc").classList.toggle("spinning", playing);
     $("tonearm").classList.toggle("engaged", playing);
     $("eq-bars").classList.toggle("active", playing);
+  }
+
+  function stopBingoTimer(reset = false) {
+    if (bingoTimerInterval) {
+      clearInterval(bingoTimerInterval);
+      bingoTimerInterval = null;
+    }
+    bingoTimerRunning = false;
+    if (reset) bingoTimerSec = 25;
+    updateBingoTimerUi();
+  }
+
+  function updateBingoTimerUi() {
+    const box = $("bingo-timer-box");
+    const num = $("bingo-timer-num");
+    const btn = $("btn-bingo-timer");
+    if (!box || !num || !btn) return;
+    num.textContent = `${bingoTimerSec}s`;
+    box.classList.toggle("running", bingoTimerRunning && bingoTimerSec > 5);
+    box.classList.toggle("urgent", bingoTimerRunning && bingoTimerSec > 0 && bingoTimerSec <= 5);
+    box.classList.toggle("expired", bingoTimerSec === 0);
+    btn.textContent = bingoTimerRunning
+      ? "⏸ Pause"
+      : bingoTimerSec === 0
+        ? "↺ Reset 25s"
+        : bingoTimerSec < 25
+          ? "▶ Resume"
+          : "▶ Start 25s";
+  }
+
+  function startBingoTimer(forceReset = false) {
+    if (forceReset) bingoTimerSec = 25;
+    if (bingoTimerSec <= 0) bingoTimerSec = 25;
+    if (bingoTimerInterval) clearInterval(bingoTimerInterval);
+    bingoTimerRunning = true;
+    updateBingoTimerUi();
+    bingoTimerInterval = setInterval(() => {
+      bingoTimerSec = Math.max(0, bingoTimerSec - 1);
+      if (bingoTimerSec === 0) {
+        clearInterval(bingoTimerInterval);
+        bingoTimerInterval = null;
+        bingoTimerRunning = false;
+        playSfx("buzzer");
+        toast("⏰ Time's up! Reveal the answer!", 2400);
+      }
+      updateBingoTimerUi();
+    }, 1000);
   }
 
   function stopAudio(clear = false) {
@@ -395,6 +474,9 @@
   audioEl.addEventListener("play", () => {
     setDeckPlayingVisual(true);
     $("btn-play-pause").textContent = "⏸ PAUSE";
+    if (state?.mode === "bingo" && state?.phase === "bingo_listen" && !bingoTimerRunning && bingoTimerSec === 25) {
+      startBingoTimer(false);
+    }
   });
 
   audioEl.addEventListener("pause", () => {
@@ -428,6 +510,7 @@
     const dList = (selectedDecades || []).map(String);
     let total = 0;
     for (const b of buckets) {
+      if (edition === "normal" && !b.nm) continue;
       if (edition === "guilty_pleasures" && !b.gp) continue;
       if (dList.length && !dList.includes(String(b.d))) continue;
       if (gList.length && !(b.g || []).some((bg) => gList.includes(String(bg).toLowerCase()))) continue;
@@ -436,48 +519,18 @@
     return total;
   }
 
-  function renderFilterTabs() {
-    const isTwoDecades = setupConfig.mode === "two_decades";
-    $("tab-genres").classList.toggle("active", activeFilterTab === "genres");
-    $("tab-genres").setAttribute("aria-selected", String(activeFilterTab === "genres"));
-    $("tab-decades").classList.toggle("active", activeFilterTab === "decades");
-    $("tab-decades").setAttribute("aria-selected", String(activeFilterTab === "decades"));
-
-    $("panel-genres").hidden = activeFilterTab !== "genres";
-    $("panel-decades").hidden = activeFilterTab !== "decades";
-
-    const gBadge = $("tab-genres-badge");
-    if (setupConfig.genres.length > 0) {
-      gBadge.textContent = String(setupConfig.genres.length);
-      gBadge.hidden = false;
-    } else {
-      gBadge.hidden = true;
-    }
-
-    const dBadge = $("tab-decades-badge");
-    if (!isTwoDecades && setupConfig.decades.length > 0) {
-      dBadge.textContent = String(setupConfig.decades.length);
-      dBadge.hidden = false;
-    } else {
-      dBadge.hidden = true;
-    }
-
-    const hasAnyFilter = setupConfig.genres.length > 0 || (!isTwoDecades && setupConfig.decades.length > 0);
-    $("btn-reset-filters").hidden = !hasAnyFilter;
-  }
-
   function renderFilterChips() {
     const isTwoDecades = setupConfig.mode === "two_decades";
     const activeDecades = isTwoDecades ? [] : setupConfig.decades;
     const hasBuckets = Array.isArray(healthSummary?.filterBuckets);
+    const maxDeckSongs = countEligibleFromBuckets(setupConfig.edition, [], []);
 
     const gWrap = $("genre-chips");
     gWrap.replaceChildren();
-    const allGCount = countEligibleFromBuckets(setupConfig.edition, [], activeDecades);
     const allG = document.createElement("button");
     allG.type = "button";
     allG.className = "chip" + (setupConfig.genres.length === 0 ? " selected" : "");
-    allG.textContent = allGCount !== null ? `All Genres (${allGCount})` : "All Genres";
+    allG.textContent = maxDeckSongs !== null ? `All Genres (${maxDeckSongs})` : "All Genres";
     allG.addEventListener("click", () => {
       setupConfig.genres = [];
       saveSetupConfig();
@@ -492,7 +545,7 @@
       const isSelected = setupConfig.genres.includes(key);
       const count = hasBuckets
         ? countEligibleFromBuckets(setupConfig.edition, [key], activeDecades)
-        : (setupConfig.edition === "normal" && !activeDecades.length ? (healthSummary?.genres?.[key] ?? null) : null);
+        : (setupConfig.edition === "all" && !activeDecades.length ? (healthSummary?.genres?.[key] ?? null) : null);
       btn.className = "chip" + (isSelected ? " selected" : "") + (count === 0 ? " empty-count" : "");
       btn.textContent = count !== null ? `${label} (${count})` : label;
       btn.addEventListener("click", () => {
@@ -509,12 +562,11 @@
     $("decades-two-mode-note").hidden = !isTwoDecades;
     const dWrap = $("decade-chips");
     dWrap.replaceChildren();
-    const allDCount = countEligibleFromBuckets(setupConfig.edition, setupConfig.genres, []);
     const allD = document.createElement("button");
     allD.type = "button";
     allD.disabled = isTwoDecades;
     allD.className = "chip" + (!isTwoDecades && setupConfig.decades.length === 0 ? " selected" : "");
-    allD.textContent = allDCount !== null ? `All Eras (${allDCount})` : "All Eras";
+    allD.textContent = maxDeckSongs !== null ? `All Eras (${maxDeckSongs})` : "All Eras";
     allD.addEventListener("click", () => {
       setupConfig.decades = [];
       saveSetupConfig();
@@ -529,7 +581,7 @@
       const isSelected = !isTwoDecades && setupConfig.decades.includes(key);
       const count = hasBuckets
         ? countEligibleFromBuckets(setupConfig.edition, setupConfig.genres, [key])
-        : (setupConfig.edition === "normal" && !setupConfig.genres.length ? (healthSummary?.decades?.[key] ?? null) : null);
+        : (setupConfig.edition === "all" && !setupConfig.genres.length ? (healthSummary?.decades?.[key] ?? null) : null);
       btn.className = "chip" + (isSelected ? " selected" : "") + (count === 0 ? " empty-count" : "");
       btn.textContent = count !== null ? `${label} (${count})` : label;
       btn.addEventListener("click", () => {
@@ -543,14 +595,17 @@
     }
 
     if (healthSummary) {
-      $("edition-normal-count").textContent = `${healthSummary.tracksWithYear} hits`;
+      $("edition-all-count").textContent = `${healthSummary.tracksWithYear} hits`;
+      $("edition-normal-count").textContent = `${healthSummary.normalCount ?? healthSummary.tracksWithYear} hits`;
       const gp = healthSummary.guiltyPleasuresCount ?? 400;
       $("edition-guilty-count").textContent = `${gp} hits`;
     }
 
     const totalEligible = countEligibleFromBuckets(setupConfig.edition, setupConfig.genres, activeDecades);
     const estEl = $("pool-estimate");
-    const minNeeded = (setupConfig.mode === "coop" ? 1 : setupConfig.players.length) + setupConfig.targetCards + 4;
+    const minNeeded = setupConfig.mode === "bingo"
+      ? Math.max(16, setupConfig.players.length * 2 + 8)
+      : (setupConfig.mode === "coop" ? 1 : setupConfig.players.length) + setupConfig.targetCards + 4;
     const tagParts = [];
     if (setupConfig.genres.length) {
       tagParts.push(setupConfig.genres.map((g) => GENRES.find((x) => x[0] === g)?.[1] || g).join("/"));
@@ -571,7 +626,8 @@
       estEl.classList.remove("low-pool");
     }
 
-    renderFilterTabs();
+    const hasAnyFilter = setupConfig.genres.length > 0 || (!isTwoDecades && setupConfig.decades.length > 0);
+    $("btn-reset-filters").hidden = !hasAnyFilter;
   }
 
   // ---------- SETUP ROSTER RENDERING ----------
@@ -579,6 +635,7 @@
     const container = $("player-roster");
     const isTwoDecades = setupConfig.mode === "two_decades";
     const hasBuckets = Array.isArray(healthSummary?.filterBuckets);
+    container.classList.toggle("two-decades-roster", isTwoDecades);
     container.replaceChildren();
 
     setupConfig.players.forEach((p, idx) => {
@@ -681,7 +738,7 @@
             ? countEligibleFromBuckets(setupConfig.edition, setupConfig.genres, p.decades)
             : null;
           eraHead.textContent = pairCount !== null
-            ? `✓ ${formatDecadePairLabel(p.decades)} (${pairCount} songs)`
+            ? `✓ ${formatDecadePairLabel(p.decades)} · ${pairCount} songs`
             : `✓ ${formatDecadePairLabel(p.decades)}`;
           eraHead.classList.add("ready");
         } else {
@@ -699,7 +756,13 @@
             ? countEligibleFromBuckets(setupConfig.edition, setupConfig.genres, [d0, d1])
             : null;
           btn.className = "era-pair-btn" + (selected ? " selected" : "") + (cnt === 0 ? " empty-count" : "");
-          btn.textContent = cnt !== null ? `${label} (${cnt})` : label;
+          const lblSpan = document.createElement("span");
+          lblSpan.className = "era-pair-label";
+          lblSpan.textContent = label;
+          const cntSpan = document.createElement("span");
+          cntSpan.className = "era-pair-count";
+          cntSpan.textContent = cnt !== null ? `${cnt} songs` : "—";
+          btn.append(lblSpan, cntSpan);
           btn.addEventListener("click", () => {
             p.decades = [d0, d1];
             saveSetupConfig();
@@ -719,12 +782,19 @@
 
   function syncSetupButtons() {
     const isGuilty = setupConfig.edition === "guilty_pleasures";
+    const isBingo = setupConfig.mode === "bingo";
     document.body.classList.toggle("edition-guilty", isGuilty);
     document.querySelectorAll("#edition-selector .edition-box").forEach((el) => {
       el.classList.toggle("selected", el.dataset.edition === setupConfig.edition);
     });
     document.querySelectorAll("#mode-selector .mode-card").forEach((el) => {
       el.classList.toggle("selected", el.dataset.mode === setupConfig.mode);
+    });
+    $("target-config-block").hidden = isBingo;
+    $("token-config-block").hidden = isBingo;
+    $("bingo-side-block").hidden = !isBingo;
+    document.querySelectorAll("#bingo-side-pills .chip").forEach((el) => {
+      el.classList.toggle("selected", el.dataset.side === setupConfig.bingoSide);
     });
     document.querySelectorAll("#target-pills .chip").forEach((el) => {
       el.classList.toggle("selected", Number(el.dataset.target) === setupConfig.targetCards);
@@ -791,6 +861,7 @@
     const prevTicket = state?.current?.audioTicket || "";
     const prevLabel = state.undoLabel || "last action";
     armedChallengerId = null;
+    bingoEraseMode = false;
     const ok = await sendAction("undo");
     if (ok) {
       playSfx("undo");
@@ -834,8 +905,9 @@
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          edition: cfg.edition || "normal",
+          edition: cfg.edition || "all",
           mode: cfg.mode,
+          bingoSide: cfg.bingoSide || "a",
           targetCards: cfg.targetCards,
           startingTokens: cfg.startingTokens,
           clipSeconds: snapClipSeconds(cfg.clipSeconds),
@@ -847,7 +919,9 @@
       token = res.token;
       state = res.state;
       armedChallengerId = null;
+      bingoEraseMode = false;
       openColorPickerIdx = null;
+      stopBingoTimer(true);
       clearPrefetchCache();
       localStorage.setItem(STORE_KEY, JSON.stringify({ token, savedAt: Date.now() }));
       stopAudio(true);
@@ -940,6 +1014,76 @@
     return el;
   }
 
+  function buildBingoBoardCard(player, interactiveMode, activeColor, eraseMode) {
+    const card = document.createElement("div");
+    const hasBingo = Array.isArray(player.bingoLines) && player.bingoLines.length > 0;
+    const isTied = Array.isArray(state?.bingoTiebreakIds) && state.bingoTiebreakIds.includes(player.id);
+    card.className = "bingo-player-card" + (hasBingo ? " has-bingo" : "");
+    card.style.borderColor = player.color;
+
+    const head = document.createElement("div");
+    head.className = "bingo-card-head";
+    head.appendChild(makeSvgAvatar(player.avatar, player.color, 22));
+
+    const name = document.createElement("span");
+    name.className = "bingo-card-player-name";
+    name.textContent = player.name;
+    head.appendChild(name);
+
+    const marks = (player.bingoBoard || []).flat().filter((c) => c.marked).length;
+    const badge = document.createElement("span");
+    badge.className = "bingo-card-badge" + (hasBingo ? " winner" : "");
+    badge.textContent = hasBingo ? (isTied ? "⚡ TIED" : "🎉 BINGO!") : `✕ ${marks}`;
+    head.appendChild(badge);
+    card.appendChild(head);
+
+    const winCoords = new Set();
+    for (const line of player.bingoLines || []) {
+      for (const [r, c] of line) {
+        winCoords.add(`${r}:${c}`);
+      }
+    }
+    const markedThisRound = state?.current?.markedThisRound?.[player.id] || null;
+
+    const grid = document.createElement("div");
+    grid.className = "bingo-grid";
+    for (const row of player.bingoBoard || []) {
+      for (const cell of row) {
+        const isWinCell = winCoords.has(`${cell.r}:${cell.c}`);
+        const isThisRound = Boolean(markedThisRound && markedThisRound[0] === cell.r && markedThisRound[1] === cell.c);
+        const canMark = interactiveMode === "mark" && !eraseMode && cell.color === activeColor && (!cell.marked || isThisRound);
+        const canErase = interactiveMode === "mark" && eraseMode && cell.marked;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "bingo-cell bingo-c-" + cell.color +
+          (cell.marked ? " marked" : "") +
+          (isWinCell ? " win-cell" : "") +
+          (isThisRound ? " just-marked" : "") +
+          (canMark ? " target-cell" : "") +
+          (canErase ? " erase-target" : "");
+        btn.disabled = !(canMark || canErase);
+        btn.textContent = cell.marked ? "✕" : "";
+
+        if (canMark) {
+          btn.title = isThisRound ? "Tap to unmark" : `Mark ${cell.color} for ${player.name}`;
+          btn.addEventListener("click", () => {
+            sendAction("bingo_mark", { playerId: player.id, row: cell.r, col: cell.c });
+          });
+        } else if (canErase) {
+          btn.title = `Erase ${player.name}'s mark`;
+          btn.addEventListener("click", async () => {
+            const ok = await sendAction("bingo_erase", { targetPlayerId: player.id, row: cell.r, col: cell.c });
+            if (ok) bingoEraseMode = false;
+          });
+        }
+        grid.appendChild(btn);
+      }
+    }
+    card.appendChild(grid);
+    return card;
+  }
+
   function renderScoreboard() {
     const strip = $("scoreboard-strip");
     strip.replaceChildren();
@@ -959,24 +1103,140 @@
 
       const cards = document.createElement("span");
       cards.className = "score-cards-count";
-      const count = state.mode === "coop" ? state.players[0].timeline.length : p.timeline.length;
-      cards.textContent = `${count}/${state.targetCards}`;
+      if (state.mode === "bingo") {
+        const marks = (p.bingoBoard || []).flat().filter((c) => c.marked).length;
+        const lines = (p.bingoLines || []).length;
+        cards.textContent = lines > 0 ? `🎉${marks}` : `✕${marks}`;
+        meta.append(name, cards);
+      } else {
+        const count = state.mode === "coop" ? state.players[0].timeline.length : p.timeline.length;
+        cards.textContent = `${count}/${state.targetCards}`;
 
-      const toks = document.createElement("span");
-      toks.className = "score-tok-count";
-      toks.textContent = `🪙${state.mode === "coop" ? state.sharedTokens : p.tokens}`;
+        const toks = document.createElement("span");
+        toks.className = "score-tok-count";
+        toks.textContent = `🪙${state.mode === "coop" ? state.sharedTokens : p.tokens}`;
 
-      meta.append(name, cards, toks);
-      if (state.mode === "two_decades" && Array.isArray(p.decades) && p.decades.length === 2) {
-        const era = document.createElement("span");
-        era.className = "score-era-tag";
-        era.textContent = formatDecadePairLabel(p.decades);
-        meta.appendChild(era);
+        meta.append(name, cards, toks);
+        if (state.mode === "two_decades" && Array.isArray(p.decades) && p.decades.length === 2) {
+          const era = document.createElement("span");
+          era.className = "score-era-tag";
+          era.textContent = formatDecadePairLabel(p.decades);
+          meta.appendChild(era);
+        }
       }
       btn.appendChild(meta);
       btn.addEventListener("click", () => openPeekModal(p));
       strip.appendChild(btn);
     });
+  }
+
+  function renderBingoStage() {
+    const s = state;
+    const cur = s.current;
+    const activePlayer = s.players[s.activePlayerIndex];
+    const side = s.bingoSide || "a";
+    const isSpin = s.phase === "bingo_spin";
+    const isListen = s.phase === "bingo_listen";
+    const isReveal = s.phase === "bingo_reveal";
+
+    $("bingo-round-title").textContent = `🪩 Hitster Bingo · Round ${s.round}`;
+    $("bingo-side-badge").textContent = side === "b" ? "SIDE B · EXPERT" : "SIDE A · CLASSIC";
+    const tieIds = s.bingoTiebreakIds || [];
+    $("bingo-tie-badge").hidden = tieIds.length === 0;
+
+    syncUndoButton("btn-undo-bingo", "undo-label-bingo");
+
+    $("bingo-spin-box").hidden = !isSpin;
+    $("bingo-listen-box").hidden = !isListen;
+    $("bingo-reveal-box").hidden = !isReveal;
+
+    if (isSpin) {
+      $("bingo-spinner-prompt").textContent = tieIds.length
+        ? `⚡ Sudden-Death Tie-Breaker! ${activePlayer.name} spins!`
+        : `${activePlayer.name}'s turn to spin the Disco Ball!`;
+      const leg = $("bingo-legend-row");
+      leg.replaceChildren();
+      for (const [col, label] of BINGO_SIDE_META[side] || BINGO_SIDE_META.a) {
+        const pill = document.createElement("span");
+        pill.className = "bingo-legend-pill bingo-c-" + col;
+        pill.textContent = label;
+        leg.appendChild(pill);
+      }
+    }
+
+    if (isListen && cur.bingoCategory) {
+      const cat = cur.bingoCategory;
+      const banner = $("bingo-cat-banner");
+      banner.className = "bingo-cat-banner bingo-border-" + cat.color;
+      const cpill = $("bingo-cat-color-pill");
+      cpill.className = "bingo-cat-color-pill bingo-c-" + cat.color;
+      cpill.textContent = cat.color.toUpperCase();
+      $("bingo-cat-name").textContent = cat.name;
+      $("bingo-cat-prompt").textContent = cat.prompt;
+
+      if (bingoTimerTicket !== cur.audioTicket) {
+        bingoTimerTicket = cur.audioTicket || "";
+        stopBingoTimer(true);
+      } else {
+        updateBingoTimerUi();
+      }
+
+      const lBoards = $("bingo-listen-boards");
+      lBoards.replaceChildren();
+      s.players.forEach((p) => {
+        lBoards.appendChild(buildBingoBoardCard(p, "view", cat.color, false));
+      });
+    }
+
+    if (isReveal && cur.reveal) {
+      stopBingoTimer(false);
+      const rev = cur.reveal;
+      const cat = cur.bingoCategory || {};
+      const pills = $("bingo-answer-pills");
+      pills.replaceChildren();
+      const infoPills = [
+        [`${rev.year}`, "gold"],
+        [rev.decade, "cyan"],
+        [rev.before2000 ? "Before 2000" : "2000 or Later", "pink"],
+        [`${rev.title} — ${rev.artist}`, "neutral"]
+      ];
+      for (const [txt, cls] of infoPills) {
+        const sp = document.createElement("span");
+        sp.className = "bingo-ans-pill " + cls;
+        sp.textContent = txt;
+        pills.appendChild(sp);
+      }
+
+      $("bingo-mark-hint").textContent = bingoEraseMode
+        ? "🎯 Tap any marked ✕ on an opponent's board to erase it!"
+        : `Tap a glowing ${(cat.color || "").toUpperCase()} square on every player who answered right!`;
+
+      const eraseBar = $("bingo-erase-bar");
+      eraseBar.hidden = !cat.exactBonus;
+      if (cat.exactBonus) {
+        const eBtn = $("btn-bingo-erase-mode");
+        eBtn.classList.toggle("active", bingoEraseMode);
+        eBtn.textContent = bingoEraseMode
+          ? "✕ Cancel Erase Mode (return to marking)"
+          : "🎯 EXACT YEAR BONUS: Erase 1 Opponent's ✕";
+      }
+
+      const rBoards = $("bingo-reveal-boards");
+      rBoards.replaceChildren();
+      s.players.forEach((p) => {
+        rBoards.appendChild(buildBingoBoardCard(p, "mark", cat.color, bingoEraseMode));
+      });
+
+      const winners = s.players.filter((p) => (p.bingoLines || []).length > 0);
+      const nextBtn = $("btn-bingo-next");
+      if (winners.length === 1) {
+        nextBtn.textContent = `CROWN ${winners[0].name.toUpperCase()} BINGO 🏆`;
+      } else if (winners.length > 1) {
+        nextBtn.textContent = "SUDDEN DEATH TIE-BREAKER ⚡";
+      } else {
+        nextBtn.textContent = "NEXT ROUND →";
+      }
+    }
   }
 
   function renderTimeline() {
@@ -1230,15 +1490,10 @@
           nm.textContent = p.name;
           const st = document.createElement("div");
           st.className = "steal-player-status";
-          if (existing) {
-            st.textContent = `✓ Placed · Tap to cancel`;
-          } else if (isArmed) {
-            st.textContent = `⚡ TAP A GAP ABOVE`;
-          } else if (p.tokens < 1) {
-            st.textContent = `No coins left`;
-          } else {
-            st.textContent = `Tap to steal (−1 🪙)`;
-          }
+          if (existing) st.textContent = "✓ Placed · Tap to cancel";
+          else if (isArmed) st.textContent = "⚡ TAP A GAP ABOVE";
+          else if (p.tokens < 1) st.textContent = "No coins left";
+          else st.textContent = "Tap to steal (−1 🪙)";
           info.append(nm, st);
 
           const coinPill = document.createElement("span");
@@ -1318,9 +1573,7 @@
           nm.textContent = p.name;
           const st = document.createElement("div");
           st.className = "steal-player-status";
-          st.textContent = isChosen
-            ? "✓ Stealing 1 🪙 · Tap to undo"
-            : "Tap to steal 1 🪙";
+          st.textContent = isChosen ? "✓ Stealing 1 🪙 · Tap to undo" : "Tap to steal 1 🪙";
           info.append(nm, st);
 
           const coinPill = document.createElement("span");
@@ -1344,9 +1597,7 @@
           : `+1 🪙 ${activePlayer.name.toUpperCase()} KNEW IT`;
       } else {
         bonusBtn.classList.toggle("active", Boolean(rev.artistTitleOk));
-        $("bonus-btn-label").textContent = rev.artistTitleOk
-          ? "✓ KNEW SONG"
-          : "✗ MISSED SONG";
+        $("bonus-btn-label").textContent = rev.artistTitleOk ? "✓ KNEW SONG" : "✗ MISSED SONG";
       }
 
       syncUndoButton("btn-undo-reveal", "undo-label-reveal");
@@ -1364,24 +1615,29 @@
     const s = state;
     const cur = s.current;
     const activePlayer = s.players[s.activePlayerIndex];
+    const isBingo = s.mode === "bingo";
 
-    const isGuiltyGame = s.edition === "guilty_pleasures";
-    document.body.classList.toggle("edition-guilty", isGuiltyGame);
-    $("hud-edition-badge").textContent = isGuiltyGame ? "GUILTY" : "NORMAL";
-    const modeLabel = s.mode === "two_decades" ? "2 DECADES" : s.mode.toUpperCase();
+    const ed = s.edition || "all";
+    document.body.classList.toggle("edition-guilty", ed === "guilty_pleasures");
+    $("hud-edition-badge").textContent = ed === "guilty_pleasures" ? "GUILTY" : ed === "normal" ? "NORMAL" : "ALL DECKS";
+    const modeLabel = s.mode === "two_decades" ? "2 DECADES" : isBingo ? "BINGO" : s.mode.toUpperCase();
     $("hud-mode-badge").textContent = modeLabel;
     $("hud-mode-badge").hidden = s.mode === "original";
 
     $("turn-avatar").replaceChildren(makeSvgAvatar(activePlayer.avatar, activePlayer.color, 26));
     $("turn-title").textContent = activePlayer.name;
-    const eraText = s.mode === "two_decades" && activePlayer.decades?.length === 2
-      ? ` · ${formatDecadePairLabel(activePlayer.decades)}`
-      : "";
-    $("turn-meta").textContent = `🪙 ${s.mode === "coop" ? s.sharedTokens : activePlayer.tokens} · R${s.round}${eraText}`;
+    if (isBingo) {
+      $("turn-meta").textContent = `🪩 R${s.round} · Side ${(s.bingoSide || "a").toUpperCase()}`;
+    } else {
+      const eraText = s.mode === "two_decades" && activePlayer.decades?.length === 2
+        ? ` · ${formatDecadePairLabel(activePlayer.decades)}`
+        : "";
+      $("turn-meta").textContent = `🪙 ${s.mode === "coop" ? s.sharedTokens : activePlayer.tokens} · R${s.round}${eraText}`;
+    }
     $("hud-turn-pill").style.borderColor = activePlayer.color;
     $("deck-left-pill").textContent = `${s.remainingDeck} left`;
 
-    const isRevealed = s.phase === "revealed";
+    const isRevealed = s.phase === "revealed" || s.phase === "bingo_reveal";
     $("turntable-deck").hidden = isRevealed;
     $("reveal-card-hero").hidden = !isRevealed;
     $("expert-year-box").hidden = s.mode !== "expert" || isRevealed;
@@ -1408,26 +1664,56 @@
       }
     }
 
+    $("timeline-header").hidden = isBingo;
+    $("timeline-scroller").hidden = isBingo;
+    $("bingo-stage").hidden = !isBingo;
+
     renderScoreboard();
-    renderTimeline();
-    renderDocks();
+    if (isBingo) {
+      $("listening-dock").hidden = true;
+      $("challenge-dock").hidden = true;
+      $("reveal-dock").hidden = true;
+      renderBingoStage();
+    } else {
+      stopBingoTimer(true);
+      renderTimeline();
+      renderDocks();
+    }
 
     const wantedKey = cur.audioTicket + ":1";
     if (!isRevealed) {
       if (currentAudioKey !== wantedKey) {
         stopAudio(true);
       }
-      prefetchAudio(cur.audioTicket).catch(() => {});
+      if (!isBingo || s.phase === "bingo_listen") {
+        prefetchAudio(cur.audioTicket).catch(() => {});
+      }
     }
   }
 
   function renderVictory() {
     stopAudio(true);
+    stopBingoTimer(true);
     clearPrefetchCache();
     const s = state;
     const winner = s.players.find((p) => p.id === s.winnerId) || s.players[0];
-    $("victory-winner-name").textContent = s.mode === "coop" ? "Team Victory!" : `${winner.name} Wins!`;
-    $("victory-sub").textContent = `${winner.timeline.length} cards in ${s.round} rounds`;
+    $("victory-winner-name").textContent = s.mode === "coop"
+      ? "Team Victory!"
+      : s.mode === "bingo"
+        ? `🪩 BINGO! ${winner.name} Wins!`
+        : `${winner.name} Wins!`;
+
+    const tl = $("victory-timeline");
+    tl.replaceChildren();
+
+    if (s.mode === "bingo") {
+      const wMarks = (winner.bingoBoard || []).flat().filter((c) => c.marked).length;
+      $("victory-sub").textContent = `Completed Bingo in ${s.round} rounds · ${wMarks} squares marked`;
+      tl.appendChild(buildBingoBoardCard(winner, "view", "", false));
+    } else {
+      $("victory-sub").textContent = `${winner.timeline.length} cards in ${s.round} rounds`;
+      winner.timeline.forEach((c) => tl.appendChild(buildTimelineCard(c, false)));
+    }
 
     const undoVic = $("btn-undo-victory");
     undoVic.hidden = !s.undoAvailable;
@@ -1435,23 +1721,31 @@
       undoVic.textContent = `↩ ${s.undoLabel || "Undo Last Turn"}`;
     }
 
-    const tl = $("victory-timeline");
-    tl.replaceChildren();
-    winner.timeline.forEach((c) => tl.appendChild(buildTimelineCard(c, false)));
-
     const st = $("victory-standings");
     st.replaceChildren();
-    const sorted = [...s.players].sort((a, b) => (b.timeline.length - a.timeline.length) || (b.tokens - a.tokens));
+    const sorted = s.mode === "bingo"
+      ? [...s.players].sort((a, b) =>
+          ((b.bingoLines || []).length - (a.bingoLines || []).length) ||
+          ((b.stats?.bingoMarks || 0) - (a.stats?.bingoMarks || 0))
+        )
+      : [...s.players].sort((a, b) => (b.timeline.length - a.timeline.length) || (b.tokens - a.tokens));
+
     sorted.forEach((p, rank) => {
       const card = document.createElement("div");
       card.className = "standing-card";
       card.style.borderColor = p.color;
       const head = document.createElement("strong");
-      head.textContent = `#${rank + 1} ${p.name} — ${p.timeline.length} cards`;
       const meta = document.createElement("div");
       meta.className = "muted-text";
-      const coinSt = p.stats.coinSteals ? ` · Coin Steals: ${p.stats.coinSteals}` : "";
-      meta.textContent = `🪙 ${p.tokens} · Card Steals: ${p.stats.steals}${coinSt}`;
+      if (s.mode === "bingo") {
+        const marks = (p.bingoBoard || []).flat().filter((c) => c.marked).length;
+        head.textContent = `#${rank + 1} ${p.name} — ${marks} squares`;
+        meta.textContent = `Bingo lines: ${(p.bingoLines || []).length}`;
+      } else {
+        head.textContent = `#${rank + 1} ${p.name} — ${p.timeline.length} cards`;
+        const coinSt = p.stats.coinSteals ? ` · Coin Steals: ${p.stats.coinSteals}` : "";
+        meta.textContent = `🪙 ${p.tokens} · Card Steals: ${p.stats.steals}${coinSt}`;
+      }
       card.append(head, meta);
       st.appendChild(card);
     });
@@ -1485,15 +1779,22 @@
   }
 
   function openPeekModal(player) {
-    const timeline = state.mode === "coop" ? state.players[0].timeline : player.timeline;
-    const eraStr = state.mode === "two_decades" && player.decades?.length === 2
-      ? ` · ${formatDecadePairLabel(player.decades)}`
-      : "";
-    $("peek-title").textContent = `${player.name}'s Timeline`;
-    $("peek-meta").textContent = `${timeline.length}/${state.targetCards} cards · 🪙 ${state.mode === "coop" ? state.sharedTokens : player.tokens}${eraStr}`;
     const wrap = $("peek-cards");
     wrap.replaceChildren();
-    timeline.forEach((c) => wrap.appendChild(buildTimelineCard(c, false)));
+    if (state.mode === "bingo") {
+      const marks = (player.bingoBoard || []).flat().filter((c) => c.marked).length;
+      $("peek-title").textContent = `${player.name}'s Bingo Card`;
+      $("peek-meta").textContent = `${marks} squares marked · ${(player.bingoLines || []).length} Bingo lines`;
+      wrap.appendChild(buildBingoBoardCard(player, "view", "", false));
+    } else {
+      const timeline = state.mode === "coop" ? state.players[0].timeline : player.timeline;
+      const eraStr = state.mode === "two_decades" && player.decades?.length === 2
+        ? ` · ${formatDecadePairLabel(player.decades)}`
+        : "";
+      $("peek-title").textContent = `${player.name}'s Timeline`;
+      $("peek-meta").textContent = `${timeline.length}/${state.targetCards} cards · 🪙 ${state.mode === "coop" ? state.sharedTokens : player.tokens}${eraStr}`;
+      timeline.forEach((c) => wrap.appendChild(buildTimelineCard(c, false)));
+    }
     $("modal-peek").showModal();
   }
 
@@ -1517,7 +1818,7 @@
   $("edition-selector").addEventListener("click", (e) => {
     const box = e.target.closest(".edition-box");
     if (!box) return;
-    setupConfig.edition = box.dataset.edition === "guilty_pleasures" ? "guilty_pleasures" : "normal";
+    setupConfig.edition = box.dataset.edition || "all";
     saveSetupConfig();
     syncSetupButtons();
     renderFilterChips();
@@ -1528,13 +1829,18 @@
     const card = e.target.closest(".mode-card");
     if (!card) return;
     setupConfig.mode = card.dataset.mode;
-    if (setupConfig.mode === "two_decades" && activeFilterTab === "decades") {
-      activeFilterTab = "genres";
-    }
     saveSetupConfig();
     syncSetupButtons();
     renderRoster();
     renderFilterChips();
+  });
+
+  $("bingo-side-pills").addEventListener("click", (e) => {
+    const chip = e.target.closest(".chip");
+    if (!chip) return;
+    setupConfig.bingoSide = chip.dataset.side === "b" ? "b" : "a";
+    saveSetupConfig();
+    syncSetupButtons();
   });
 
   $("target-pills").addEventListener("click", (e) => {
@@ -1562,13 +1868,6 @@
     syncSetupButtons();
   });
 
-  document.querySelector(".filter-tabs").addEventListener("click", (e) => {
-    const tab = e.target.closest(".filter-tab");
-    if (!tab) return;
-    activeFilterTab = tab.dataset.tab === "decades" ? "decades" : "genres";
-    renderFilterTabs();
-  });
-
   $("btn-reset-filters").addEventListener("click", () => {
     setupConfig.genres = [];
     if (setupConfig.mode !== "two_decades") setupConfig.decades = [];
@@ -1583,6 +1882,10 @@
   $("btn-play-pause").addEventListener("click", async () => {
     const cur = state?.current;
     if (!cur?.audioTicket) return;
+    if (state?.mode === "bingo" && state?.phase === "bingo_spin") {
+      toast("Spin the Disco Ball first to reveal the category!");
+      return;
+    }
     const key = cur.audioTicket + ":1";
     if (currentAudioKey === key && currentBlobUrl) {
       if (audioEl.paused) {
@@ -1598,6 +1901,10 @@
   $("btn-replay").addEventListener("click", async () => {
     const cur = state?.current;
     if (!cur?.audioTicket) return;
+    if (state?.mode === "bingo" && state?.phase === "bingo_spin") {
+      toast("Spin the Disco Ball first!");
+      return;
+    }
     const key = cur.audioTicket + ":1";
     if (currentAudioKey === key && currentBlobUrl) {
       audioEl.currentTime = 0;
@@ -1607,6 +1914,7 @@
     }
   });
 
+  // Standard timeline controls
   $("btn-skip-song").addEventListener("click", async () => {
     stopAudio(true);
     armedChallengerId = null;
@@ -1627,6 +1935,7 @@
   $("btn-undo-challenge").addEventListener("click", performUndo);
   $("btn-undo-reveal").addEventListener("click", performUndo);
   $("btn-undo-victory").addEventListener("click", performUndo);
+  $("btn-undo-bingo").addEventListener("click", performUndo);
 
   $("btn-reveal-now").addEventListener("click", async () => {
     armedChallengerId = null;
@@ -1644,6 +1953,50 @@
     stopAudio(true);
     armedChallengerId = null;
     await sendAction("next_turn");
+  });
+
+  // Bingo controls
+  $("btn-bingo-spin").addEventListener("click", async () => {
+    if (busy) return;
+    const ball = $("bingo-disco-ball");
+    ball.classList.add("spinning");
+    playSfx("spin");
+    setTimeout(async () => {
+      ball.classList.remove("spinning");
+      await sendAction("bingo_spin");
+    }, 360);
+  });
+
+  $("btn-bingo-timer").addEventListener("click", () => {
+    if (bingoTimerRunning) {
+      stopBingoTimer(false);
+    } else if (bingoTimerSec === 0) {
+      startBingoTimer(true);
+    } else {
+      startBingoTimer(false);
+    }
+  });
+
+  $("btn-bingo-reveal").addEventListener("click", async () => {
+    stopBingoTimer(false);
+    bingoEraseMode = false;
+    const ok = await sendAction("bingo_reveal");
+    if (ok) playSfx("lock");
+  });
+
+  $("btn-bingo-erase-mode").addEventListener("click", () => {
+    bingoEraseMode = !bingoEraseMode;
+    renderBingoStage();
+  });
+
+  $("btn-bingo-next").addEventListener("click", async () => {
+    stopAudio(true);
+    stopBingoTimer(true);
+    bingoEraseMode = false;
+    const ok = await sendAction("bingo_next");
+    if (ok && state?.phase === "finished") {
+      playSfx("win");
+    }
   });
 
   $("btn-year-minus").addEventListener("click", () => {
@@ -1678,6 +2031,7 @@
 
   $("btn-end-game").addEventListener("click", () => {
     stopAudio(true);
+    stopBingoTimer(true);
     clearPrefetchCache();
     state = null;
     token = "";
@@ -1695,8 +2049,9 @@
     }));
     startNewGame({
       ...setupConfig,
-      edition: state.edition || setupConfig.edition || "normal",
+      edition: state.edition || setupConfig.edition || "all",
       mode: state.mode,
+      bingoSide: state.bingoSide || setupConfig.bingoSide || "a",
       targetCards: state.targetCards,
       clipSeconds: snapClipSeconds(state.clipSeconds),
       genres: state.genres,
@@ -1707,6 +2062,7 @@
 
   $("btn-back-setup").addEventListener("click", () => {
     stopAudio(true);
+    stopBingoTimer(true);
     clearPrefetchCache();
     state = null;
     token = "";
@@ -1749,7 +2105,7 @@
 
   let resizeTimer = null;
   window.addEventListener("resize", () => {
-    if (!state || state.phase === "finished" || !lastTimelineCounts) return;
+    if (!state || state.phase === "finished" || state.mode === "bingo" || !lastTimelineCounts) return;
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       applyTimelineDensity($("timeline-track"), lastTimelineCounts.cardCount, lastTimelineCounts.slotCount);

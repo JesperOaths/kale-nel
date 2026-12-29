@@ -713,6 +713,7 @@ def catalog_summary(
         return {
             "totalTracks": 0,
             "tracksWithYear": 0,
+            "normalCount": 0,
             "guiltyPleasuresCount": 0,
             "guiltyPleasuresDatabaseTotal": len(guilty_keys),
             "genres": {},
@@ -730,10 +731,11 @@ def catalog_summary(
     genres: Counter[str] = Counter()
     decades: Counter[str] = Counter()
     sources: Counter[str] = Counter()
-    bucket_counts: Counter[tuple[str, tuple[str, ...], bool]] = Counter()
+    bucket_counts: Counter[tuple[str, tuple[str, ...], bool, bool]] = Counter()
     seen_identities: set[tuple[str, str]] = set()
     tracks_dir_path = Path(tracks_dir) if tracks_dir is not None else None
     playable_with_year = 0
+    normal_count = 0
 
     for r in rows:
         sha = r["sha256"]
@@ -741,31 +743,38 @@ def catalog_summary(
             mp3_path = tracks_dir_path / f"{sha}.mp3"
             if not mp3_path.is_file() or mp3_path.is_symlink():
                 continue
+        k = (norm(r["artist"]), norm(r["title"]))
+        if k in seen_identities:
+            continue
+        seen_identities.add(k)
+
         playable_with_year += 1
         y = int(r["year"])
         decade_str = str((y // 10) * 10)
         decades[decade_str] += 1
         sources[str(r["year_source"] or "unknown")] += 1
+        catalog_id = str(r["catalog_id"] or "")
         t_genres = enrich_track_genres(
-            r["artist"], json.loads(r["genres_json"] or "[]"), r["catalog_id"] or ""
+            r["artist"], json.loads(r["genres_json"] or "[]"), catalog_id
         )
         for g in t_genres:
             genres[str(g)] += 1
-        k = (norm(r["artist"]), norm(r["title"]))
+        is_normal = not catalog_id.startswith("prutster-guilty:")
+        if is_normal:
+            normal_count += 1
         is_gp = bool(guilty_keys and k in guilty_keys)
         if is_gp:
             matched_guilty.add(k)
-        if k not in seen_identities:
-            seen_identities.add(k)
-            bucket_counts[(decade_str, tuple(t_genres), is_gp)] += 1
+        bucket_counts[(decade_str, tuple(t_genres), is_normal, is_gp)] += 1
 
     filter_buckets = [
-        {"d": d, "g": list(gs), "gp": gp, "n": n}
-        for (d, gs, gp), n in sorted(bucket_counts.items())
+        {"d": d, "g": list(gs), "nm": nm, "gp": gp, "n": n}
+        for (d, gs, nm, gp), n in sorted(bucket_counts.items())
     ]
     return {
         "totalTracks": int(total),
         "tracksWithYear": playable_with_year,
+        "normalCount": normal_count,
         "guiltyPleasuresCount": len(matched_guilty),
         "guiltyPleasuresDatabaseTotal": len(guilty_keys),
         "genres": dict(genres.most_common()),
