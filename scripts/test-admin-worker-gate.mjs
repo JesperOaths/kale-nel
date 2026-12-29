@@ -36,7 +36,7 @@ function env(extra = {}) {
         if (url.pathname === '/shop/store.js') return new Response('window.__SHOP_STATIC_FIRST__=true;', { status: 200, headers: { 'Content-Type': 'application/javascript' } });
         if (url.pathname === '/league/index.html') return new Response('<!doctype html><title>Bruisienator · League analysis</title>', { status: 200, headers: { 'Content-Type': 'text/html' } });
         if (url.pathname === '/league/app.js') return new Response('window.__LEAGUE_PUBLIC__=true;', { status: 200, headers: { 'Content-Type': 'application/javascript' } });
-        if (url.pathname === '/prutster/index.html') return new Response('<!doctype html><title>Prutster · Hitster</title>', { status: 200, headers: { 'Content-Type': 'text/html' } });
+        if (url.pathname === '/prutster/index.html') return new Response('<!doctype html><title>Prutster · Music Timeline Party</title>', { status: 200, headers: { 'Content-Type': 'text/html' } });
         if (url.pathname === '/prutster/app.js') return new Response('window.__PRUTSTER__=true;', { status: 200, headers: { 'Content-Type': 'application/javascript' } });
         if (url.pathname === '/VERSION') return new Response(FRONTEND_VERSION, { status: 200, headers: { 'Content-Type': 'text/plain' } });
         return new Response('missing', { status: 404 });

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for Prutster Hitster rules, anti-spoiler guarantees, and MP3 slicing."""
+"""Unit tests for Prutster rules, anti-spoiler guarantees, and MP3 slicing."""
 from __future__ import annotations
 
 from contextlib import closing

@@ -34,7 +34,7 @@ class GameError(ValueError):
 
 
 def _generate_bingo_board() -> list[list[dict]]:
-    """Build a randomized 5x5 Hitster Bingo grid (Latin square of the 5 category colors)."""
+    """Build a randomized 5x5 Bingo grid (Latin square of the 5 category colors)."""
     base = list(BINGO_COLORS)
     random.shuffle(base)
     row_shifts = list(range(5))

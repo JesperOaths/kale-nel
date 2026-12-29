@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Authoritative Hitster-rules game engine for Prutster on S21."""
+"""Authoritative game engine for Prutster on S21."""
 from __future__ import annotations
 
 from contextlib import closing
@@ -103,7 +103,7 @@ def resolve_cover_for_revealed(spotify_uri: str, artist: str, title: str) -> str
 
 
 def is_chronological_valid(timeline: list[dict], slot_index: int, year: int) -> bool:
-    """Official Hitster tie-friendly placement: matching an adjacent card's year is valid."""
+    """Tie-friendly placement: matching an adjacent card's year is valid."""
     if not 0 <= slot_index <= len(timeline):
         return False
     left_ok = slot_index == 0 or year >= int(timeline[slot_index - 1]["year"])
@@ -145,7 +145,7 @@ def _validate_adjacent_decades(raw_decades) -> list[str]:
 
 
 class PrutsterEngine:
-    """Stateful, SQLite-backed Hitster/Prutster engine running on S21."""
+    """Stateful, SQLite-backed Prutster engine running on S21."""
 
     def __init__(
         self,
@@ -455,7 +455,7 @@ class PrutsterEngine:
             min_needed = 16
             if len(pool) < min_needed:
                 raise GameError(
-                    f"Only {len(pool)} year-verified songs match these filters (need at least {min_needed} for Hitster Bingo)."
+                    f"Only {len(pool)} year-verified songs match these filters (need at least {min_needed} for Bingo)."
                 )
         else:
             starter_count = 1 if mode == "coop" else len(players)
