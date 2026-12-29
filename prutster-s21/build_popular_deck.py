@@ -29,12 +29,12 @@ S21_DUMP = Path(
 
 DECADE_TARGETS = {
     1960: 50,
-    1970: 85,
+    1970: 84,
     1980: 115,
-    1990: 125,
+    1990: 124,
     2000: 130,
-    2010: 105,
-    2020: 90,
+    2010: 106,
+    2020: 91,
 }
 
 # Exact 83 tracks already matched & added to Spotify playlist "Prutster Popular — Top Hits" (Vol. 1).
@@ -280,7 +280,6 @@ SONGS: list[tuple[int, int, str, str, str]] = [
     (1970, 1976, "disco", "The Trammps", "Disco Inferno"),
     (1970, 1979, "rock", "The Clash", "London Calling"),
     (1970, 1977, "rock", "Sex Pistols", "God Save The Queen"),
-    (1970, 1976, "rock", "Thin Lizzy", "The Boys Are Back in Town"),
     (1970, 1978, "disco", "Patrick Hernandez", "Born to Be Alive"),
     (1970, 1972, "soul", "The O'Jays", "Love Train"),
     (1970, 1978, "rock", "The Cars", "Just What I Needed"),
@@ -431,7 +430,6 @@ SONGS: list[tuple[int, int, str, str, str]] = [
     (1990, 1999, "rnb", "TLC", "No Scrubs"),
     (1990, 1994, "rnb", "TLC", "Waterfalls"),
     (1990, 1999, "rnb", "Destiny's Child", "Say My Name"),
-    (1990, 1994, "rnb", "Boyz II Men", "I'll Make Love to You"),
     (1990, 1992, "indie", "Radiohead", "Creep"),
     (1990, 1991, "indie", "R.E.M.", "Losing My Religion"),
     (1990, 1991, "metal", "Metallica", "Enter Sandman"),
@@ -772,6 +770,7 @@ SONGS: list[tuple[int, int, str, str, str]] = [
     (2010, 2013, "soul", "John Legend", "All of Me"),
     (2010, 2010, "hiphop", "Nicki Minaj", "Super Bass"),
     (2010, 2015, "hiphop", "Wiz Khalifa", "See You Again"),
+    (2010, 2014, "pop", "George Ezra", "Budapest"),
 
     # ======================== 2020s (90) ========================
     (2020, 2020, "pop", "Dua Lipa", "Levitating"),
@@ -865,6 +864,7 @@ SONGS: list[tuple[int, int, str, str, str]] = [
     (2020, 2024, "electronic", "Artemas", "i like the way you kiss me"),
     (2020, 2024, "folk", "Myles Smith", "Stargazing"),
     (2020, 2022, "latin", "ROSALÍA", "DESPECHÁ"),
+    (2020, 2024, "pop", "Lola Young", "Messy"),
 ]
 
 
