@@ -8,7 +8,7 @@
   <script>window.GEJAST_PAGE_VERSION='v817';</script>
   <title>Prutster · Music Timeline Party</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23120a22' stroke='%23ffb830' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%23ff4d6d'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23120a22'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=20261229b13">
+  <link rel="stylesheet" href="./style.css?v=20261229b14">
 </head>
 <body>
   <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
@@ -21,13 +21,19 @@
           <img src="./assets/prutster-hero.jpg" alt="Prutster" class="setup-thumb">
           <div>
             <h1 class="brand-title">PRUTSTER</h1>
-            <div class="brand-tag">GALAXY S21 MUSIC TIMELINE</div>
+            <div class="brand-tag">MUSIC TIMELINE PARTY</div>
           </div>
         </div>
-        <div id="s21-status-pill" class="s21-pill s21-checking">
-          <span class="s21-dot"></span>
-          <span id="s21-status-text">Connecting S21…</span>
-          <button id="btn-retry-s21" class="btn-mini" type="button" hidden>Retry</button>
+        <div class="setup-top-actions">
+          <button id="btn-rules-open" class="btn-rules-pill" type="button">
+            <span class="rules-pill-ico" aria-hidden="true">📖</span>
+            <span>How to Play</span>
+          </button>
+          <div id="s21-status-pill" class="s21-pill s21-checking">
+            <span class="s21-dot"></span>
+            <span id="s21-status-text">Connecting library…</span>
+            <button id="btn-retry-s21" class="btn-mini" type="button" hidden>Retry</button>
+          </div>
         </div>
       </header>
 
@@ -175,23 +181,28 @@
             </div>
 
             <div class="filter-section">
-              <div class="filter-group-label">Genres</div>
-              <div id="genre-chips" class="filter-chips"></div>
+              <div class="filter-section-head">
+                <span class="filter-group-label">Genres</span>
+                <button id="btn-all-genres" class="filter-all-btn selected" type="button">All Genres</button>
+              </div>
+              <div id="genre-chips" class="filter-grid filter-grid-genres"></div>
             </div>
 
             <div class="filter-section">
-              <div class="filter-group-label">Decades</div>
+              <div class="filter-section-head">
+                <span class="filter-group-label">Decades</span>
+                <button id="btn-all-decades" class="filter-all-btn selected" type="button">All Eras</button>
+              </div>
               <div id="decades-two-mode-note" class="filter-mode-note" hidden>
                 In <strong>Two Decades</strong> mode, each player selects their own 2 adjacent decades on their player card above.
               </div>
-              <div id="decade-chips" class="filter-chips"></div>
+              <div id="decade-chips" class="filter-grid filter-grid-decades"></div>
             </div>
           </div>
         </div>
       </section>
 
       <footer class="setup-footer">
-        <button id="btn-rules-open" class="btn btn-outline btn-lg" type="button">? Rules</button>
         <button id="btn-start-game" class="btn btn-primary btn-xxl setup-start-btn" type="button">START GAME</button>
       </footer>
       <span class="version-watermark muted-text" data-version-watermark>v817 - Made by Bruis</span>
@@ -218,7 +229,7 @@
         <div class="hud-tools">
           <button id="btn-sfx-toggle" class="icon-btn" type="button" title="Toggle Sound Effects" aria-label="Toggle Sound Effects">🔊</button>
           <button id="btn-fullscreen" class="icon-btn" type="button" title="Fullscreen" aria-label="Fullscreen">⛶</button>
-          <button id="btn-rules-hud" class="icon-btn" type="button" title="Rules" aria-label="Rules">?</button>
+          <button id="btn-rules-hud" class="icon-btn" type="button" title="How to Play" aria-label="How to Play">📖</button>
           <button id="btn-end-game" class="icon-btn danger" type="button" title="Exit to Menu" aria-label="Exit to Menu">✕</button>
         </div>
       </div>
@@ -481,25 +492,180 @@
   </section>
 
   <!-- ================= RULES MODAL ================= -->
-  <dialog id="modal-rules" class="prut-modal">
-    <div class="modal-card">
-      <div class="modal-head">
-        <h2>Prutster Rules</h2>
-        <button id="btn-close-rules" class="btn btn-outline" type="button">Close</button>
+  <dialog id="modal-rules" class="prut-modal prut-rules-modal" aria-labelledby="rules-modal-title">
+    <div class="modal-card rules-modal-card">
+      <div class="modal-head rules-modal-head">
+        <div>
+          <h2 id="rules-modal-title">How to Play Prutster</h2>
+          <p class="rules-modal-sub">Pass-and-play music timeline party · 2–8 players</p>
+        </div>
+        <button id="btn-close-rules" class="icon-btn" type="button" aria-label="Close rules">✕</button>
       </div>
-      <div class="modal-body rules-list">
-        <p><strong>Place Card:</strong> Listen and tap a timeline gap where the song's release year fits. Ties count on either side.</p>
-        <p><strong>⚡ Steal Card (−1 🪙):</strong> After placing, tap your name in the Steal panel and tap a different glowing gap on the timeline.</p>
-        <p><strong>🎤 Artist &amp; Title Coin Steal:</strong> If the active player misses the Artist &amp; Title, tap the opponent who called it out on Reveal to steal 1 coin!</p>
-        <p><strong>Two Decades Mode:</strong> Each player picks 2 adjacent decades (e.g. 80s–90s) and only receives songs from their chosen eras.</p>
-        <p><strong>🪩 Bingo</strong> · Scan the lobby QR code on each phone. Check the names and start. Spin to play a song. Lock one answer on your phone. The game reveals it once everyone answers or time runs out.</p>
-        <p><strong>Casual · 30s</strong> gives up to three artist or title choices and a ±5 year margin. <strong>Classic · 25s</strong> gives up to four choices and ±2 to ±4 years. <strong>Expert · 20s</strong> asks for typed names, titles, exact years or ±1 year. Common aliases and minor spelling slips count.</p>
-        <p>Colors suggest a theme. If your filters or the remaining songs give the answer away, the game switches questions and keeps the color. For collaborations, use the listed artist credit. An established duo counts as one act.</p>
-        <p>In closest-year rounds, the nearest guesses win, including ties. If everyone submits the same year or only one person answers, it must be exact.</p>
-        <p>Tap a matching square within 15 seconds of a correct answer or the game picks one. In ± year rounds an exact answer can erase one random mark from an opponent. Erases are optional in Casual and disabled in sudden death.</p>
-        <p>Complete a row, column or diagonal. Simultaneous winners face sudden death. When no fair question remains, most marks among contenders wins, with a draw for equal scores. Reload the same browser to recover your card.</p>
-        <p><strong>⏭ Skip (−1 🪙) &amp; 🃏 Free Card (−3 🪙):</strong> Skip a track for 1 coin or buy a free timeline card for 3 coins.</p>
-        <p><strong>↩ Undo:</strong> Reverse mistakes across placements, steals, skips, free cards, reveals or turns in timeline games. Bingo answers and marks are final.</p>
+
+      <div id="rules-tabs" class="rules-tabs" role="tablist" aria-label="Rule categories">
+        <button type="button" class="rules-tab-btn selected" role="tab" aria-selected="true" data-rules-tab="timeline">🎵 Timeline</button>
+        <button type="button" class="rules-tab-btn" role="tab" aria-selected="false" data-rules-tab="coins">🪙 Coins &amp; Steals</button>
+        <button type="button" class="rules-tab-btn" role="tab" aria-selected="false" data-rules-tab="modes">🎮 Modes &amp; Decks</button>
+        <button type="button" class="rules-tab-btn" role="tab" aria-selected="false" data-rules-tab="bingo">🪩 Bingo</button>
+      </div>
+
+      <div class="rules-body">
+        <section class="rules-panel" data-rules-panel="timeline">
+          <div class="rules-steps">
+            <div class="rules-step-card">
+              <span class="rules-step-num">1</span>
+              <div>
+                <strong>Listen to the Clip</strong>
+                <p>Hit Play to spin the mystery track (20s, 30s, or 40s) before making your guess.</p>
+              </div>
+            </div>
+            <div class="rules-step-card">
+              <span class="rules-step-num">2</span>
+              <div>
+                <strong>Place It in Order</strong>
+                <p>Tap a glowing gap before, between, or after your existing cards in chronological year order.</p>
+              </div>
+            </div>
+            <div class="rules-step-card">
+              <span class="rules-step-num">3</span>
+              <div>
+                <strong>Flip &amp; Keep</strong>
+                <p>Reveal the card. If your spot matches the timeline (and no opponent steals it), the card locks in.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="rules-callout">
+            <strong>Tie Rule:</strong> If a song shares the exact release year as an adjacent card on your timeline, placing on either side counts as correct.
+          </div>
+
+          <div class="rules-mini-grid">
+            <div class="rules-mini-item">
+              <strong>🏆 Winning</strong>
+              <span>First player to reach your target (6, 8, 10, or 12 cards) wins the party.</span>
+            </div>
+            <div class="rules-mini-item">
+              <strong>↩ Undo</strong>
+              <span>Mistap on placement, steal, or reveal? Use Undo at the bottom bar to roll back cleanly.</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="rules-panel" data-rules-panel="coins" hidden>
+          <div class="rules-action-list">
+            <div class="rules-action-row">
+              <span class="rules-badge badge-gain">+1 🪙</span>
+              <div>
+                <strong>Artist &amp; Title Bonus</strong>
+                <p>Name both the artist and song title before revealing to earn +1 coin (max 5 coins).</p>
+              </div>
+            </div>
+            <div class="rules-action-row">
+              <span class="rules-badge badge-spend">−1 🪙</span>
+              <div>
+                <strong>⚡ Steal Card</strong>
+                <p>After the active player places their card, spend 1 coin and claim a different timeline slot before Reveal. If they miss and your slot is right, you steal the card!</p>
+              </div>
+            </div>
+            <div class="rules-action-row">
+              <span class="rules-badge badge-gain">+1 🪙</span>
+              <div>
+                <strong>🎤 Artist &amp; Title Coin Steal</strong>
+                <p>If the active player can't name the artist &amp; title, another player can call both out on Reveal and tap their name to claim 1 coin.</p>
+              </div>
+            </div>
+            <div class="rules-action-row">
+              <span class="rules-badge badge-spend">−1 🪙</span>
+              <div>
+                <strong>⏭ Skip Song</strong>
+                <p>Stumped on a track before placing? Spend 1 coin to discard it and draw a fresh song.</p>
+              </div>
+            </div>
+            <div class="rules-action-row">
+              <span class="rules-badge badge-spend">−3 🪙</span>
+              <div>
+                <strong>🃏 Buy Free Card</strong>
+                <p>Spend 3 coins on your turn to automatically add a card directly into your timeline.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="rules-panel" data-rules-panel="modes" hidden>
+          <div class="rules-mode-grid">
+            <div class="rules-mode-card">
+              <strong>Original</strong>
+              <p>Classic chronological ordering plus optional +1 🪙 bonus when naming artist &amp; title.</p>
+            </div>
+            <div class="rules-mode-card">
+              <strong>Pro</strong>
+              <p>You must place the year right <em>and</em> correctly name the Artist &amp; Title to keep the card.</p>
+            </div>
+            <div class="rules-mode-card">
+              <strong>Expert</strong>
+              <p>Guess the exact release year alongside the right timeline slot for maximum challenge.</p>
+            </div>
+            <div class="rules-mode-card">
+              <strong>Co-op</strong>
+              <p>Everyone plays together on one shared timeline and shared coin stash against the deck.</p>
+            </div>
+            <div class="rules-mode-card rules-mode-wide">
+              <strong>Two Decades</strong>
+              <p>Each player picks their own pair of adjacent decades (e.g. 80s–90s) and only draws songs from their chosen eras.</p>
+            </div>
+          </div>
+
+          <div class="rules-callout">
+            <strong>Decks &amp; Filters:</strong> Pick <strong>All Decks</strong>, <strong>Normal</strong>, <strong>Popular</strong> (iconic #1 &amp; Top-5 hits), or <strong>Guilty Pleasures</strong> (400 party classics), and narrow by Genre &amp; Decade before starting.
+          </div>
+        </section>
+
+        <section class="rules-panel" data-rules-panel="bingo" hidden>
+          <div class="rules-steps">
+            <div class="rules-step-card">
+              <span class="rules-step-num">1</span>
+              <div>
+                <strong>Host &amp; Join (2–8 phones)</strong>
+                <p>Scan the lobby QR code (or enter the room code at <code>#bingo</code>) so every player gets a private 5×5 card.</p>
+              </div>
+            </div>
+            <div class="rules-step-card">
+              <span class="rules-step-num">2</span>
+              <div>
+                <strong>Spin &amp; Lock Answer</strong>
+                <p>Host spins to play a song. Lock in one answer on your phone before the round clock runs out.</p>
+              </div>
+            </div>
+            <div class="rules-step-card">
+              <span class="rules-step-num">3</span>
+              <div>
+                <strong>Mark Your 5×5 Grid</strong>
+                <p>When everyone answers or time expires, tap a matching colored square within 15s (or one is picked for you).</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="rules-diff-grid">
+            <div class="rules-diff-card">
+              <strong>Casual · 30s</strong>
+              <p>Up to 3 artist/title choices and a ±5 year margin.</p>
+            </div>
+            <div class="rules-diff-card">
+              <strong>Classic · 25s</strong>
+              <p>Up to 4 choices and ±2 to ±4 year margins.</p>
+            </div>
+            <div class="rules-diff-card">
+              <strong>Expert · 20s</strong>
+              <p>Typed names, titles, exact years or ±1 year (minor typos &amp; aliases count).</p>
+            </div>
+          </div>
+
+          <ul class="rules-bullets">
+            <li><strong>Adaptive Questions:</strong> Colors suggest themes, automatically switching if filters would spoil the answer.</li>
+            <li><strong>Closest Year &amp; Erases:</strong> Nearest guesses win ± rounds (must be exact if solo/identical). Exact answers erase 1 opponent mark (optional in Casual, off in sudden death).</li>
+            <li><strong>Winning &amp; Recovery:</strong> First complete row, column, or diagonal wins; ties trigger sudden death. Reload the same browser tab to rejoin your card.</li>
+          </ul>
+        </section>
       </div>
     </div>
   </dialog>
@@ -517,7 +683,7 @@
   </dialog>
 
   <script src="/music/vendor/qrcode.js" defer></script>
-  <script src="./bingo.js?v=20261229b12" defer></script>
-  <script src="./app.js?v=20261229b13" defer></script>
+  <script src="./bingo.js?v=20261229b14" defer></script>
+  <script src="./app.js?v=20261229b14" defer></script>
 </body>
 </html>

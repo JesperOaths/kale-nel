@@ -22,13 +22,13 @@
     ["metal", "Metal"]
   ];
   const DECADES = [
-    ["1960", "60s"],
-    ["1970", "70s"],
-    ["1980", "80s"],
-    ["1990", "90s"],
-    ["2000", "2000s"],
-    ["2010", "2010s"],
-    ["2020", "2020s"]
+    ["1960", "60s", "60s"],
+    ["1970", "70s", "70s"],
+    ["1980", "80s", "80s"],
+    ["1990", "90s", "90s"],
+    ["2000", "2000s", "00s"],
+    ["2010", "2010s", "10s"],
+    ["2020", "2020s", "20s"]
   ];
   const ADJACENT_DECADE_PAIRS = [
     ["1960", "1970", "60s–70s"],
@@ -353,7 +353,7 @@
     const url = "/prutster/api/audio/" + encodeURIComponent(ticket) + "?part=1";
     const promise = fetch(url, { cache: "no-store", signal: controller.signal })
       .then(async (res) => {
-        if (!res.ok) throw new Error("Could not load song clip from S21");
+        if (!res.ok) throw new Error("Could not load song clip");
         const blob = await res.blob();
         const blobUrl = URL.createObjectURL(blob);
         prefetchedBlobs.set(key, blobUrl);
@@ -448,79 +448,90 @@
     return total;
   }
 
+  function createFilterTile({ className, label, count, selected, disabled, onClick }) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.disabled = Boolean(disabled);
+    btn.className = `filter-tile ${className}` + (selected ? " selected" : "") + (count === 0 ? " empty-count" : "");
+    const lbl = document.createElement("span");
+    lbl.className = "filter-tile-label";
+    lbl.textContent = label;
+    btn.appendChild(lbl);
+    if (count !== null) {
+      const cnt = document.createElement("span");
+      cnt.className = "filter-tile-count";
+      cnt.textContent = String(count);
+      btn.appendChild(cnt);
+    }
+    btn.addEventListener("click", onClick);
+    return btn;
+  }
+
   function renderFilterChips() {
     const isTwoDecades = setupConfig.mode === "two_decades";
     const activeDecades = isTwoDecades ? [] : setupConfig.decades;
     const hasBuckets = Array.isArray(healthSummary?.filterBuckets);
     const maxDeckSongs = countEligibleFromBuckets(setupConfig.edition, [], []);
 
+    const allGenresBtn = $("btn-all-genres");
+    if (allGenresBtn) {
+      allGenresBtn.classList.toggle("selected", setupConfig.genres.length === 0);
+      allGenresBtn.textContent = maxDeckSongs !== null ? `All Genres · ${maxDeckSongs}` : "All Genres";
+    }
+
     const gWrap = $("genre-chips");
     gWrap.replaceChildren();
-    const allG = document.createElement("button");
-    allG.type = "button";
-    allG.className = "chip" + (setupConfig.genres.length === 0 ? " selected" : "");
-    allG.textContent = maxDeckSongs !== null ? `All Genres (${maxDeckSongs})` : "All Genres";
-    allG.addEventListener("click", () => {
-      setupConfig.genres = [];
-      saveSetupConfig();
-      renderFilterChips();
-      if (isTwoDecades) renderRoster();
-    });
-    gWrap.appendChild(allG);
-
     for (const [key, label] of GENRES) {
-      const btn = document.createElement("button");
-      btn.type = "button";
       const isSelected = setupConfig.genres.includes(key);
       const count = hasBuckets
         ? countEligibleFromBuckets(setupConfig.edition, [key], activeDecades)
         : (setupConfig.edition === "all" && !activeDecades.length ? (healthSummary?.genres?.[key] ?? null) : null);
-      btn.className = "chip" + (isSelected ? " selected" : "") + (count === 0 ? " empty-count" : "");
-      btn.textContent = count !== null ? `${label} (${count})` : label;
-      btn.addEventListener("click", () => {
-        const i = setupConfig.genres.indexOf(key);
-        if (i >= 0) setupConfig.genres.splice(i, 1);
-        else setupConfig.genres.push(key);
-        saveSetupConfig();
-        renderFilterChips();
-        if (isTwoDecades) renderRoster();
-      });
-      gWrap.appendChild(btn);
+      gWrap.appendChild(createFilterTile({
+        className: "genre-tile",
+        label,
+        count,
+        selected: isSelected,
+        disabled: false,
+        onClick: () => {
+          const i = setupConfig.genres.indexOf(key);
+          if (i >= 0) setupConfig.genres.splice(i, 1);
+          else setupConfig.genres.push(key);
+          saveSetupConfig();
+          renderFilterChips();
+          if (isTwoDecades) renderRoster();
+        }
+      }));
     }
 
     $("decades-two-mode-note").hidden = !isTwoDecades;
+    const allDecadesBtn = $("btn-all-decades");
+    if (allDecadesBtn) {
+      allDecadesBtn.disabled = isTwoDecades;
+      allDecadesBtn.classList.toggle("selected", !isTwoDecades && setupConfig.decades.length === 0);
+      allDecadesBtn.textContent = maxDeckSongs !== null ? `All Eras · ${maxDeckSongs}` : "All Eras";
+    }
+
     const dWrap = $("decade-chips");
     dWrap.replaceChildren();
-    const allD = document.createElement("button");
-    allD.type = "button";
-    allD.disabled = isTwoDecades;
-    allD.className = "chip" + (!isTwoDecades && setupConfig.decades.length === 0 ? " selected" : "");
-    allD.textContent = maxDeckSongs !== null ? `All Eras (${maxDeckSongs})` : "All Eras";
-    allD.addEventListener("click", () => {
-      setupConfig.decades = [];
-      saveSetupConfig();
-      renderFilterChips();
-    });
-    dWrap.appendChild(allD);
-
-    for (const [key, label] of DECADES) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.disabled = isTwoDecades;
+    for (const [key, _longLabel, shortLabel] of DECADES) {
       const isSelected = !isTwoDecades && setupConfig.decades.includes(key);
       const count = hasBuckets
         ? countEligibleFromBuckets(setupConfig.edition, setupConfig.genres, [key])
         : (setupConfig.edition === "all" && !setupConfig.genres.length ? (healthSummary?.decades?.[key] ?? null) : null);
-      btn.className = "chip" + (isSelected ? " selected" : "") + (count === 0 ? " empty-count" : "");
-      btn.textContent = count !== null ? `${label} (${count})` : label;
-      btn.addEventListener("click", () => {
-        const i = setupConfig.decades.indexOf(key);
-        if (i >= 0) setupConfig.decades.splice(i, 1);
-        else setupConfig.decades.push(key);
-        saveSetupConfig();
-        renderFilterChips();
-      });
-      dWrap.appendChild(btn);
+      dWrap.appendChild(createFilterTile({
+        className: "decade-tile",
+        label: shortLabel,
+        count,
+        selected: isSelected,
+        disabled: isTwoDecades,
+        onClick: () => {
+          const i = setupConfig.decades.indexOf(key);
+          if (i >= 0) setupConfig.decades.splice(i, 1);
+          else setupConfig.decades.push(key);
+          saveSetupConfig();
+          renderFilterChips();
+        }
+      }));
     }
 
     if (healthSummary) {
@@ -763,24 +774,24 @@
     const pill = $("s21-status-pill");
     const text = $("s21-status-text");
     pill.className = "s21-pill s21-checking";
-    text.textContent = "Connecting S21…";
+    text.textContent = "Connecting library…";
     $("btn-retry-s21").hidden = true;
     try {
       const h = await apiFetch("/health");
       if (h.online) {
         healthSummary = h;
         pill.className = "s21-pill online";
-        text.textContent = `S21 ONLINE · ${h.tracksWithYear} hits`;
+        text.textContent = `LIBRARY ONLINE · ${h.tracksWithYear} hits`;
         renderFilterChips();
         if (setupConfig.mode === "two_decades") renderRoster();
       } else {
         pill.className = "s21-pill offline";
-        text.textContent = "S21 offline";
+        text.textContent = "Library offline";
         $("btn-retry-s21").hidden = false;
       }
     } catch {
       pill.className = "s21-pill offline";
-      text.textContent = "S21 unreachable";
+      text.textContent = "Library unreachable";
       $("btn-retry-s21").hidden = false;
     }
   }
@@ -1645,6 +1656,20 @@
     syncSetupButtons();
   });
 
+  $("btn-all-genres").addEventListener("click", () => {
+    setupConfig.genres = [];
+    saveSetupConfig();
+    renderFilterChips();
+    if (setupConfig.mode === "two_decades") renderRoster();
+  });
+
+  $("btn-all-decades").addEventListener("click", () => {
+    if (setupConfig.mode === "two_decades") return;
+    setupConfig.decades = [];
+    saveSetupConfig();
+    renderFilterChips();
+  });
+
   $("btn-reset-filters").addEventListener("click", () => {
     setupConfig.genres = [];
     if (setupConfig.mode !== "two_decades") setupConfig.decades = [];
@@ -1748,8 +1773,32 @@
     } catch {}
   });
 
-  $("btn-rules-open").addEventListener("click", () => $("modal-rules").showModal());
-  $("btn-rules-hud").addEventListener("click", () => $("modal-rules").showModal());
+  function selectRulesTab(tabName) {
+    document.querySelectorAll("#rules-tabs [data-rules-tab]").forEach((btn) => {
+      const active = btn.dataset.rulesTab === tabName;
+      btn.classList.toggle("selected", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    document.querySelectorAll("#modal-rules [data-rules-panel]").forEach((panel) => {
+      panel.hidden = panel.dataset.rulesPanel !== tabName;
+    });
+  }
+
+  function openRulesModal() {
+    const activeMode = state && state.phase !== "finished" ? state.mode : setupConfig.mode;
+    selectRulesTab(activeMode === "bingo" ? "bingo" : "timeline");
+    $("modal-rules").showModal();
+  }
+
+  $("rules-tabs").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-rules-tab]");
+    if (btn) selectRulesTab(btn.dataset.rulesTab);
+  });
+  $("modal-rules").addEventListener("click", (e) => {
+    if (e.target === $("modal-rules")) $("modal-rules").close();
+  });
+  $("btn-rules-open").addEventListener("click", openRulesModal);
+  $("btn-rules-hud").addEventListener("click", openRulesModal);
   $("btn-close-rules").addEventListener("click", () => $("modal-rules").close());
   $("btn-close-peek").addEventListener("click", () => $("modal-peek").close());
 
