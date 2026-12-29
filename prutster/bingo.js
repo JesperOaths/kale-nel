@@ -193,8 +193,13 @@ window.createBingo = function createBingo({apiFetch, makeSvgAvatar, toast, reque
     for (let i = count; i < 8; i++) {
       $("b-guests").append(el("div", "+   Open seat", "b-seat b-empty"));
     }
-    $("b-guidance").textContent = count < 2 ? "At least two phones are needed. Join on your phone to play along."
+    $("b-guidance").textContent = count < 2
+      ? "Regular Bingo needs two players. For a solo test, join once on a phone or in another tab."
       : "Check the names. Starting locks the room and deals everyone a private card.";
+    $("b-solo").hidden = count > 1;
+    $("b-test-start").disabled = count !== 1;
+    $("b-test-tab").href = invite;
+    $("b-test-tab").hidden = count !== 0;
     $("b-start").disabled = count < 2;
   }
 
@@ -209,6 +214,7 @@ window.createBingo = function createBingo({apiFetch, makeSvgAvatar, toast, reque
       toast("Invite link copied");
     } catch { prompt("Copy the room link", invite); }
   };
+  $("b-test-start").onclick = () => act("bingo_test_start", {revision: game.revision});
   $("b-start").onclick = () => act("bingo_start", {revision: game.revision});
   $("btn-bingo-spin").onclick = () => {
     playSfx("spin");
@@ -222,7 +228,7 @@ window.createBingo = function createBingo({apiFetch, makeSvgAvatar, toast, reque
     const listen = phase === "bingo_listen";
     const reveal = phase === "bingo_reveal";
     const cat = current.bingoCategory;
-    $("b-round").textContent = (tiebreak ? "Sudden death" : "Round " + round) + "   /   "
+    $("b-round").textContent = (game.bingoSoloTest ? "Solo test · " : "") + (tiebreak ? "Sudden death" : "Round " + round) + "   /   "
       + (spin ? "Ready" : listen ? "Answer on your phone" : "The answer");
     $("b-category").replaceChildren();
     if (cat) $("b-category").append(el("span", symbols[cat.color] + " " + cat.name, "b-chip bingo-c-" + cat.color));
@@ -383,7 +389,8 @@ window.createBingo = function createBingo({apiFetch, makeSvgAvatar, toast, reque
       msg = "You’re in!";
       hint = settings() + " · " + players.length + " of 8 joined";
     } else if (phase === "finished") {
-      msg = game.winnerId === me.id ? "You won!" : players.find(p => p.id === game.winnerId).name + " wins!";
+      msg = game.bingoSoloTest && game.deckEnded ? "Solo test ended without Bingo"
+        : game.winnerId === me.id ? "You won!" : players.find(p => p.id === game.winnerId).name + " wins!";
       hint = "Game over · " + round + " rounds";
     } else if (!self.eligible) {
       msg = "Tie-break in progress";

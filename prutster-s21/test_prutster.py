@@ -721,6 +721,68 @@ class PrutsterTests(unittest.TestCase):
     def _act(self, token, op, **args):
         return self.engine.apply_action(token, {"op": op, "round": self.room["round"], **args})["state"]
 
+    def test_solo_test_requires_host_and_exactly_one_joined_controller(self):
+        self.host = self.engine.create_session({"mode": "bingo"})["token"]
+        self.room = self.engine._sessions[self.host]
+        with self.assertRaises(GameError):
+            self._act(self.host, "bingo_test_start", revision=self.room["revision"])
+        phone = self._join("Anna")
+        revision = self.room["revision"]
+        with self.assertRaises(GameError):
+            self._act(phone, "bingo_test_start", revision=revision)
+        with self.assertRaises(GameError):
+            self._act(self.host, "bingo_start", revision=revision, bingoSoloTest=True)
+        self._join("Bob")
+        for rev in (revision, self.room["revision"]):
+            with self.assertRaises(GameError):
+                self._act(self.host, "bingo_test_start", revision=rev)
+        normal = self._act(self.host, "bingo_start", revision=self.room["revision"])
+        self.assertFalse(normal["bingoSoloTest"])
+        self.assertTrue(normal["bingoErase"])
+
+    def test_solo_test_private_card_answer_lock_and_deck_exhaustion(self):
+        self.host = self.engine.create_session({"mode": "bingo", "bingoDifficulty": "expert"})["token"]
+        self.room = self.engine._sessions[self.host]
+        phone = self._join("Anna")
+        host = self._act(self.host, "bingo_test_start", revision=self.room["revision"])
+        self.assertTrue(host["bingoSoloTest"])
+        self.assertFalse(host["bingoErase"])
+        self.assertEqual(host["eligibleCount"], 1)
+        self.assertNotIn("board", json.dumps(host).lower())
+        with self.assertRaises(GameError):
+            self._join("Too late")
+        self.engine.close()
+        self.engine = PrutsterEngine(self.sessions_db, self.catalog_db, self.tracks_dir, lambda *_: None)
+        self.room = self.engine._sessions[self.host]
+        self.assertTrue(self.engine.get_state(phone)["state"]["bingoSoloTest"])
+        host = self._act(self.host, "bingo_spin")
+        cat = host["current"]["bingoCategory"]
+        self.assertNotEqual(cat["family"], "closest")
+        self.assertFalse(cat["exactBonus"])
+        expected = self.room["current"]["expected"]
+        with self.assertRaises(GameError):
+            self._act(self.host, "bingo_answer", answer=expected)
+        answer = self._act(phone, "bingo_answer", answer=expected)
+        self.assertEqual(answer["phase"], "bingo_reveal")
+        self.assertTrue(answer["me"]["mayPlace"])
+        self.assertFalse(answer["me"]["mayErase"])
+        with self.assertRaises(GameError):
+            self._act(phone, "bingo_answer", answer=expected)
+        row = answer["me"]["board"][0]
+        c = next(cell["c"] for cell in row if cell["color"] == cat["color"])
+        self._act(phone, "bingo_place", row=0, col=c)
+        self._act(self.host, "bingo_next")
+        self._act(self.host, "bingo_spin")
+        self.room["current"]["deadline"] = 0
+        missed = self.engine.get_state(phone)["state"]
+        self.assertFalse(missed["me"]["mayPlace"])
+        self.assertEqual(missed["players"][0]["marks"], 1)
+        self.room["usedShas"] = [t["sha256"] for t in self.room["pool"]][:-1]
+        end = self._act(self.host, "bingo_next")
+        self.assertEqual(end["phase"], "finished")
+        self.assertTrue(end["deckEnded"])
+        self.assertIsNone(end["winnerId"])
+
     def test_controller_roles_lobby_and_private_views(self):
         self._room(False)
         with self.assertRaises(GameError):

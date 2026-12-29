@@ -1456,7 +1456,8 @@
     clearPrefetchCache();
     const s = state;
     const winner = s.players.find((p) => p.id === s.winnerId) || s.players[0];
-    $("victory-winner-name").textContent = s.mode === "coop"
+    const soloMiss = s.bingoSoloTest && s.deckEnded;
+    $("victory-winner-name").textContent = soloMiss ? "Solo test ended without Bingo" : s.mode === "coop"
       ? "Team Victory!"
       : s.mode === "bingo"
         ? `🏆 ${winner.name} Wins!`
@@ -1512,6 +1513,7 @@
 
     const conf = $("confetti-layer");
     conf.replaceChildren();
+    if (soloMiss) return;
     const colors = [PLAYER_COLORS[0], PLAYER_COLORS[1], PLAYER_COLORS[2], PLAYER_COLORS[3]];
     for (let i = 0; i < 32; i++) {
       const bit = document.createElement("span");

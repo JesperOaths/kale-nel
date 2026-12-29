@@ -7,7 +7,7 @@ import secrets
 import time
 import unicodedata
 
-from prutster_questions import TIMERS, GameError, difficulty, grade, plan, settle_closest
+from prutster_questions import TIMERS, GameError, difficulty, grade, plan, settle_closest, year_prompt
 
 BINGO_COLORS = ("green", "pink", "yellow", "blue", "orange")
 BINGO_CATEGORIES = {
@@ -124,7 +124,14 @@ class BingoRoom:
         if len(colors) > 1:
             colors.discard(s["bingoLastColor"])
         color = secrets.choice(sorted(colors) or list(BINGO_COLORS))
-        return plan(s, color, fixed)
+        result = plan(s, color, fixed)
+        # Only a solo test can deal to one seat. There is no opponent to
+        # erase or compete against, and a lone closest guess must be exact.
+        if result and len(self.players) == 1 and result[1]["kind"] == "year":
+            track, cat, expected = result
+            family = "exact" if cat["family"] == "closest" else cat["family"]
+            return track, year_prompt(cat["color"], family, erase=False), expected
+        return result
 
     def _spin(self):
         s = self.s
@@ -252,6 +259,9 @@ class BingoRoom:
             self._end_deck()
 
     def _end_deck(self):
+        if self.s.get("bingoSoloTest"):
+            self.s.update(phase="finished", deckEnded=True, winnerId=None)
+            return
         leaders = self._eligible()
         high = max(p["stats"]["bingoMarks"] for p in leaders)
         winner = secrets.choice([p for p in leaders if p["stats"]["bingoMarks"] == high])
@@ -270,10 +280,13 @@ class BingoRoom:
             s["phase"] = "closed"
         elif op == "bingo_remove" and s["phase"] == "bingo_lobby":
             self.players[:] = [p for p in self.players if p["id"] != data.get("targetPlayerId")]
-        elif op == "bingo_start" and s["phase"] == "bingo_lobby":
+        elif op in ("bingo_start", "bingo_test_start") and s["phase"] == "bingo_lobby":
             if data.get("revision") != s["revision"]:
                 raise GameError("The roster changed. Check who joined before starting.")
-            if len(self.players) < 2:
+            if op == "bingo_test_start":
+                if len(self.players) != 1:
+                    raise GameError("Exactly one player must join for a solo test.")
+            elif len(self.players) < 2:
                 raise GameError("At least two players must join.")
             dealt = []
             for p in self.players:
@@ -284,6 +297,8 @@ class BingoRoom:
                 dealt.append(board)
             if not self.engine._deal_bingo_round(s):
                 raise GameError("Broaden the filters to include more distinct songs.")
+            if op == "bingo_test_start":
+                s.update(bingoSoloTest=True, bingoErase=False)
         elif op == "bingo_spin" and s["phase"] == "bingo_spin":
             self._spin()
         elif op == "bingo_next" and s["phase"] == "bingo_reveal":
@@ -301,7 +316,8 @@ class BingoRoom:
             "mode", "version", "revision", "roomCode", "phase", "bingoSide",
             "round", "winnerId", "edition", "clipSeconds", "genres", "decades",
         )}
-        public.update(bingoDifficulty=difficulty(s), bingoErase=s.get("bingoErase", True),
+        public.update(bingoSoloTest=s.get("bingoSoloTest", False),
+                      bingoDifficulty=difficulty(s), bingoErase=s.get("bingoErase", True),
                       answerSeconds=TIMERS[difficulty(s)])
         eligible = [p["id"] for p in self._eligible()]
         revealed = phase in ("bingo_reveal", "finished")
