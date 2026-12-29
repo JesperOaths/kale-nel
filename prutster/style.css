@@ -350,6 +350,10 @@ button:disabled {
   margin-bottom: 10px;
 }
 
+.mode-heading { margin-top: 16px; }
+.tablet-join { display: none; }
+.setup-players, .bingo-intro { display: contents; }
+
 .block-head h2 {
   margin: 0;
   font-size: 1.06rem;
@@ -2563,7 +2567,7 @@ body.edition-guilty .edition-tag {
 .bingo-c-orange { background: #ff9a52; }
 
 /* ---------- COMPACT TABLET LANDSCAPE & RESPONSIVE ---------- */
-@media (max-height: 820px) and (min-width: 901px) {
+@media (max-height: 820px) and (min-width: 768px) {
   .view-game {
     padding: 8px 10px 10px;
     gap: 8px;
@@ -2585,7 +2589,7 @@ body.edition-guilty .edition-tag {
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 767px) {
   .setup-grid {
     grid-template-columns: 1fr;
   }
@@ -2905,7 +2909,7 @@ body.edition-guilty .edition-tag {
   font-weight: bold;
   z-index: 20;
 }
-@media (max-width: 800px) {
+@media (max-width: 767px) {
   .b-lobby-grid { grid-template-columns: 1fr; }
   .b-lobby-grid, .b-invite, .b-seats { gap: 12px; }
   .b-seat { gap: 6px; padding: 8px; }
@@ -2934,3 +2938,365 @@ body.edition-guilty .edition-tag {
   #b-participants { gap: 6px; }
 }
 .b-table .reveal-era-fallback { font-size: min(1.95rem, 3.8dvh); }
+
+/* Tablets use the available width for setup instead of the phone's single column. */
+@media (min-width: 600px) and (max-width: 1366px) {
+  body { overflow-x: clip; }
+  .view-setup {
+    --pad: clamp(9px, 1.4dvh, 16px);
+    --space: clamp(8px, 1.2dvh, 14px);
+    --tile-gap: clamp(6px, 1dvh, 10px);
+    padding: var(--pad);
+  }
+  .setup-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr;
+    gap: var(--space);
+    min-width: 0;
+  }
+  .setup-shell:has(.resume-banner:not([hidden])) { grid-template-rows: auto auto 1fr; }
+  .setup-top-bar {
+    padding: 6px 12px;
+    border-radius: 16px;
+    gap: 8px;
+  }
+  .setup-top-actions { gap: 8px; }
+  .brand-title { font-size: clamp(1.3rem, 3vw, 2rem); }
+  .setup-top-actions :is(.btn-rules-pill, .s21-pill) {
+    font-size: clamp(.78rem, 1.38vw, .93rem);
+    padding: 7px 12px;
+    gap: 7px;
+  }
+  .setup-shell > .join-link {
+    display: grid;
+    place-items: center;
+    align-self: stretch;
+    margin: 0;
+    padding: 8px 18px;
+    border: 1px solid #00f5d46b;
+    border-radius: 16px;
+    background: #00f5d411;
+  }
+  .join-link > span { display: none; }
+  .tablet-join { display: block; }
+  .resume-banner, .setup-grid, .setup-footer, .version-watermark {
+    grid-column: 1 / -1;
+  }
+  .resume-banner { padding: 8px 12px; }
+  .resume-banner .btn-lg, #btn-add-player {
+    padding: 7px 14px;
+    font-size: .94rem;
+    min-height: 42px;
+  }
+  .setup-grid {
+    gap: var(--space);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .setup-party, #bingo-setup { display: contents; }
+  .setup-players { display: flex; flex-direction: column; justify-content: space-evenly; }
+  .player-setup-card { justify-content: center; }
+  .player-edit-row { min-height: clamp(44px, 6dvh, 62px); }
+  #bingo-setup .setup-start-btn { order: 1; }
+  .setup-grid:has(#bingo-setup:not([hidden])) { grid-template-rows: auto auto auto min-content; }
+  .setup-players:has(#roster-head[hidden]), .setup-footer:not(:has(button)) { display: none; }
+  .setup-options, .setup-players, .bingo-intro, .filters-box {
+    margin: 0;
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: var(--surface);
+    padding: var(--pad);
+  }
+  .block-head { margin-bottom: var(--tile-gap); }
+  .mode-heading { margin-top: var(--space); }
+  .edition-grid, .mode-grid, .roster-grid, .filter-grid { gap: var(--tile-gap); }
+  .edition-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .setup-options .edition-grid, .setup-options .mode-grid { flex: 1 0 auto; }
+  .config-block .chip-lg { min-height: clamp(44px, 6dvh, 60px); }
+  .edition-box {
+    min-height: clamp(64px, 8.5dvh, 90px);
+    border-radius: 13px;
+    gap: 5px;
+    padding: 8px 11px;
+  }
+  .edition-count { padding: 3px 8px; }
+  .mode-grid { grid-template-columns: 1fr .75fr .96fr .86fr 1.32fr .96fr; }
+  .mode-card {
+    padding: 8px 4px;
+    align-items: center;
+    text-align: center;
+    border-radius: 13px;
+  }
+  .mode-card strong, .edition-box strong { font-size: clamp(.92rem, 1.55vw, 1.08rem); }
+  .config-row-3 { margin-top: var(--space); gap: 10px; }
+  .config-row-3 .config-block {
+    grid-column: auto;
+    grid-template: auto 1fr / minmax(0, 1fr);
+    gap: 8px;
+    padding: clamp(7px, 1dvh, 12px);
+    border-radius: 13px;
+  }
+  .config-row-3 .bingo-side-block { grid-column: span 2; }
+  .config-row-3 .pill-group { gap: clamp(4px, .5vw, 8px); }
+  .roster-grid, .roster-grid.two-decades-roster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .player-setup-card { padding: 6px 8px; gap: 6px; border-radius: 13px; }
+  .player-edit-row { gap: 6px; }
+  .player-name-input { font-size: 1rem; }
+  .remove-player-btn { flex: none; }
+  .color-swatch-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .color-swatch { max-width: 36px; }
+  .player-era-picker { padding-top: 6px; }
+  .filters-box { gap: var(--tile-gap); }
+  .filter-section, .filter-grid { flex: 1; }
+  .filter-section:has(.filter-grid-genres) { flex-grow: 2; }
+  .filter-section { gap: 6px; }
+  .filters-head { min-height: 24px; }
+  .filter-all-btn { min-height: 34px; padding: 5px 12px; }
+  .filter-grid-genres { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .filter-grid-decades { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .filter-tile {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    min-height: clamp(52px, 7.7dvh, 70px);
+    padding: 5px 1px;
+    border-radius: 11px;
+  }
+  .filter-tile-label { font-size: clamp(.8rem, 1.4vw, .98rem); }
+  .filter-tile-count { padding: 1px 6px; }
+  .filter-section:has(#decades-two-mode-note:not([hidden])) {
+    display: none;
+  }
+  .bingo-intro {
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+    column-gap: var(--pad);
+    align-content: center;
+  }
+  #bingo-setup h2 { margin: 3px 0; font-size: 1.16rem; }
+  #bingo-setup p, #bingo-setup #b-filter-note { font-size: .88rem; line-height: 1.35; }
+  .bingo-intro > p > span { display: none; }
+  #bingo-setup #b-filter-note { margin-top: 4px; }
+  .b-level {
+    grid-area: 1 / 2 / span 4;
+    margin: 0;
+    padding: 9px 11px;
+    font-size: .92rem;
+    align-self: center;
+  }
+  #b-erase-option { line-height: 1.2; }
+  .setup-footer, #bingo-setup .setup-start-btn {
+    grid-column: 1 / -1;
+    position: sticky;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    z-index: 4;
+    margin: 0;
+  }
+  .setup-start-btn {
+    min-height: clamp(50px, 6.7dvh, 66px);
+    padding-block: 10px;
+    border-radius: 15px;
+    font-size: 1.15rem;
+    box-shadow: 0 5px 14px #11092088;
+  }
+  .version-watermark { font-size: .77rem; }
+}
+
+/* A landscape tablet has room for settings alongside the roster and music mix. */
+@media (min-width: 768px) and (max-width: 1366px) and (orientation: landscape) {
+  .setup-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .setup-options { grid-row: 1 / 3; max-height: max(660px, 82dvh); }
+  .edition-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mode-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .setup-grid:has(#bingo-setup:not([hidden])) { grid-template-rows: auto auto min-content; }
+  .setup-options .mode-grid { flex-grow: .85; }
+  .era-pair-label { font-size: .76rem; }
+  .era-pair-count { font-size: .68rem; }
+  .era-pair-btn { padding-inline: 1px; }
+}
+
+@media (min-width: 600px) and (max-width: 719px) {
+  .setup-top-bar { padding-inline: 8px; }
+  .setup-top-actions :is(.btn-rules-pill, .s21-pill) { padding-inline: 7px; font-size: .73rem; }
+  .setup-shell > .join-link { padding-inline: 10px; font-size: .84rem; }
+  .config-row-3 .config-block { padding: 8px; }
+  .setup-options .edition-box { padding: 8px; }
+  .mode-card strong { font-size: .86rem; }
+}
+@media (min-width: 600px) and (max-width: 1366px) and (orientation: portrait), (min-width: 600px) and (max-width: 767px) {
+  .view-setup {
+    --pad: clamp(8px, 4dvh - 32px, 18px);
+    --space: clamp(7px, 3dvh - 23px, 16px);
+    --tile-gap: clamp(6px, 2dvh - 14px, 10px);
+  }
+  .edition-box { min-height: clamp(64px, 7dvh, 90px); }
+  .filter-tile { min-height: clamp(52px, 5dvh, 66px); }
+  .setup-start-btn { min-height: clamp(50px, 5dvh, 64px); }
+  .two-decades-roster .player-edit-row { min-height: 44px; }
+  .config-block .chip-lg { min-height: clamp(44px, 16dvh - 105px, 60px); }
+}
+
+@media (min-width: 600px) and (max-width: 675px) {
+  .rules-pill-ico { display: none; }
+  .setup-top-actions { gap: 5px; }
+  .brand-title { font-size: 1.15rem; }
+  .setup-top-bar { gap: 4px; }
+  .setup-options .edition-box strong { font-size: .86rem; }
+  .setup-shell > .join-link { padding-inline: 8px; }
+}
+/* Use extra vertical room to widen the touch targets on taller tablets. */
+@media (min-width: 768px) and (max-width: 1366px) and (min-height: 760px) and (orientation: landscape) {
+  .config-row-3:has(#target-config-block:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+  .config-row-3:has(#target-config-block:not([hidden])) .config-block {
+    grid-template: auto / 26% minmax(0, 1fr);
+    align-items: center;
+    padding: clamp(5px, 2dvh - 11px, 11px) 10px;
+  }
+}
+@media (min-width: 768px) and (max-width: 1366px) and (min-height: 980px) and (orientation: landscape) {
+  .roster-grid:not(.two-decades-roster):has(> :nth-child(2):last-child) { grid-template-columns: 1fr; }
+  .setup-options .mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 768px) and (max-width: 1366px) and (max-height: 660px) {
+  .view-setup { --space: 5px; --pad: 6px; --tile-gap: 5px; }
+  .setup-top-bar { padding-block: 4px; }
+  .edition-box { min-height: 54px; padding: 5px 8px; }
+  .setup-start-btn { min-height: 46px; padding-block: 7px; }
+  .filters-box { gap: 4px; }
+  .bingo-intro > #b-filter-note { display: none; }
+  .b-level { padding: 7px 8px; }
+}
+
+/* Keep room for the filters when extra player rows are present. */
+@media (min-width: 600px) and (max-width: 1366px) and (max-height: 1150px) {
+  .view-setup:has(#roster-head:not([hidden]) + .roster-grid > :nth-child(3)) {
+    --pad: 8px;
+    --space: 7px;
+    --tile-gap: 5px;
+  }
+  .roster-grid:has(> :nth-child(3)) .player-edit-row { min-height: 42px; }
+  .roster-grid:has(> :nth-child(3)) .player-setup-card { padding: 3px 6px; }
+  .setup-grid:has(#roster-head:not([hidden]) + .roster-grid > :nth-child(3)) .filter-tile { min-height: 50px; }
+}
+@media (min-width: 768px) and (max-width: 935px) and (orientation: landscape) {
+  .config-row-3 .config-block { padding-inline: 5px; }
+  .config-block .chip-lg { font-size: .86rem; }
+  .player-edit-row { gap: 4px; }
+  .avatar-pick-btn, .remove-player-btn { width: 32px; height: 38px; }
+  .player-name-input { padding-inline: 1px; }
+  .filter-tile-label { font-size: .74rem; }
+  .config-row-3 .pill-group { gap: 3px; }
+  .bingo-intro { grid-template-columns: 1.05fr 1fr; }
+  .bingo-intro .b-kicker { font-size: .73rem; }
+  #bingo-setup h2 { font-size: 1.04rem; }
+  .era-pair-label { font-size: .7rem; }
+  .era-pair-count { font-size: .64rem; }
+}
+
+@media (min-width: 720px) and (max-width: 1366px) and (orientation: portrait) {
+  .roster-grid:not(.two-decades-roster):has(> :nth-child(5)) {
+    grid-template-columns: repeat(auto-fit, minmax(218px, 1fr));
+  }
+  .setup-grid:has(#roster-head:not([hidden]) + .roster-grid > :nth-child(5)) .filter-tile {
+    flex-direction: row;
+    min-height: 44px;
+  }
+  .setup-grid:has(#roster-head:not([hidden]) + .roster-grid > :nth-child(5)) .config-block .chip-lg { min-height: 44px; }
+}
+
+/* Tablet game table and host controls. */
+@media (min-width: 600px) and (max-width: 1366px) {
+  .timeline-panel, .turntable-panel { overflow-y: auto; }
+  .hud-turn-pill { min-width: 0; max-width: 55%; }
+  .hud-turn-text { min-width: 0; }
+  .turn-title, .turn-meta { overflow-wrap: anywhere; }
+  .turn-avatar { flex: none; }
+  .score-pill, .score-pill-meta { white-space: nowrap; }
+  .reveal-card-hero { overflow-wrap: anywhere; }
+  .reveal-era-fallback { font-size: min(1.95rem, 3.8dvh); }
+  .undo-sub { white-space: normal; }
+  .coin-dock, .reveal-actions-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .challenge-utility-row { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+  .action-dock { padding: 8px; gap: 8px; }
+  .action-dock .btn { min-width: 0; padding: 8px; overflow-wrap: anywhere; }
+  .action-dock .btn-undo { padding-block: 4px; }
+  .steal-panel { gap: 6px; padding: 6px 10px; }
+  .steal-cards-grid { grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 6px; }
+  .steal-player-card { min-height: 48px; padding: 4px 8px; }
+  .challenge-dock { display: grid; grid-template-columns: 1.9fr 1fr; }
+  .challenge-dock .steal-panel { grid-column: 1 / -1; }
+  .verdict-banner { padding: 7px 10px; }
+  #b-participants { grid-template-columns: repeat(auto-fit, minmax(162px, 1fr)); gap: 6px; }
+  #b-participants .b-seat { padding: 6px; gap: 5px; font-size: .9rem; }
+  #bingo-stage, .b-spot { gap: 10px; padding: 8px; }
+  .b-lobby { padding: 14px; gap: 12px; }
+  .b-lobby-grid { grid-template-columns: minmax(0, .86fr) minmax(0, 1.35fr); gap: 0; }
+  .b-invite, .b-seats { padding: clamp(12px, 2vw, 24px); gap: 12px; }
+  .b-seat { gap: 6px; padding: 8px; }
+}
+
+@media (min-width: 768px) and (max-width: 1366px) and (max-height: 660px) {
+  .timeline-panel { padding: 6px 8px; gap: 6px; }
+  .action-dock.reveal-dock { padding: 5px; gap: 5px; }
+  .timeline-scroller { min-height: 178px; padding: 4px; }
+  .timeline-track.density-normal { --card-h: 168px; --art-sz: 52px; }
+}
+@media (min-width: 768px) and (max-width: 1023px) and (orientation: landscape) {
+  .unified-hud, .hud-turn-pill { gap: 6px; padding: 5px 7px; }
+  .hud-tools .icon-btn { min-width: 44px; padding-inline: 8px; }
+  .score-pill { gap: 4px; padding: 2px 6px; flex-grow: 1; justify-content: center; }
+  .score-pill-meta { display: grid; grid-template-columns: 1fr auto; gap: 2px 5px; }
+  .score-pill-meta > :first-child, .score-era-tag { grid-column: 1 / -1; }
+  .steal-panel-sub { font-size: .86rem; }
+}
+@media (min-width: 600px) and (max-width: 767px), (min-width: 768px) and (max-width: 1366px) and (orientation: portrait) {
+  .view-game {
+    height: auto;
+    min-height: 100dvh;
+    gap: 8px;
+  }
+  .unified-hud { flex-wrap: wrap; gap: 6px; }
+  .scoreboard-strip { order: 1; flex-basis: 100%; }
+  .score-pill { flex-grow: 1; justify-content: center; }
+  .table-stage, .b-table .table-stage { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+  .turntable-panel, .b-table .turntable-panel {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    padding: 10px 12px;
+  }
+  .mystery-stage { flex: 0 0 30%; min-width: 0; }
+  .turntable-deck { width: min(164px, 100%); }
+  .vinyl-wrap { width: min(114px, 100%); }
+  .audio-controls-card { flex: 1; min-width: 0; }
+  .reveal-art-frame { width: 96px; margin-bottom: 4px; }
+  .reveal-era-fallback { font-size: 1.65rem; }
+  .reveal-year-big { font-size: 1.65rem; }
+  .reveal-song-title { font-size: 1rem; }
+  .reveal-song-artist { font-size: .9rem; }
+  .action-dock .btn { font-size: .96rem; }
+  .timeline-panel { min-height: min-content; }
+  .timeline-scroller { flex: 1 0 min(245px, 22dvh); min-height: min(245px, 22dvh); padding-block: 4px; }
+  .timeline-panel { gap: 8px; padding-block: 10px; }
+}
+@media (min-width: 600px) and (max-width: 1366px) and (orientation: portrait) {
+  .b-lobby-grid { grid-template-columns: minmax(0, 1fr); }
+  .b-invite { display: grid; grid-template-columns: 1fr 1fr; justify-items: center; align-content: center; }
+  #b-qr { grid-area: 1 / 1 / span 4; }
+  #b-qr svg { width: min(30dvh, 340px, 100%); }
+  .b-invite > :not(#b-qr) { grid-column: 2; }
+  #b-code { font-size: clamp(2rem, 5vw, 3.5rem); }
+}
+@media (min-width: 600px) and (max-width: 749px) {
+  .view-game .action-dock { padding: 6px; gap: 6px; }
+  .unified-hud { padding: 6px; }
+  .hud-right-group, .hud-tools, .hud-turn-pill { gap: 4px; }
+  .hud-turn-pill { padding-inline: 5px; flex-shrink: 1; }
+  .hud-tools .icon-btn { min-width: 42px; }
+  .edition-tag, .mode-tag { padding-inline: 5px; }
+  .coin-act-title { font-size: .95rem; }
+}
