@@ -180,7 +180,7 @@
           avatar: Number.isInteger(p.avatar) ? p.avatar : idx % AVATAR_PATHS.length,
           decades: Array.isArray(p.decades) ? p.decades.map(String) : []
         }));
-        const validEdition = ["all", "normal", "guilty_pleasures"].includes(saved.edition) ? saved.edition : "all";
+        const validEdition = ["all", "normal", "popular", "guilty_pleasures"].includes(saved.edition) ? saved.edition : "all";
         return {
           ...defaults,
           ...saved,
@@ -436,6 +436,7 @@
     let total = 0;
     for (const b of buckets) {
       if (edition === "normal" && !b.nm) continue;
+      if (edition === "popular" && !b.pop) continue;
       if (edition === "guilty_pleasures" && !b.gp) continue;
       if (dList.length && !dList.includes(String(b.d))) continue;
       if (gList.length && !(b.g || []).some((bg) => gList.includes(String(bg).toLowerCase()))) continue;
@@ -522,6 +523,9 @@
     if (healthSummary) {
       $("edition-all-count").textContent = `${healthSummary.tracksWithYear} hits`;
       $("edition-normal-count").textContent = `${healthSummary.normalCount ?? healthSummary.tracksWithYear} hits`;
+      const popCount = healthSummary.popularCount ?? 0;
+      const popEl = $("edition-popular-count");
+      if (popEl) popEl.textContent = `${popCount} hits`;
       const gp = healthSummary.guiltyPleasuresCount ?? 400;
       $("edition-guilty-count").textContent = `${gp} hits`;
     }
@@ -1364,7 +1368,14 @@
 
     const ed = s.edition || "all";
     document.body.classList.toggle("edition-guilty", ed === "guilty_pleasures");
-    $("hud-edition-badge").textContent = ed === "guilty_pleasures" ? "GUILTY" : ed === "normal" ? "NORMAL" : "ALL DECKS";
+    $("hud-edition-badge").textContent =
+      ed === "guilty_pleasures"
+        ? "GUILTY"
+        : ed === "popular"
+          ? "POPULAR"
+          : ed === "normal"
+            ? "NORMAL"
+            : "ALL DECKS";
     const modeLabel = s.mode === "two_decades" ? "2 DECADES" : isBingo ? "BINGO" : s.mode.toUpperCase();
     $("hud-mode-badge").textContent = modeLabel;
     $("hud-mode-badge").hidden = s.mode === "original";

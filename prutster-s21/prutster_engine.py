@@ -28,10 +28,13 @@ from prutster_audio import pick_cues
 from prutster_catalog import (
     _BASE_HOME,
     DEFAULT_GUILTY_JSON,
+    DEFAULT_POPULAR_JSON,
     DEFAULT_PRUTSTER_DB,
     DEFAULT_TRACKS_DIR,
     enrich_track_genres,
     load_guilty_pleasure_keys,
+    load_popular_keys,
+    matches_deck_keys,
     norm,
 )
 
@@ -44,7 +47,7 @@ MAX_SESSIONS = 24
 MAX_TOKENS = 5
 MAX_UNDO_STEPS = 10
 VALID_MODES = frozenset(("original", "pro", "expert", "coop", "two_decades", "bingo"))
-VALID_EDITIONS = frozenset(("all", "normal", "guilty_pleasures"))
+VALID_EDITIONS = frozenset(("all", "normal", "popular", "guilty_pleasures"))
 VALID_TARGETS = frozenset((6, 8, 10, 12))
 VALID_DECADES = ("1960", "1970", "1980", "1990", "2000", "2010", "2020")
 PLAYER_COLORS = (
@@ -154,12 +157,14 @@ class PrutsterEngine:
         tracks_dir: Path = DEFAULT_TRACKS_DIR,
         cover_resolver=None,
         guilty_json: Path = DEFAULT_GUILTY_JSON,
+        popular_json: Path = DEFAULT_POPULAR_JSON,
     ):
         self.sessions_db = Path(sessions_db)
         self.catalog_db = Path(catalog_db)
         self.tracks_dir = Path(tracks_dir)
         self.cover_resolver = cover_resolver or resolve_cover_for_revealed
         self.guilty_json = Path(guilty_json)
+        self.popular_json = Path(popular_json)
         self._lock = RLock()
         self._cover_lock = Lock()
         self._prefetched_covers: dict[str, str | None] = {}
@@ -229,6 +234,7 @@ class PrutsterEngine:
         genres_set = set(str(g).lower() for g in genres if g)
         decades_set = set(str(d) for d in decades if d)
         guilty_keys = load_guilty_pleasure_keys(self.guilty_json) if edition == "guilty_pleasures" else None
+        popular_keys = load_popular_keys(self.popular_json) if edition == "popular" else None
         seen_identities: set[str] = set()
         pool: list[dict] = []
 
@@ -238,9 +244,17 @@ class PrutsterEngine:
             if not mp3_path.is_file() or mp3_path.is_symlink():
                 continue
             catalog_id = str(r["catalog_id"] or "")
-            if edition == "normal" and catalog_id.startswith("prutster-guilty:"):
+            if edition == "normal" and (
+                catalog_id.startswith("prutster-guilty:")
+                or catalog_id.startswith("prutster-popular:")
+            ):
                 continue
-            if guilty_keys is not None and (norm(r["artist"]), norm(r["title"])) not in guilty_keys:
+            if guilty_keys is not None and not matches_deck_keys(r["artist"], r["title"], guilty_keys):
+                continue
+            if popular_keys is not None and not (
+                catalog_id.startswith("prutster-popular:")
+                or matches_deck_keys(r["artist"], r["title"], popular_keys)
+            ):
                 continue
             t_genres = enrich_track_genres(
                 r["artist"], json.loads(r["genres_json"] or "[]"), catalog_id

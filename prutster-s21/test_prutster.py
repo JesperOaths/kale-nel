@@ -636,6 +636,68 @@ class PrutsterTests(unittest.TestCase):
         self.assertEqual(st["phase"], "finished")
         self.assertEqual(st["winnerId"], "p1")
 
+    def test_popular_deck_filtering_and_summary(self) -> None:
+        tmp_dir = Path(self.tmp.name)
+        pop_json = tmp_dir / "popular_db.json"
+        pop_entries = [
+            {"rank": 1, "year": 1975, "decade": 1970, "genre": "rock", "artist": "Queen", "title": "Bohemian Rhapsody", "source": "s21-existing"},
+            {"rank": 2, "year": 1982, "decade": 1980, "genre": "pop", "artist": "Michael Jackson", "title": "Billie Jean", "source": "popular-playlist"},
+            {"rank": 3, "year": 2019, "decade": 2010, "genre": "pop", "artist": "The Weeknd", "title": "Blinding Lights", "source": "s21-existing"},
+            {"rank": 4, "year": 2022, "decade": 2020, "genre": "pop", "artist": "Harry Styles", "title": "As It Was", "source": "popular-playlist"},
+        ]
+        pop_json.write_text(json.dumps(pop_entries), encoding="utf-8")
+
+        conn = sqlite3.connect(self.catalog_db)
+        rows = [
+            (f"{9001:064x}", "track:q1", "Bohemian Rhapsody - 2011 Remaster", "Queen", 1975, '["rock"]', '["1970"]', 900),
+            (f"{9002:064x}", "prutster-popular:0002", "Billie Jean", "Michael Jackson", 1982, '["pop"]', '["1980"]', 899),
+            (f"{9003:064x}", "track:w1", "Blinding Lights", "The Weeknd", 2019, '["pop"]', '["2010"]', 898),
+            (f"{9004:064x}", "prutster-popular:0004", "As It Was", "Harry Styles", 2022, '["pop"]', '["2020"]', 897),
+        ]
+        for sha, cid, title, artist, yr, gj, dj, rank in rows:
+            _make_synthetic_mp3(self.tracks_dir / f"{sha}.mp3", frames=900, id3_year=yr, id3_title=title)
+            conn.execute(
+                """
+                INSERT INTO prutster_tracks
+                    (sha256, catalog_id, title, artist, year, year_source, genres_json, decades_json, spotify_uri, rank, duration_ms, updated_at)
+                VALUES (?, ?, ?, ?, ?, 'test', ?, ?, '', ?, 24000, 1)
+                """,
+                (sha, cid, title, artist, yr, gj, dj, rank),
+            )
+        conn.commit()
+        conn.close()
+
+        eng = PrutsterEngine(
+            sessions_db=self.sessions_db,
+            catalog_db=self.catalog_db,
+            tracks_dir=self.tracks_dir,
+            cover_resolver=lambda *_: "https://i.scdn.co/image/testcover",
+            popular_json=pop_json,
+        )
+        try:
+            summary = catalog_summary(self.catalog_db, tracks_dir=self.tracks_dir, popular_json=pop_json)
+            self.assertEqual(summary["popularCount"], 4)
+            self.assertEqual(summary["popularDatabaseTotal"], 4)
+            # 20 original + 2 normal/existing-matched; the 2 prutster-popular:* tracks stay out of normalCount
+            self.assertEqual(summary["normalCount"], 22)
+            pop_buckets_sum = sum(b["n"] for b in summary["filterBuckets"] if b.get("pop"))
+            self.assertEqual(pop_buckets_sum, 4)
+
+            pop_pool = eng._load_pool([], [], edition="popular")
+            self.assertEqual(len(pop_pool), 4)
+            self.assertEqual(
+                {t["artist"] for t in pop_pool},
+                {"Queen", "Michael Jackson", "The Weeknd", "Harry Styles"},
+            )
+
+            normal_pool = eng._load_pool([], [], edition="normal")
+            normal_cids = {t["id"] for t in normal_pool}
+            self.assertNotIn("prutster-popular:0002", normal_cids)
+            self.assertNotIn("prutster-popular:0004", normal_cids)
+            self.assertIn("track:q1", normal_cids)
+        finally:
+            eng.close()
+
 
     def _room(self, start=True):
         host = self.engine.create_session({"mode": "bingo", "players": [{"name": "Fake"}]})

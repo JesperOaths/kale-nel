@@ -45,6 +45,7 @@ DEFAULT_EXTRA_TRACKS_JSON = Path(os.environ.get(
 ))
 _DIR = Path(__file__).resolve().parent
 DEFAULT_GUILTY_JSON = _DIR / "guilty_pleasures_db.json" if (_DIR / "guilty_pleasures_db.json").is_file() else _DIR / "guilty_pleasures_200.json"
+DEFAULT_POPULAR_JSON = _DIR / "popular_db.json"
 
 _USER_AGENT = "PrutsterS21/1.0 (+https://kalenel.nl/prutster)"
 _ITUNES_LOCK = threading.Lock()
@@ -491,6 +492,7 @@ def resolve_local_year(
     csv_years: dict[tuple[str, str], int],
     tracks_dir: Path,
     guilty_years: dict[tuple[str, str], int] | None = None,
+    popular_years: dict[tuple[str, str], int] | None = None,
 ) -> tuple[int | None, str]:
     """Resolve release year using fast local sources only."""
     sha = track["sha256"]
@@ -509,13 +511,19 @@ def resolve_local_year(
             return py, str(track.get("year_source") or "extra_manifest")
 
     csv_key = (norm(track["artist"]), norm(track["title"]))
+    stripped_key = (norm(track["artist"]), norm(strip_title_noise(track["title"])))
     if csv_key in csv_years and year_matches_decades(csv_years[csv_key], decades):
         return csv_years[csv_key], "expansion_csv"
 
-    if guilty_years and csv_key in guilty_years:
-        gy = guilty_years[csv_key]
-        if 1940 <= gy <= 2029:
+    if guilty_years:
+        gy = guilty_years.get(csv_key) or guilty_years.get(stripped_key)
+        if gy and 1940 <= gy <= 2029:
             return gy, "guilty_db"
+
+    if popular_years:
+        py_db = popular_years.get(csv_key) or popular_years.get(stripped_key)
+        if py_db and 1940 <= py_db <= 2029:
+            return py_db, "popular_db"
 
     id3_year = parse_id3_year(tracks_dir / f"{sha}.mp3")
     if id3_year and year_matches_decades(id3_year, decades):
@@ -570,6 +578,7 @@ def build_catalog(
             seen_shas.add(extra["sha256"])
     csv_years = _load_expansion_csv_years(csv_path)
     guilty_years = load_guilty_pleasure_years()
+    popular_years = load_popular_years()
     conn = init_prutster_db(prutster_db)
     now_ts = int(time.time())
 
@@ -600,7 +609,7 @@ def build_catalog(
             )
             continue
 
-        yr, src = resolve_local_year(t, audit_years, csv_years, tracks_dir, guilty_years)
+        yr, src = resolve_local_year(t, audit_years, csv_years, tracks_dir, guilty_years, popular_years)
         if yr is not None:
             local_resolved += 1
         elif online:
@@ -674,13 +683,12 @@ def _guilty_path(path: Path = DEFAULT_GUILTY_JSON) -> Path:
     return alt if alt.is_file() else p
 
 
-def load_guilty_pleasure_years(path: Path = DEFAULT_GUILTY_JSON) -> dict[tuple[str, str], int]:
-    """Return normalized (artist, title) -> year map from the Guilty Pleasures database."""
-    p = _guilty_path(path)
-    if not p.is_file():
+def _load_deck_years(path: Path) -> dict[tuple[str, str], int]:
+    """Return normalized (artist, title) -> year map from a curated deck JSON file."""
+    if not path.is_file():
         return {}
     try:
-        items = json.loads(p.read_text(encoding="utf-8"))
+        items = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
     years: dict[tuple[str, str], int] = {}
@@ -698,22 +706,52 @@ def load_guilty_pleasure_years(path: Path = DEFAULT_GUILTY_JSON) -> dict[tuple[s
     return years
 
 
+def load_guilty_pleasure_years(path: Path = DEFAULT_GUILTY_JSON) -> dict[tuple[str, str], int]:
+    """Return normalized (artist, title) -> year map from the Guilty Pleasures database."""
+    return _load_deck_years(_guilty_path(path))
+
+
 def load_guilty_pleasure_keys(path: Path = DEFAULT_GUILTY_JSON) -> set[tuple[str, str]]:
     """Return normalized (artist, title) keys for the curated Guilty Pleasures database."""
     return set(load_guilty_pleasure_years(path).keys())
+
+
+def load_popular_years(path: Path = DEFAULT_POPULAR_JSON) -> dict[tuple[str, str], int]:
+    """Return normalized (artist, title) -> year map from the Popular database."""
+    return _load_deck_years(Path(path))
+
+
+def load_popular_keys(path: Path = DEFAULT_POPULAR_JSON) -> set[tuple[str, str]]:
+    """Return normalized (artist, title) keys for the curated Popular database."""
+    return set(load_popular_years(path).keys())
+
+
+def matches_deck_keys(artist: str, title: str, keys: set[tuple[str, str]]) -> bool:
+    """Match (artist, title) against deck keys, ignoring remaster/live/deluxe suffixes."""
+    if not keys:
+        return False
+    na = norm(artist)
+    if (na, norm(title)) in keys:
+        return True
+    st = norm(strip_title_noise(title))
+    return bool(st and (na, st) in keys)
 
 
 def catalog_summary(
     prutster_db: Path = DEFAULT_PRUTSTER_DB,
     guilty_json: Path = DEFAULT_GUILTY_JSON,
     tracks_dir: Path | None = None,
+    popular_json: Path = DEFAULT_POPULAR_JSON,
 ) -> dict:
     guilty_keys = load_guilty_pleasure_keys(guilty_json)
+    popular_keys = load_popular_keys(popular_json)
     if not prutster_db.is_file():
         return {
             "totalTracks": 0,
             "tracksWithYear": 0,
             "normalCount": 0,
+            "popularCount": 0,
+            "popularDatabaseTotal": len(popular_keys),
             "guiltyPleasuresCount": 0,
             "guiltyPleasuresDatabaseTotal": len(guilty_keys),
             "genres": {},
@@ -728,10 +766,11 @@ def catalog_summary(
             "SELECT sha256, catalog_id, artist, title, year, year_source, genres_json FROM prutster_tracks WHERE year IS NOT NULL"
         ).fetchall()
     matched_guilty: set[tuple[str, str]] = set()
+    matched_popular: set[tuple[str, str]] = set()
     genres: Counter[str] = Counter()
     decades: Counter[str] = Counter()
     sources: Counter[str] = Counter()
-    bucket_counts: Counter[tuple[str, tuple[str, ...], bool, bool]] = Counter()
+    bucket_counts: Counter[tuple[str, tuple[str, ...], bool, bool, bool]] = Counter()
     seen_identities: set[tuple[str, str]] = set()
     tracks_dir_path = Path(tracks_dir) if tracks_dir is not None else None
     playable_with_year = 0
@@ -759,22 +798,30 @@ def catalog_summary(
         )
         for g in t_genres:
             genres[str(g)] += 1
-        is_normal = not catalog_id.startswith("prutster-guilty:")
+        is_normal = not catalog_id.startswith("prutster-guilty:") and not catalog_id.startswith("prutster-popular:")
         if is_normal:
             normal_count += 1
-        is_gp = bool(guilty_keys and k in guilty_keys)
+        is_gp = matches_deck_keys(r["artist"], r["title"], guilty_keys)
         if is_gp:
             matched_guilty.add(k)
-        bucket_counts[(decade_str, tuple(t_genres), is_normal, is_gp)] += 1
+        is_pop = bool(
+            catalog_id.startswith("prutster-popular:")
+            or matches_deck_keys(r["artist"], r["title"], popular_keys)
+        )
+        if is_pop:
+            matched_popular.add(k)
+        bucket_counts[(decade_str, tuple(t_genres), is_normal, is_gp, is_pop)] += 1
 
     filter_buckets = [
-        {"d": d, "g": list(gs), "nm": nm, "gp": gp, "n": n}
-        for (d, gs, nm, gp), n in sorted(bucket_counts.items())
+        {"d": d, "g": list(gs), "nm": nm, "gp": gp, "pop": pop, "n": n}
+        for (d, gs, nm, gp, pop), n in sorted(bucket_counts.items())
     ]
     return {
         "totalTracks": int(total),
         "tracksWithYear": playable_with_year,
         "normalCount": normal_count,
+        "popularCount": len(matched_popular),
+        "popularDatabaseTotal": len(popular_keys),
         "guiltyPleasuresCount": len(matched_guilty),
         "guiltyPleasuresDatabaseTotal": len(guilty_keys),
         "genres": dict(genres.most_common()),
