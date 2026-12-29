@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Curate the 400-song 'Popular' Prutster deck: #1 hits & Top-5 most-played songs
+"""Curate the 700-song 'Popular' Prutster deck: #1 hits & Top-5 most-played songs
 from the world's most popular artists/bands, strict <= 2 tracks per artist,
 weighted by each decade's most played genres (1960s-2020s).
 
 Outputs:
-- prutster-s21/popular_db.json
-- prutster-s21/popular-deck/popular-400.md
-- prutster-s21/popular-deck/prutster-popular-all-400.csv
-- prutster-s21/popular-deck/prutster-popular-new-soundiiz.csv
-  (plus part1/part2 CSVs <= 200 rows if > 200 tracks are not yet on S21)
+- prutster-s21/popular_db.json (all 700 tracks)
+- prutster-s21/popular-deck/popular-700.md (and popular-400.md kept updated/linked)
+- prutster-s21/popular-deck/prutster-popular-all-700.csv
+- prutster-s21/popular-deck/prutster-popular-new-vol2-soundiiz.csv
+  (only missing tracks NOT on S21 and NOT already in Vol. 1's 83 Spotify matches;
+   plus part1/part2 CSVs <= 200 rows each if > 200 tracks need importing)
 """
 from __future__ import annotations
 
@@ -27,14 +28,103 @@ S21_DUMP = Path(
 )
 
 DECADE_TARGETS = {
-    1960: 30,
-    1970: 50,
-    1980: 65,
-    1990: 70,
-    2000: 75,
-    2010: 60,
-    2020: 50,
+    1960: 50,
+    1970: 85,
+    1980: 115,
+    1990: 125,
+    2000: 130,
+    2010: 105,
+    2020: 90,
 }
+
+# Exact 83 tracks already matched & added to Spotify playlist "Prutster Popular — Top Hits" (Vol. 1).
+# The 3 skipped tracks (Elton John - Rocket Man, Whitney Houston - I Wanna Dance with Somebody,
+# T-Pain - Buy U a Drank) are intentionally excluded here and fixed with full Spotify titles below.
+VOL1_IMPORTED_SONGS: list[tuple[str, str]] = [
+    ("The Beatles", "Hey Jude"),
+    ("Aretha Franklin", "I Say a Little Prayer"),
+    ("Marvin Gaye", "I Heard It Through the Grapevine"),
+    ("The Beach Boys", "Wouldn't It Be Nice"),
+    ("Sam Cooke", "A Change Is Gonna Come"),
+    ("Nina Simone", "Feeling Good"),
+    ("Van Morrison", "Brown Eyed Girl"),
+    ("The Doors", "Light My Fire"),
+    ("The Temptations", "My Girl"),
+    ("The Kinks", "You Really Got Me"),
+    ("Louis Armstrong", "What a Wonderful World"),
+    ("Elton John", "Tiny Dancer"),
+    ("Pink Floyd", "Another Brick in the Wall, Pt. 2"),
+    ("Stevie Wonder", "Superstition"),
+    ("Stevie Wonder", "Sir Duke"),
+    ("Bob Marley & The Wailers", "Three Little Birds"),
+    ("Bob Marley & The Wailers", "Jamming"),
+    ("David Bowie", "Starman"),
+    ("Blondie", "Heart of Glass"),
+    ("Donna Summer", "Hot Stuff"),
+    ("The Jackson 5", "ABC"),
+    ("Ramones", "Blitzkrieg Bop"),
+    ("Madonna", "Like a Virgin"),
+    ("Whitney Houston", "How Will I Know"),
+    ("Bon Jovi", "You Give Love a Bad Name"),
+    ("U2", "I Still Haven't Found What I'm Looking For"),
+    ("Billy Joel", "Uptown Girl"),
+    ("Blondie", "Call Me"),
+    ("Duran Duran", "Hungry Like the Wolf"),
+    ("Run-D.M.C.", "Walk This Way"),
+    ("Crowded House", "Don't Dream It's Over"),
+    ("Billy Idol", "Rebel Yell"),
+    ("R.E.M.", "It's the End of the World as We Know It"),
+    ("Depeche Mode", "Personal Jesus"),
+    ("Green Day", "Good Riddance (Time of Your Life)"),
+    ("Mariah Carey", "Fantasy"),
+    ("2Pac", "Ambitionz Az a Ridah"),
+    ("Snoop Dogg", "Gin and Juice"),
+    ("Eminem", "My Name Is"),
+    ("Lauryn Hill", "Doo Wop (That Thing)"),
+    ("The Cranberries", "Zombie"),
+    ("Shania Twain", "Man! I Feel Like a Woman!"),
+    ("The Prodigy", "Firestarter"),
+    ("Boyz II Men", "End of the Road"),
+    ("Third Eye Blind", "Semi-Charmed Life"),
+    ("Smash Mouth", "All Star"),
+    ("Santana", "Smooth"),
+    ("Seal", "Kiss from a Rose"),
+    ("Toni Braxton", "Un-Break My Heart"),
+    ("Kanye West", "Gold Digger"),
+    ("Taylor Swift", "Love Story"),
+    ("Justin Timberlake", "Cry Me a River"),
+    ("Alicia Keys", "Empire State of Mind"),
+    ("JAY-Z", "Numb / Encore"),
+    ("Pitbull", "Hotel Room Service"),
+    ("Black Eyed Peas", "Where Is The Love?"),
+    ("P!nk", "So What"),
+    ("Adele", "Make You Feel My Love"),
+    ("Muse", "Time Is Running Out"),
+    ("Fall Out Boy", "Sugar, We're Goin Down"),
+    ("My Chemical Romance", "Welcome to the Black Parade"),
+    ("Ne-Yo", "Closer"),
+    ("Chris Brown", "Run It!"),
+    ("Christina Aguilera", "Beautiful"),
+    ("OneRepublic", "Apologize"),
+    ("Lil Wayne", "Lollipop"),
+    ("Nelly Furtado", "I'm Like A Bird"),
+    ("Robbie Williams", "Feel"),
+    ("Avicii", "Levels"),
+    ("Martin Garrix", "Animals"),
+    ("Kygo", "Firestone"),
+    ("Lorde", "Royals"),
+    ("Travis Scott", "FE!N"),
+    ("Future", "Like That"),
+    ("Morgan Wallen", "Last Night"),
+    ("Lizzo", "About Damn Time"),
+    ("Zach Bryan", "Something in the Orange"),
+    ("Jack Harlow", "Lovin On Me"),
+    ("RAYE", "Escapism."),
+    ("Karol G", "TQG"),
+    ("Tiësto", "The Business"),
+    ("ACRAZE", "Do It To It"),
+    ("Ariana Grande", "positions"),
+]
 
 
 def norm(value: str | None) -> str:
@@ -56,7 +146,7 @@ def strip_title_noise(title: str) -> str:
 
 # Format: (decade, year, genre, artist, title)
 SONGS: list[tuple[int, int, str, str, str]] = [
-    # ======================== 1960s (30) ========================
+    # ======================== 1960s (50) ========================
     (1960, 1968, "rock", "The Beatles", "Hey Jude"),
     (1960, 1969, "rock", "The Beatles", "Here Comes The Sun"),
     (1960, 1966, "rock", "The Rolling Stones", "Paint It, Black"),
@@ -87,8 +177,29 @@ SONGS: list[tuple[int, int, str, str, str]] = [
     (1960, 1960, "soul", "Etta James", "At Last"),
     (1960, 1964, "rock", "The Kinks", "You Really Got Me"),
     (1960, 1967, "pop", "Louis Armstrong", "What a Wonderful World"),
+    # +20 added for 1960s:
+    (1960, 1968, "soul", "Otis Redding", "Try a Little Tenderness"),
+    (1960, 1969, "folk", "Johnny Cash", "A Boy Named Sue"),
+    (1960, 1966, "jazz", "Frank Sinatra", "Strangers in the Night"),
+    (1960, 1966, "soul", "The Temptations", "Ain't Too Proud to Beg"),
+    (1960, 1964, "soul", "The Supremes", "Baby Love"),
+    (1960, 1964, "rock", "The Kinks", "All Day and All of the Night"),
+    (1960, 1963, "folk", "Bob Dylan", "Blowin' in the Wind"),
+    (1960, 1967, "rock", "Jimi Hendrix", "Purple Haze"),
+    (1960, 1967, "rock", "Procol Harum", "A Whiter Shade of Pale"),
+    (1960, 1965, "folk", "The Mamas & The Papas", "California Dreamin'"),
+    (1960, 1966, "pop", "The Monkees", "I'm a Believer"),
+    (1960, 1965, "soul", "Four Tops", "I Can't Help Myself (Sugar Pie Honey Bunch)"),
+    (1960, 1965, "soul", "James Brown", "I Got You (I Feel Good)"),
+    (1960, 1964, "rock", "The Animals", "The House of the Rising Sun"),
+    (1960, 1963, "pop", "The Ronettes", "Be My Baby"),
+    (1960, 1965, "soul", "The Righteous Brothers", "Unchained Melody"),
+    (1960, 1968, "soul", "Dusty Springfield", "Son of a Preacher Man"),
+    (1960, 1967, "rock", "Jefferson Airplane", "Somebody to Love"),
+    (1960, 1966, "pop", "Nancy Sinatra", "These Boots Are Made for Walkin'"),
+    (1960, 1965, "rock", "The Who", "My Generation"),
 
-    # ======================== 1970s (50) ========================
+    # ======================== 1970s (85) ========================
     (1970, 1975, "rock", "Queen", "Bohemian Rhapsody"),
     (1970, 1979, "rock", "Queen", "Don't Stop Me Now"),
     (1970, 1977, "rock", "Fleetwood Mac", "Dreams"),
@@ -96,7 +207,7 @@ SONGS: list[tuple[int, int, str, str, str]] = [
     (1970, 1976, "pop", "ABBA", "Dancing Queen"),
     (1970, 1975, "pop", "ABBA", "Mamma Mia"),
     (1970, 1971, "pop", "Elton John", "Tiny Dancer"),
-    (1970, 1972, "pop", "Elton John", "Rocket Man"),
+    (1970, 1972, "pop", "Elton John", "Rocket Man (I Think It's Going To Be A Long, Long Time)"),
     (1970, 1977, "disco", "Bee Gees", "Stayin' Alive"),
     (1970, 1977, "disco", "Bee Gees", "Night Fever"),
     (1970, 1976, "rock", "Eagles", "Hotel California"),
@@ -139,15 +250,51 @@ SONGS: list[tuple[int, int, str, str, str]] = [
     (1970, 1970, "pop", "Simon & Garfunkel", "Bridge Over Troubled Water"),
     (1970, 1971, "rock", "The Doors", "Riders on the Storm"),
     (1970, 1979, "disco", "Sister Sledge", "We Are Family"),
+    # +35 added for 1970s:
+    (1970, 1972, "rock", "Eagles", "Take It Easy"),
+    (1970, 1975, "rock", "Led Zeppelin", "Kashmir"),
+    (1970, 1979, "disco", "Earth, Wind & Fire", "Boogie Wonderland"),
+    (1970, 1979, "rock", "Electric Light Orchestra", "Last Train to London"),
+    (1970, 1979, "disco", "Chic", "Good Times"),
+    (1970, 1977, "disco", "Donna Summer", "I Feel Love"),
+    (1970, 1970, "metal", "Black Sabbath", "Iron Man"),
+    (1970, 1973, "rock", "Lynyrd Skynyrd", "Free Bird"),
+    (1970, 1975, "rock", "Kiss", "Rock and Roll All Nite"),
+    (1970, 1979, "rock", "Supertramp", "Breakfast in America"),
+    (1970, 1970, "rock", "Van Morrison", "Moondance"),
+    (1970, 1971, "rock", "T. Rex", "Get It On"),
+    (1970, 1978, "rock", "Bob Seger", "Old Time Rock & Roll"),
+    (1970, 1976, "disco", "Wild Cherry", "Play That Funky Music"),
+    (1970, 1975, "disco", "KC and the Sunshine Band", "That's the Way (I Like It)"),
+    (1970, 1974, "pop", "Carl Douglas", "Kung Fu Fighting"),
+    (1970, 1972, "soul", "Al Green", "Let's Stay Together"),
+    (1970, 1971, "rock", "Don McLean", "American Pie"),
+    (1970, 1977, "rock", "Heart", "Barracuda"),
+    (1970, 1977, "disco", "Baccara", "Yes Sir, I Can Boogie"),
+    (1970, 1977, "rock", "Meat Loaf", "Paradise By the Dashboard Light"),
+    (1970, 1978, "pop", "Gerry Rafferty", "Baker Street"),
+    (1970, 1979, "rock", "The Knack", "My Sharona"),
+    (1970, 1971, "pop", "Carole King", "It's Too Late"),
+    (1970, 1974, "soul", "Barry White", "Can't Get Enough of Your Love, Babe"),
+    (1970, 1974, "soul", "Labelle", "Lady Marmalade"),
+    (1970, 1970, "soul", "Edwin Starr", "War"),
+    (1970, 1976, "disco", "The Trammps", "Disco Inferno"),
+    (1970, 1979, "rock", "The Clash", "London Calling"),
+    (1970, 1977, "rock", "Sex Pistols", "God Save The Queen"),
+    (1970, 1973, "rock", "Paul McCartney & Wings", "Live and Let Die"),
+    (1970, 1978, "disco", "Patrick Hernandez", "Born to Be Alive"),
+    (1970, 1972, "soul", "The O'Jays", "Love Train"),
+    (1970, 1978, "rock", "The Cars", "Just What I Needed"),
+    (1970, 1976, "rock", "Steve Miller Band", "The Joker"),
 
-    # ======================== 1980s (65) ========================
+    # ======================== 1980s (115) ========================
     (1980, 1982, "pop", "Michael Jackson", "Billie Jean"),
     (1980, 1982, "pop", "Michael Jackson", "Beat It"),
     (1980, 1989, "pop", "Madonna", "Like a Prayer"),
     (1980, 1984, "pop", "Madonna", "Like a Virgin"),
     (1980, 1984, "pop", "Prince", "Purple Rain"),
     (1980, 1984, "pop", "Prince", "When Doves Cry"),
-    (1980, 1987, "pop", "Whitney Houston", "I Wanna Dance with Somebody"),
+    (1980, 1987, "pop", "Whitney Houston", "I Wanna Dance with Somebody (Who Loves Me)"),
     (1980, 1985, "pop", "Whitney Houston", "How Will I Know"),
     (1980, 1981, "rock", "Phil Collins", "In the Air Tonight"),
     (1980, 1989, "pop", "Phil Collins", "Another Day in Paradise"),
@@ -206,8 +353,59 @@ SONGS: list[tuple[int, int, str, str, str]] = [
     (1980, 1989, "electronic", "Depeche Mode", "Personal Jesus"),
     (1980, 1988, "pop", "Bobby McFerrin", "Don't Worry Be Happy"),
     (1980, 1988, "hiphop", "N.W.A", "Straight Outta Compton"),
+    # +50 added for 1980s:
+    (1980, 1987, "pop", "George Michael", "Faith"),
+    (1980, 1985, "pop", "Tears for Fears", "Shout"),
+    (1980, 1983, "pop", "Cyndi Lauper", "Time After Time"),
+    (1980, 1984, "pop", "Bryan Adams", "Heaven"),
+    (1980, 1983, "rock", "The Police", "King of Pain"),
+    (1980, 1989, "pop", "Tina Turner", "The Best"),
+    (1980, 1983, "soul", "Lionel Richie", "Hello"),
+    (1980, 1982, "pop", "Duran Duran", "Rio"),
+    (1980, 1983, "electronic", "Eurythmics", "Here Comes the Rain Again"),
+    (1980, 1984, "rock", "Van Halen", "Panama"),
+    (1980, 1987, "rock", "Pet Shop Boys", "It's a Sin"),
+    (1980, 1982, "rock", "Toto", "Rosanna"),
+    (1980, 1982, "rock", "Billy Idol", "White Wedding"),
+    (1980, 1986, "electronic", "New Order", "Bizarre Love Triangle"),
+    (1980, 1982, "pop", "Daryl Hall & John Oates", "Maneater"),
+    (1980, 1987, "pop", "Kylie Minogue", "I Should Be So Lucky"),
+    (1980, 1987, "rock", "INXS", "Need You Tonight"),
+    (1980, 1986, "pop", "Genesis", "Invisible Touch"),
+    (1980, 1980, "rock", "Pat Benatar", "Hit Me With Your Best Shot"),
+    (1980, 1982, "rock", "Joan Jett & the Blackhearts", "I Love Rock 'N Roll"),
+    (1980, 1981, "pop", "Kim Carnes", "Bette Davis Eyes"),
+    (1980, 1981, "pop", "Olivia Newton-John", "Physical"),
+    (1980, 1981, "rock", "Men at Work", "Down Under"),
+    (1980, 1982, "pop", "Dexys Midnight Runners", "Come On Eileen"),
+    (1980, 1982, "electronic", "A Flock of Seagulls", "I Ran (So Far Away)"),
+    (1980, 1981, "electronic", "The Human League", "Don't You Want Me"),
+    (1980, 1984, "soul", "Billy Ocean", "Caribbean Queen (No More Love on the Run)"),
+    (1980, 1984, "dance", "Modern Talking", "You're My Heart, You're My Soul"),
+    (1980, 1985, "pop", "Falco", "Rock Me Amadeus"),
+    (1980, 1983, "pop", "Nena", "99 Luftballons"),
+    (1980, 1985, "pop", "Katrina and the Waves", "Walking on Sunshine"),
+    (1980, 1985, "rock", "Huey Lewis & The News", "The Power of Love"),
+    (1980, 1987, "pop", "Starship", "Nothing's Gonna Stop Us Now"),
+    (1980, 1986, "pop", "Berlin", "Take My Breath Away"),
+    (1980, 1986, "pop", "The Bangles", "Walk Like an Egyptian"),
+    (1980, 1987, "pop", "Belinda Carlisle", "Heaven Is a Place on Earth"),
+    (1980, 1989, "rnb", "Janet Jackson", "Rhythm Nation"),
+    (1980, 1987, "hiphop", "Salt-N-Pepa", "Push It"),
+    (1980, 1986, "hiphop", "Beastie Boys", "(You Gotta) Fight For Your Right (To Party!)"),
+    (1980, 1989, "rock", "Tom Petty", "Free Fallin'"),
+    (1980, 1981, "soul", "Luther Vandross", "Never Too Much"),
+    (1980, 1983, "dance", "Irene Cara", "Flashdance... What a Feeling"),
+    (1980, 1985, "latin", "Gloria Estefan", "Conga"),
+    (1980, 1989, "pop", "Richard Marx", "Right Here Waiting"),
+    (1980, 1986, "dance", "Bananarama", "Venus"),
+    (1980, 1984, "dance", "Dead or Alive", "You Spin Me Round (Like a Record)"),
+    (1980, 1989, "pop", "Fine Young Cannibals", "She Drives Me Crazy"),
+    (1980, 1984, "pop", "Ray Parker Jr.", "Ghostbusters"),
+    (1980, 1983, "pop", "Spandau Ballet", "True"),
+    (1980, 1989, "pop", "Cher", "If I Could Turn Back Time"),
 
-    # ======================== 1990s (70) ========================
+    # ======================== 1990s (125) ========================
     (1990, 1991, "rock", "Nirvana", "Smells Like Teen Spirit"),
     (1990, 1991, "rock", "Nirvana", "Come As You Are"),
     (1990, 1995, "rock", "Oasis", "Wonderwall"),
@@ -278,8 +476,64 @@ SONGS: list[tuple[int, int, str, str, str]] = [
     (1990, 1990, "electronic", "Depeche Mode", "Enjoy the Silence"),
     (1990, 1990, "pop", "Roxette", "It Must Have Been Love"),
     (1990, 1996, "hiphop", "Fugees", "Killing Me Softly With His Song"),
+    # +55 added for 1990s:
+    (1990, 1996, "pop", "Celine Dion", "Because You Loved Me"),
+    (1990, 1996, "pop", "Spice Girls", "Say You'll Be There"),
+    (1990, 1997, "indie", "Radiohead", "Karma Police"),
+    (1990, 1999, "rock", "Foo Fighters", "Learn to Fly"),
+    (1990, 1999, "rock", "Blink-182", "What's My Age Again?"),
+    (1990, 1993, "rock", "The Cranberries", "Linger"),
+    (1990, 1994, "indie", "Blur", "Parklife"),
+    (1990, 1995, "rock", "Alanis Morissette", "You Oughta Know"),
+    (1990, 1995, "rock", "No Doubt", "Just a Girl"),
+    (1990, 1997, "pop", "Shania Twain", "That Don't Impress Me Much"),
+    (1990, 1992, "indie", "The Cure", "Friday I'm in Love"),
+    (1990, 1994, "rock", "Weezer", "Say It Ain't So"),
+    (1990, 1991, "rock", "Pearl Jam", "Even Flow"),
+    (1990, 1996, "electronic", "The Prodigy", "Breathe"),
+    (1990, 1990, "pop", "Sinéad O'Connor", "Nothing Compares 2 U"),
+    (1990, 1990, "hiphop", "MC Hammer", "U Can't Touch This"),
+    (1990, 1990, "hiphop", "Vanilla Ice", "Ice Ice Baby"),
+    (1990, 1993, "hiphop", "Salt-N-Pepa", "Shoop"),
+    (1990, 1994, "hiphop", "Nas", "N.Y. State of Mind"),
+    (1990, 1993, "hiphop", "Wu-Tang Clan", "C.R.E.A.M."),
+    (1990, 1995, "indie", "Pulp", "Common People"),
+    (1990, 1993, "indie", "Beck", "Loser"),
+    (1990, 1995, "rock", "The Smashing Pumpkins", "1979"),
+    (1990, 1990, "metal", "Alice In Chains", "Man in the Box"),
+    (1990, 1992, "rock", "Stone Temple Pilots", "Plush"),
+    (1990, 1994, "electronic", "Nine Inch Nails", "Closer"),
+    (1990, 1998, "metal", "Korn", "Freak On a Leash"),
+    (1990, 1999, "metal", "Limp Bizkit", "Break Stuff"),
+    (1990, 1998, "rock", "The Offspring", "Pretty Fly (For a White Guy)"),
+    (1990, 1992, "rock", "4 Non Blondes", "What's Up?"),
+    (1990, 1991, "rock", "Spin Doctors", "Two Princes"),
+    (1990, 1993, "pop", "Sheryl Crow", "All I Wanna Do"),
+    (1990, 1997, "pop", "Natalie Imbruglia", "Torn"),
+    (1990, 1997, "pop", "Hanson", "MMMBop"),
+    (1990, 1997, "pop", "*NSYNC", "Tearin' Up My Heart"),
+    (1990, 1999, "pop", "Christina Aguilera", "Genie in a Bottle"),
+    (1990, 1999, "pop", "Jennifer Lopez", "If You Had My Love"),
+    (1990, 1999, "latin", "Enrique Iglesias", "Bailamos"),
+    (1990, 1999, "pop", "Lou Bega", "Mambo No. 5 (A Little Bit of...)"),
+    (1990, 1995, "latin", "Los Del Rio", "Macarena"),
+    (1990, 1995, "dance", "La Bouche", "Be My Lover"),
+    (1990, 1993, "dance", "Culture Beat", "Mr. Vain"),
+    (1990, 1995, "dance", "Robert Miles", "Children"),
+    (1990, 1995, "electronic", "Faithless", "Insomnia"),
+    (1990, 1999, "dance", "Darude", "Sandstorm"),
+    (1990, 1998, "electronic", "Massive Attack", "Teardrop"),
+    (1990, 1998, "rnb", "Brandy", "The Boy Is Mine"),
+    (1990, 1995, "rnb", "Montell Jordan", "This Is How We Do It"),
+    (1990, 1996, "rnb", "Ginuwine", "Pony"),
+    (1990, 1996, "rnb", "Blackstreet", "No Diggity"),
+    (1990, 1994, "hiphop", "Warren G", "Regulate"),
+    (1990, 1992, "hiphop", "Ice Cube", "It Was a Good Day"),
+    (1990, 1998, "rnb", "Aaliyah", "Are You That Somebody?"),
+    (1990, 1997, "rnb", "Janet Jackson", "Together Again"),
+    (1990, 1997, "pop", "Sixpence None The Richer", "Kiss Me"),
 
-    # ======================== 2000s (75) ========================
+    # ======================== 2000s (130) ========================
     (2000, 2002, "hiphop", "Eminem", "Lose Yourself"),
     (2000, 2007, "pop", "Rihanna", "Umbrella"),
     (2000, 2009, "rnb", "Beyoncé", "Halo"),
@@ -343,7 +597,7 @@ SONGS: list[tuple[int, int, str, str, str]] = [
     (2000, 2005, "indie", "Gorillaz", "Feel Good Inc."),
     (2000, 2008, "hiphop", "Kid Cudi", "Day 'N' Nite"),
     (2000, 2008, "hiphop", "Lil Wayne", "Lollipop"),
-    (2000, 2007, "hiphop", "T-Pain", "Buy U a Drank"),
+    (2000, 2007, "hiphop", "T-Pain", "Buy U a Drank (Shawty Snappin')"),
     (2000, 2005, "reggae", "Sean Paul", "Temperature"),
     (2000, 2009, "pop", "Miley Cyrus", "Party In The U.S.A."),
     (2000, 2009, "pop", "Kesha", "TiK ToK"),
@@ -355,8 +609,64 @@ SONGS: list[tuple[int, int, str, str, str]] = [
     (2000, 2000, "pop", "Nelly Furtado", "I'm Like A Bird"),
     (2000, 2006, "pop", "Nelly Furtado", "Promiscuous"),
     (2000, 2002, "pop", "Robbie Williams", "Feel"),
+    # +55 added for 2000s:
+    (2000, 2004, "hiphop", "Snoop Dogg", "Drop It Like It's Hot"),
+    (2000, 2007, "rnb", "Alicia Keys", "No One"),
+    (2000, 2004, "rnb", "Akon", "Lonely"),
+    (2000, 2009, "dance", "Pitbull", "I Know You Want Me (Calle Ocho)"),
+    (2000, 2003, "hiphop", "JAY-Z", "99 Problems"),
+    (2000, 2001, "pop", "P!nk", "Get the Party Started"),
+    (2000, 2004, "rock", "The Killers", "Somebody Told Me"),
+    (2000, 2006, "rock", "Muse", "Supermassive Black Hole"),
+    (2000, 2008, "rock", "Kings of Leon", "Use Somebody"),
+    (2000, 2007, "rock", "Fall Out Boy", "Thnks fr th Mmrs"),
+    (2000, 2003, "metal", "Evanescence", "My Immortal"),
+    (2000, 2005, "rnb", "Ne-Yo", "So Sick"),
+    (2000, 2007, "rnb", "Chris Brown", "Forever"),
+    (2000, 2002, "hiphop", "Nelly", "Hot in Herre"),
+    (2000, 2004, "pop", "Kelly Clarkson", "Because of You"),
+    (2000, 2002, "pop", "Avril Lavigne", "Sk8er Boi"),
+    (2000, 2001, "indie", "Gorillaz", "Clint Eastwood"),
+    (2000, 2009, "hiphop", "Kid Cudi", "Pursuit Of Happiness"),
+    (2000, 2008, "hiphop", "Lil Wayne", "A Milli"),
+    (2000, 2002, "reggae", "Sean Paul", "Get Busy"),
+    (2000, 2001, "rnb", "Destiny's Child", "Survivor"),
+    (2000, 2000, "pop", "*NSYNC", "Bye Bye Bye"),
+    (2000, 2002, "pop", "Jennifer Lopez", "Jenny from the Block"),
+    (2000, 2004, "electronic", "Tiësto", "Adagio for Strings"),
+    (2000, 2001, "metal", "System Of A Down", "Chop Suey!"),
+    (2000, 2004, "metal", "Slipknot", "Duality"),
+    (2000, 2002, "rock", "Audioslave", "Like a Stone"),
+    (2000, 2001, "indie", "The Strokes", "Last Nite"),
+    (2000, 2008, "indie", "Vampire Weekend", "A-Punk"),
+    (2000, 2009, "indie", "Phoenix", "1901"),
+    (2000, 2007, "hiphop", "M.I.A.", "Paper Planes"),
+    (2000, 2002, "hiphop", "Missy Elliott", "Work It"),
+    (2000, 2001, "rnb", "Mary J. Blige", "Family Affair"),
+    (2000, 2006, "pop", "John Mayer", "Gravity"),
+    (2000, 2005, "folk", "Jack Johnson", "Better Together"),
+    (2000, 2002, "jazz", "Norah Jones", "Don't Know Why"),
+    (2000, 2004, "pop", "James Blunt", "You're Beautiful"),
+    (2000, 2005, "pop", "Daniel Powter", "Bad Day"),
+    (2000, 2007, "pop", "Mika", "Grace Kelly"),
+    (2000, 2008, "soul", "Duffy", "Mercy"),
+    (2000, 2007, "pop", "Leona Lewis", "Bleeding Love"),
+    (2000, 2007, "pop", "Timbaland", "The Way I Are"),
+    (2000, 2003, "hiphop", "Ludacris", "Stand Up"),
+    (2000, 2004, "latin", "Daddy Yankee", "Gasolina"),
+    (2000, 2007, "pop", "Sean Kingston", "Beautiful Girls"),
+    (2000, 2000, "dance", "Modjo", "Lady (Hear Me Tonight)"),
+    (2000, 2005, "dance", "Bob Sinclar", "Love Generation"),
+    (2000, 2007, "hiphop", "Soulja Boy", "Crank That (Soulja Boy)"),
+    (2000, 2006, "soul", "Gnarls Barkley", "Crazy"),
+    (2000, 2006, "pop", "Plain White T's", "Hey There Delilah"),
+    (2000, 2005, "rock", "Panic! At The Disco", "I Write Sins Not Tragedies"),
+    (2000, 2008, "rock", "The All-American Rejects", "Gives You Hell"),
+    (2000, 2001, "rock", "Sum 41", "In Too Deep"),
+    (2000, 2000, "rock", "3 Doors Down", "Kryptonite"),
+    (2000, 2003, "rock", "Hoobastank", "The Reason"),
 
-    # ======================== 2010s (60) ========================
+    # ======================== 2010s (105) ========================
     (2010, 2017, "pop", "Ed Sheeran", "Shape of You"),
     (2010, 2017, "pop", "Ed Sheeran", "Perfect"),
     (2010, 2019, "pop", "The Weeknd", "Blinding Lights"),
@@ -417,8 +727,54 @@ SONGS: list[tuple[int, int, str, str, str]] = [
     (2010, 2014, "dance", "Mark Ronson", "Uptown Funk"),
     (2010, 2011, "indie", "Gotye", "Somebody That I Used to Know"),
     (2010, 2012, "hiphop", "Macklemore & Ryan Lewis", "Thrift Shop"),
+    # +45 added for 2010s:
+    (2010, 2013, "indie", "Arctic Monkeys", "Do I Wanna Know?"),
+    (2010, 2013, "pop", "OneRepublic", "Counting Stars"),
+    (2010, 2016, "pop", "Sia", "Cheap Thrills"),
+    (2010, 2016, "pop", "Shawn Mendes", "Treat You Better"),
+    (2010, 2013, "pop", "One Direction", "Story of My Life"),
+    (2010, 2011, "indie", "Lana Del Rey", "Video Games"),
+    (2010, 2019, "pop", "Lewis Capaldi", "Before You Go"),
+    (2010, 2016, "rock", "Twenty One Pilots", "Heathens"),
+    (2010, 2019, "hiphop", "J. Cole", "MIDDLE CHILD"),
+    (2010, 2018, "hiphop", "Juice WRLD", "All Girls Are the Same"),
+    (2010, 2017, "hiphop", "Cardi B", "Bodak Yellow"),
+    (2010, 2017, "dance", "Martin Garrix", "Scared to Be Lonely"),
+    (2010, 2015, "electronic", "Kygo", "Stole the Show"),
+    (2010, 2016, "dance", "The Chainsmokers", "Don't Let Me Down"),
+    (2010, 2016, "electronic", "Major Lazer", "Cold Water"),
+    (2010, 2011, "pop", "Ellie Goulding", "Lights"),
+    (2010, 2011, "hiphop", "Macklemore & Ryan Lewis", "Can't Hold Us"),
+    (2010, 2013, "pop", "Paramore", "Still Into You"),
+    (2010, 2019, "pop", "Selena Gomez", "Lose You to Love Me"),
+    (2010, 2017, "pop", "Charlie Puth", "Attention"),
+    (2010, 2013, "pop", "Jason Derulo", "Talk Dirty"),
+    (2010, 2011, "dance", "LMFAO", "Party Rock Anthem"),
+    (2010, 2012, "pop", "PSY", "Gangnam Style"),
+    (2010, 2012, "dance", "Swedish House Mafia", "Don't You Worry Child"),
+    (2010, 2012, "dance", "Zedd", "Clarity"),
+    (2010, 2018, "dance", "Marshmello", "Happier"),
+    (2010, 2015, "electronic", "Alan Walker", "Faded"),
+    (2010, 2014, "dance", "Clean Bandit", "Rather Be"),
+    (2010, 2012, "electronic", "Disclosure", "Latch"),
+    (2010, 2015, "dance", "Robin Schulz", "Sugar"),
+    (2010, 2016, "dance", "DJ Snake", "Let Me Love You"),
+    (2010, 2019, "pop", "Tones and I", "Dance Monkey"),
+    (2010, 2010, "pop", "Taio Cruz", "Dynamite"),
+    (2010, 2017, "rnb", "Khalid", "Young Dumb & Broke"),
+    (2010, 2012, "rnb", "Frank Ocean", "Thinkin Bout You"),
+    (2010, 2017, "hiphop", "Tyler, The Creator", "See You Again"),
+    (2010, 2017, "hiphop", "Future", "Mask Off"),
+    (2010, 2018, "hiphop", "Lil Baby", "Drip Too Hard"),
+    (2010, 2017, "hiphop", "21 Savage", "Bank Account"),
+    (2010, 2016, "rnb", "Childish Gambino", "Redbone"),
+    (2010, 2015, "indie", "Tame Impala", "The Less I Know The Better"),
+    (2010, 2011, "rock", "The Black Keys", "Lonely Boy"),
+    (2010, 2013, "soul", "John Legend", "All of Me"),
+    (2010, 2010, "hiphop", "Nicki Minaj", "Super Bass"),
+    (2010, 2015, "hiphop", "Wiz Khalifa", "See You Again"),
 
-    # ======================== 2020s (50) ========================
+    # ======================== 2020s (90) ========================
     (2020, 2020, "pop", "Dua Lipa", "Levitating"),
     (2020, 2022, "pop", "Harry Styles", "As It Was"),
     (2020, 2022, "pop", "Taylor Swift", "Anti-Hero"),
@@ -469,18 +825,55 @@ SONGS: list[tuple[int, int, str, str, str]] = [
     (2020, 2021, "dance", "Lost Frequencies", "Where Are You Now"),
     (2020, 2020, "pop", "Ariana Grande", "positions"),
     (2020, 2022, "pop", "Sam Smith", "Unholy"),
+    # +40 added for 2020s:
+    (2020, 2023, "soul", "Teddy Swims", "The Door"),
+    (2020, 2023, "pop", "Chappell Roan", "HOT TO GO!"),
+    (2020, 2020, "pop", "Tate McRae", "you broke me first"),
+    (2020, 2023, "folk", "Zach Bryan", "I Remember Everything"),
+    (2020, 2022, "latin", "Karol G", "PROVENZA"),
+    (2020, 2021, "pop", "BTS", "Butter"),
+    (2020, 2023, "hiphop", "Central Cee", "Sprinter"),
+    (2020, 2022, "hiphop", "Jack Harlow", "First Class"),
+    (2020, 2021, "folk", "Morgan Wallen", "Wasted On You"),
+    (2020, 2024, "pop", "Benson Boone", "Slow It Down"),
+    (2020, 2020, "hiphop", "24kGoldn", "Mood"),
+    (2020, 2020, "hiphop", "Megan Thee Stallion", "Savage"),
+    (2020, 2020, "hiphop", "DaBaby", "ROCKSTAR"),
+    (2020, 2020, "hiphop", "Roddy Ricch", "The Box"),
+    (2020, 2021, "pop", "GAYLE", "abcdefu"),
+    (2020, 2021, "rnb", "CKay", "love nwantiti (ah ah ah)"),
+    (2020, 2021, "pop", "Stephen Sanchez", "Until I Found You"),
+    (2020, 2023, "jazz", "Laufey", "From The Start"),
+    (2020, 2022, "indie", "d4vd", "Romantic Homicide"),
+    (2020, 2020, "pop", "BLACKPINK", "How You Like That"),
+    (2020, 2023, "pop", "NewJeans", "Super Shy"),
+    (2020, 2023, "pop", "FIFTY FIFTY", "Cupid"),
+    (2020, 2022, "rnb", "Burna Boy", "Last Last"),
+    (2020, 2020, "rnb", "Wizkid", "Essence"),
+    (2020, 2020, "rnb", "Tems", "Free Mind"),
+    (2020, 2022, "rnb", "Ayra Starr", "Rush"),
+    (2020, 2021, "latin", "Rauw Alejandro", "Todo De Ti"),
+    (2020, 2023, "latin", "Feid", "LUNA"),
+    (2020, 2023, "folk", "Luke Combs", "Fast Car"),
+    (2020, 2024, "dance", "Charli xcx", "360"),
+    (2020, 2023, "dance", "Troye Sivan", "Rush"),
+    (2020, 2023, "pop", "PinkPantheress", "Boy's a liar Pt. 2"),
+    (2020, 2022, "pop", "JVKE", "golden hour"),
+    (2020, 2021, "rock", "Måneskin", "I WANNA BE YOUR SLAVE"),
+    (2020, 2022, "rnb", "Steve Lacy", "Bad Habit"),
+    (2020, 2022, "rnb", "Metro Boomin", "Creepin'"),
+    (2020, 2020, "hiphop", "Playboi Carti", "Sky"),
+    (2020, 2024, "electronic", "Artemas", "i like the way you kiss me"),
+    (2020, 2024, "folk", "Myles Smith", "Stargazing"),
+    (2020, 2022, "latin", "ROSALÍA", "DESPECHÁ"),
 ]
-
-
-def _count_artists() -> collections.Counter:
-    return collections.Counter(norm(a) for _, _, _, a, _ in SONGS)
 
 
 def main() -> int:
     dec_counts = collections.Counter(dec for dec, _, _, _, _ in SONGS)
     for dec, target in DECADE_TARGETS.items():
         assert dec_counts[dec] == target, f"{dec}s count is {dec_counts[dec]}, expected {target}"
-    assert len(SONGS) == 400, f"Total is {len(SONGS)}, expected 400"
+    assert len(SONGS) == 700, f"Total is {len(SONGS)}, expected 700"
 
     seen_keys: set[tuple[str, str]] = set()
     artist_counts: collections.Counter = collections.Counter()
@@ -507,8 +900,11 @@ def main() -> int:
         if a and st:
             s21_stripped.add((a, st))
 
+    vol1_keys = {(norm(a), norm(t)) for a, t in VOL1_IMPORTED_SONGS}
+
     db_entries: list[dict] = []
-    new_tracks: list[dict] = []
+    missing_s21: list[dict] = []
+    vol2_tracks: list[dict] = []
     existing_count = 0
 
     for idx, (dec, yr, genre, artist, title) in enumerate(SONGS, 1):
@@ -530,32 +926,34 @@ def main() -> int:
         }
         db_entries.append(entry)
         if not on_s21:
-            new_tracks.append(entry)
+            missing_s21.append(entry)
+            if (na, nt) not in vol1_keys and (na, st) not in vol1_keys:
+                vol2_tracks.append(entry)
 
     OUT_JSON.write_text(json.dumps(db_entries, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    with (OUT_DIR / "prutster-popular-all-400.csv").open("w", encoding="utf-8", newline="") as f:
+    with (OUT_DIR / "prutster-popular-all-700.csv").open("w", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
         w.writerow(["title", "artist"])
         for row in db_entries:
             w.writerow([row["title"], row["artist"]])
 
-    with (OUT_DIR / "prutster-popular-new-soundiiz.csv").open("w", encoding="utf-8", newline="") as f:
+    with (OUT_DIR / "prutster-popular-new-vol2-soundiiz.csv").open("w", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
         w.writerow(["title", "artist"])
-        for row in new_tracks:
+        for row in vol2_tracks:
             w.writerow([row["title"], row["artist"]])
 
     part_files: list[Path] = []
-    if len(new_tracks) > 200:
-        for p_idx in range(0, len(new_tracks), 200):
+    if len(vol2_tracks) > 200:
+        for p_idx in range(0, len(vol2_tracks), 200):
             part_num = (p_idx // 200) + 1
-            pp = OUT_DIR / f"prutster-popular-new-part{part_num}.csv"
+            pp = OUT_DIR / f"prutster-popular-new-vol2-part{part_num}.csv"
             with pp.open("w", encoding="utf-8", newline="") as f:
                 w = csv.writer(f)
                 w.writerow(["title", "artist"])
-                for row in new_tracks[p_idx : p_idx + 200]:
+                for row in vol2_tracks[p_idx : p_idx + 200]:
                     w.writerow([row["title"], row["artist"]])
             part_files.append(pp)
 
@@ -564,11 +962,12 @@ def main() -> int:
         genre_by_dec[row["decade"]][row["genre"]] += 1
 
     md_lines = [
-        "# Prutster Popular Deck (400 #1 Hits & Top-5 Songs)",
+        "# Prutster Popular Deck (700 #1 Hits & Top-5 Songs)",
         "",
         f"- **Total tracks:** {len(db_entries)} (strict max 2 per artist across {len(artist_counts)} unique artists)",
         f"- **Already playable on S21:** {existing_count}",
-        f"- **New tracks for Spotify playlist:** {len(new_tracks)}",
+        f"- **In Vol. 1 Spotify playlist:** {len(missing_s21) - len(vol2_tracks)}",
+        f"- **New tracks for Vol. 2 Spotify CSV (incl. 3 fixed titles):** {len(vol2_tracks)}",
         "",
         "## Decade & Genre Breakdown",
         "",
@@ -579,15 +978,15 @@ def main() -> int:
         top_g = ", ".join(f"{g} ({n})" for g, n in genre_by_dec[dec].most_common())
         md_lines.append(f"| {dec}s | {dec_counts[dec]} | {top_g} |")
 
-    md_lines.extend(["", "## Full 400-Track List", "", "| # | Decade | Year | Genre | Artist | Title | Status |", "| ---: | ---: | ---: | --- | --- | --- | --- |"])
+    md_lines.extend(["", "## Full 700-Track List", "", "| # | Decade | Year | Genre | Artist | Title | Status |", "| ---: | ---: | ---: | --- | --- | --- | --- |"])
     for r in db_entries:
-        st_lbl = "On S21" if r["source"] == "s21-existing" else "New (Spotify)"
+        st_lbl = "On S21" if r["source"] == "s21-existing" else ("Vol 1 Spotify" if (norm(r["artist"]), norm(r["title"])) in vol1_keys else "Vol 2 (Spotify)")
         md_lines.append(f"| {r['rank']} | {r['decade']}s | {r['year']} | {r['genre']} | {r['artist']} | {r['title']} | {st_lbl} |")
 
-    (OUT_DIR / "popular-400.md").write_text("\n".join(md_lines) + "\n", encoding="utf-8")
+    (OUT_DIR / "popular-700.md").write_text("\n".join(md_lines) + "\n", encoding="utf-8")
 
     print(f"BUILT {len(db_entries)} Popular tracks across {len(artist_counts)} unique artists (max {max(artist_counts.values())}/artist)")
-    print(f"Already on S21: {existing_count} | New for Spotify CSV: {len(new_tracks)}")
+    print(f"Already on S21: {existing_count} | Missing total: {len(missing_s21)} | Vol 2 CSV tracks: {len(vol2_tracks)}")
     for dec in sorted(DECADE_TARGETS):
         print(f"  {dec}s ({dec_counts[dec]}):", dict(genre_by_dec[dec].most_common()))
     if part_files:
