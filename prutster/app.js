@@ -544,31 +544,6 @@
       $("edition-guilty-count").textContent = `${gp} hits`;
     }
 
-    const totalEligible = countEligibleFromBuckets(setupConfig.edition, setupConfig.genres, activeDecades);
-    const estEl = $("pool-estimate");
-    const minNeeded = setupConfig.mode === "bingo"
-      ? 16
-      : (setupConfig.mode === "coop" ? 1 : setupConfig.players.length) + setupConfig.targetCards + 4;
-    const tagParts = [];
-    if (setupConfig.genres.length) {
-      tagParts.push(setupConfig.genres.map((g) => GENRES.find((x) => x[0] === g)?.[1] || g).join("/"));
-    }
-    if (!isTwoDecades && setupConfig.decades.length) {
-      tagParts.push(setupConfig.decades.map((d) => DECADES.find((x) => x[0] === d)?.[1] || d).join("/"));
-    }
-    if (isTwoDecades) {
-      tagParts.push("Per-player eras");
-    }
-
-    if (totalEligible !== null) {
-      const suffix = tagParts.length ? ` · ${tagParts.join(" in ")}` : " · All Genres & Eras";
-      estEl.textContent = `${totalEligible} eligible${suffix}`;
-      estEl.classList.toggle("low-pool", !isTwoDecades && totalEligible < minNeeded);
-    } else {
-      estEl.textContent = tagParts.length ? tagParts.join(" · ") : "All Genres & Eras";
-      estEl.classList.remove("low-pool");
-    }
-
     const hasAnyFilter = setupConfig.genres.length > 0 || (!isTwoDecades && setupConfig.decades.length > 0);
     $("btn-reset-filters").hidden = !hasAnyFilter;
   }
