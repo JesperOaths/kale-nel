@@ -15,7 +15,7 @@ assert(target.includes("'./index.html?scope=family'"),'family login must land on
 assert(!target.includes('return_to'),'successful login must not deep-link around the main page');
 const ignoredDirs=new Set(['.git','node_modules','dist','build','.next','.vercel','coverage','tmp','temp','patch_bundles','repo','mnt','cloudflare']);
 const authPublic=new Set(['login.html','request.html','activate.html']);
-const intentionalPublic=new Set(['klaverjassen/index.html','klaverjassen/room.html','shop/index.html','music/index.html','music/solo/index.html','music/multi/index.html','boobs/index.html','c720p-drive-oauth/index.html','c720p-drive-oauth/privacy.html','oauth/inbox-triage/index.html','oauth/inbox-triage/privacy.html','oauth/inbox-triage/terms.html','oauth/inbox-triage/data-deletion.html','oauth/inbox-triage/support.html','inbox-triage/index.html','inbox-triage/privacy.html']);
+const intentionalPublic=new Set(['klaverjassen/index.html','klaverjassen/room.html','shop/index.html','music/index.html','music/solo/index.html','music/multi/index.html','prutster/index.html','boobs/index.html','c720p-drive-oauth/index.html','c720p-drive-oauth/privacy.html','oauth/inbox-triage/index.html','oauth/inbox-triage/privacy.html','oauth/inbox-triage/terms.html','oauth/inbox-triage/data-deletion.html','oauth/inbox-triage/support.html','inbox-triage/index.html','inbox-triage/privacy.html']);
 function isIntentionalPublic(r){return intentionalPublic.has(r)||r.startsWith('league/');}
 const redirectOnly=new Set(['score.html','pikken_spectator.html','klaverjas_live_v596.html','familie/index.html','familie/login.html','familie/scorer.html','familie/leaderboard.html','familie/player.html']);
 function walk(dir,out=[]){for(const ent of fs.readdirSync(dir,{withFileTypes:true})){if(ent.isDirectory()){if(!ignoredDirs.has(ent.name))walk(path.join(dir,ent.name),out);}else if(ent.name.toLowerCase().endsWith('.html'))out.push(path.join(dir,ent.name));}return out;}
@@ -75,6 +75,17 @@ assert(!boobsBody.includes('/gejast-auth-gate.js?')&&!boobsBody.includes('/gejas
 assert(boobsApp.includes('boobs_quiz_api_v1'),'public /boobs quiz must use its dedicated one-attempt backend boundary');
 assert(!/service[_-]?role/i.test(boobsBody+boobsApp),'public /boobs quiz browser surface must never contain a service-role credential');
 const worker=fs.readFileSync('cloudflare/workers/admin-gate/src/worker.js','utf8');
+// The Worker already serves this one S21 party game publicly. Guest phones
+// use their own bearer credentials instead of a Kalenel account.
+const prutsterPage=fs.readFileSync('prutster/index.html','utf8');
+const prutsterClient=prutsterPage+fs.readFileSync('prutster/app.js','utf8')+fs.readFileSync('prutster/bingo.js','utf8');
+assert(worker.includes("if (url.pathname.startsWith('/prutster/'))") &&
+       worker.includes("if (url.pathname.startsWith('/prutster/api/')) return await handlePrutsterClientApi"),
+  'Prutster must use its dedicated public game and S21 API routes');
+assert(!/gejast-(?:auth|home)-gate\.js|service[_-]?role|admin_session_token|prutster[_-]worker[_-]secret/i.test(prutsterClient),
+  'the Prutster guest client must be isolated from account gates and privileged credentials');
+assert(prutsterClient.includes('op: "bingo_join"') && prutsterClient.includes('Authorization: "Bearer " + session'),
+  'Bingo controllers must authenticate with their own S21 seat credentials');
 assert(worker.includes("function isLeaguePublicPath(pathname)"),'Cloudflare perimeter must explicitly recognize League as public');
 assert(worker.includes("if (isLeaguePublicPath(url.pathname))"),'League public bypass must execute before generic protected/public routing');
 assert(worker.indexOf("if (isLeaguePublicPath(url.pathname))") < worker.indexOf("if (!isProtectedPublicPath(url.pathname))"),'League public bypass must precede generic protected/public routing');
