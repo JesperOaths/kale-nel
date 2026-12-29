@@ -21,6 +21,9 @@ const SESSION_COOKIE = '__Host-kalenel_admin_session';
 const OAUTH_COOKIE = '__Host-kalenel_admin_oauth';
 const ATTEMPT_COOKIE = '__Host-kalenel_admin_attempts';
 const SECURITY_COOKIE = '__Secure-kalenel_security_session';
+const STAAL_COOKIE = '__Secure-kalenel_staal_session';
+const STAAL_ORIGIN_BASE = 'https://staal-origin.kalenel.nl';
+const STAAL_ORIGIN_SECRET_HEADER = 'X-Staal-Origin-Secret';
 const SECURITY_MEDIA_COOKIE = '__Host-kalenel_security_media';
 const SECURITY_MEDIA_TTL_SECONDS = 15 * 60;
 const SUPABASE_URL = 'https://uiqntazgnrxwliaidkmy.supabase.co';
@@ -212,6 +215,7 @@ async function handlePublicApex(request, env, url) {
   if (url.pathname.startsWith('/_prutster/worker/')) return await handlePrutsterWorker(request, env, url);
   if (url.pathname.startsWith('/prutster/api/')) return await handlePrutsterClientApi(request, env, url);
   if (isSecurityPath(url.pathname)) return await handlePublicSecurity(request, env, url);
+  if (isStaalPath(url.pathname)) return await handlePublicStaal(request, env, url);
 
   // Critical public bootstraps are served from the Worker's own static bundle first.
   // This keeps login-name rendering, shop first paint, and every /league/** resource
@@ -267,6 +271,117 @@ async function handlePublicApex(request, env, url) {
   });
 }
 
+
+function isStaalPath(pathname) { return pathname === '/staal' || pathname.startsWith('/staal/'); }
+function staalPageReturnTo() { return '/staal/'; }
+function isStaalReturnTo(value) {
+  const path = String(value || '').split('?', 1)[0];
+  return path === '/staal' || path === '/staal/';
+}
+
+async function handlePublicStaal(request, env, url) {
+  const method = String(request.method || 'GET').toUpperCase();
+  if (url.hostname === `www.${PUBLIC_HOST}`) {
+    if (method !== 'GET' && method !== 'HEAD') return methodNotAllowed();
+    return canonicalRedirect(`https://${PUBLIC_HOST}${url.pathname}${url.search || ''}`);
+  }
+  if (url.pathname === '/staal') {
+    if (method !== 'GET' && method !== 'HEAD') return methodNotAllowed();
+    return canonicalRedirect(`/staal/${url.search || ''}`);
+  }
+
+  const outer = await readSignedCookie(request, env, STAAL_COOKIE);
+  if (!outer || outer.kind !== 'staal-session' || outer.exp <= now() || !isAllowedGithubAccount(env, outer.github)) {
+    const accept = request.headers.get('Accept') || '';
+    const isDoc = url.pathname === '/staal/' || url.pathname.endsWith('.html') || accept.includes('text/html');
+    if ((method === 'GET' || method === 'HEAD') && isDoc) {
+      const target = new URL('/login', `https://${ADMIN_HOST}`);
+      target.searchParams.set('return_to', staalPageReturnTo());
+      return new Response(null, { status: 302, headers: secureHeaders({ Location: target.toString(), 'Cache-Control': 'no-store' }) });
+    }
+    return securityJson({ ok: false, error: 'github_session_required' }, 401);
+  }
+
+  if (method !== 'GET' && method !== 'HEAD' && method !== 'POST') {
+    return new Response('Method not allowed', {
+      status: 405,
+      headers: securityResponseHeaders({ Allow: 'GET, HEAD, POST', 'Content-Type': 'text/plain; charset=utf-8' })
+    });
+  }
+
+  if (method === 'POST') {
+    const origin = request.headers.get('Origin') || '';
+    if (origin && origin !== `https://${PUBLIC_HOST}`) {
+      return securityJson({ ok: false, error: 'origin_forbidden' }, 403);
+    }
+  }
+
+  const originSecret = trimWrappedSecret(env?.STAAL_ORIGIN_SECRET);
+  if (originSecret.length < 32) {
+    return securityJson({ ok: false, error: 'staal_origin_unconfigured' }, 503);
+  }
+
+  const upstreamHeaders = new Headers();
+  for (const name of ['Accept', 'Accept-Language', 'Content-Type', 'Range', 'If-Range', 'If-None-Match', 'If-Modified-Since', 'User-Agent']) {
+    const value = request.headers.get(name);
+    if (value) upstreamHeaders.set(name, value);
+  }
+  upstreamHeaders.set(STAAL_ORIGIN_SECRET_HEADER, originSecret);
+  upstreamHeaders.set('X-Forwarded-Proto', 'https');
+  upstreamHeaders.set('X-Forwarded-Host', PUBLIC_HOST);
+
+  const targetUrl = new URL(url.pathname + url.search, STAAL_ORIGIN_BASE);
+  let upstream;
+  try {
+    upstream = await fetch(targetUrl.toString(), {
+      method,
+      headers: upstreamHeaders,
+      body: method === 'POST' ? request.body : undefined,
+      redirect: 'manual',
+      cf: { cacheEverything: false, cacheTtl: 0 }
+    });
+  } catch {
+    return securityJson({ ok: false, error: 'staal_origin_unavailable' }, 502);
+  }
+
+  const outHeaders = new Headers();
+  for (const name of ['Content-Type', 'Content-Length', 'Content-Range', 'Accept-Ranges', 'ETag', 'Last-Modified', 'Content-Disposition', 'Location']) {
+    const value = upstream.headers.get(name);
+    if (value) outHeaders.set(name, value);
+  }
+  const location = outHeaders.get('Location');
+  if (location) {
+    try {
+      const resolved = new URL(location, STAAL_ORIGIN_BASE);
+      if (resolved.origin === STAAL_ORIGIN_BASE) {
+        outHeaders.set('Location', `https://${PUBLIC_HOST}${resolved.pathname}${resolved.search}${resolved.hash}`);
+      }
+    } catch {}
+  }
+
+  outHeaders.set('Strict-Transport-Security', HSTS_HEADER_VALUE);
+  outHeaders.set('Cache-Control', 'private, no-store, max-age=0');
+  outHeaders.set('Pragma', 'no-cache');
+  outHeaders.set('X-Content-Type-Options', 'nosniff');
+  outHeaders.set('Referrer-Policy', 'same-origin');
+  outHeaders.set('X-Frame-Options', 'SAMEORIGIN');
+  outHeaders.set('X-Robots-Tag', 'noindex, nofollow, noarchive, nosnippet');
+  outHeaders.set('Cross-Origin-Resource-Policy', 'same-origin');
+  outHeaders.set('X-Kalenel-Staal-Gate', 'github');
+
+  if ((outHeaders.get('Content-Type') || '').toLowerCase().includes('text/html')) {
+    outHeaders.set(
+      'Content-Security-Policy',
+      "default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
+    );
+  }
+
+  return new Response(method === 'HEAD' ? null : upstream.body, {
+    status: upstream.status,
+    statusText: upstream.statusText,
+    headers: outHeaders
+  });
+}
 
 async function handlePublicSecurity(request, env, url) {
   if (url.pathname === '/security') {
@@ -1277,6 +1392,10 @@ async function oauthCallback(request, env, url) {
     const securitySession = { ...session, kind: 'security-session' };
     headers.append('Set-Cookie', await signedDomainCookie(env, SECURITY_COOKIE, securitySession, SESSION_TTL_SECONDS, '/security/'));
   }
+  if (isStaalReturnTo(returnTo)) {
+    const staalSession = { ...session, kind: 'staal-session' };
+    headers.append('Set-Cookie', await signedDomainCookie(env, STAAL_COOKIE, staalSession, SESSION_TTL_SECONDS, '/staal/'));
+  }
   headers.append('Set-Cookie', expireCookie(OAUTH_COOKIE));
   headers.append('Set-Cookie', expireCookie(ATTEMPT_COOKIE));
   return new Response(oauthCompletePage(returnTo), { status: 200, headers });
@@ -1288,6 +1407,7 @@ function logout(url) {
   headers.append('Set-Cookie', expireCookie(OAUTH_COOKIE));
   headers.append('Set-Cookie', expireCookie(ATTEMPT_COOKIE));
   headers.append('Set-Cookie', expireDomainCookie(SECURITY_COOKIE, '/security/'));
+  headers.append('Set-Cookie', expireDomainCookie(STAAL_COOKIE, '/staal/'));
   return new Response(null, { status: 302, headers });
 }
 
@@ -1657,7 +1777,11 @@ function loginPage(url, reason, status = 401) {
 
 function oauthCompletePage(returnTo) {
   const safeReturnTo = canonicalizeAdminReturnTo(returnTo);
-  const destination = isSecurityReturnTo(safeReturnTo) ? `https://${PUBLIC_HOST}${securityPageReturnTo(safeReturnTo)}` : safeReturnTo;
+  const destination = isSecurityReturnTo(safeReturnTo)
+    ? `https://${PUBLIC_HOST}${securityPageReturnTo(safeReturnTo)}`
+    : isStaalReturnTo(safeReturnTo)
+      ? `https://${PUBLIC_HOST}${staalPageReturnTo()}`
+      : safeReturnTo;
   const href = escapeHtml(destination);
   return `<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=${href}"><title>Kalenel admin login voltooid</title><style>body{font-family:system-ui,sans-serif;background:#0f1115;color:#f7f3e8;display:grid;place-items:center;min-height:100vh;margin:0}.card{max-width:520px;padding:28px;border:1px solid #d4af3744;border-radius:18px;background:#171a22}a{display:inline-block;margin-top:16px;color:#111;background:#d4af37;padding:12px 16px;border-radius:12px;text-decoration:none;font-weight:800}.site-credit-watermark{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);padding:6px 10px;border-radius:999px;background:#0b0e12e8;color:#d7dbe2;font:700 11px/1.2 system-ui,sans-serif;letter-spacing:.04em;pointer-events:none}</style></head><body><main class="card"><h1>GitHub-login voltooid</h1><p>Je beveiligde sessie is gezet. Ga verder naar de adminomgeving via een same-origin navigatie.</p><a href="${href}">Verder naar admin</a></main><div class="site-credit-watermark" data-version-watermark>${ADMIN_PAGE_VERSION} - Made by Bruis</div></body></html>`;
 }
@@ -1772,4 +1896,4 @@ function applySecurityHeaders(headers) {
   headers.set('Content-Security-Policy', "default-src 'self' https://uiqntazgnrxwliaidkmy.supabase.co; connect-src 'self' https://uiqntazgnrxwliaidkmy.supabase.co https://api.github.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://github.com");
 }
 
-export const __test = { signedCookie, expireCookie, sanitizeReturnTo, isProtectedPublicPath, isAllowedGithubAccount, adminAssetPath, canonicalAdminRedirectTarget, canonicalizeAdminReturnTo, sanitizeHomeReturnTo, isHomeAllowedGithubAccount, signedTokenValue, readSignedTokenValue, removeCookie, readAttemptCookie, clearHomeOriginCache };
+export const __test = { signedCookie, expireCookie, sanitizeReturnTo, isProtectedPublicPath, isAllowedGithubAccount, adminAssetPath, canonicalAdminRedirectTarget, canonicalizeAdminReturnTo, sanitizeHomeReturnTo, isHomeAllowedGithubAccount, signedTokenValue, readSignedTokenValue, removeCookie, readAttemptCookie, clearHomeOriginCache, isStaalPath, isStaalReturnTo };
