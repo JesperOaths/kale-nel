@@ -8,7 +8,7 @@
   <script>window.GEJAST_PAGE_VERSION='v817';</script>
   <title>Prutster · Music Timeline Party</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23120a22' stroke='%23ffb830' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%23ff4d6d'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23120a22'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=20261229b12">
+  <link rel="stylesheet" href="./style.css?v=20261229b13">
 </head>
 <body>
   <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
@@ -97,10 +97,13 @@
             </button>
           </div>
 
-          <div class="config-row-3" style="margin-top: 16px;">
+          <div class="config-row-3">
             <div id="target-config-block" class="config-block compact">
-              <h3>Cards</h3>
-              <div id="target-pills" class="pill-group">
+              <h3 id="target-heading">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="6" width="12" height="16" rx="2.5"/><path d="M5 18H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/><path d="m14 10 3 4-3 4-3-4z" fill="currentColor" stroke="none"/></svg>
+                Cards to win
+              </h3>
+              <div id="target-pills" class="pill-group" role="group" aria-labelledby="target-heading">
                 <button type="button" class="chip chip-lg" data-target="6">6</button>
                 <button type="button" class="chip chip-lg" data-target="8">8</button>
                 <button type="button" class="chip chip-lg selected" data-target="10">10</button>
@@ -108,8 +111,11 @@
               </div>
             </div>
             <div id="token-config-block" class="config-block compact">
-              <h3>Coins 🪙</h3>
-              <div id="token-pills" class="pill-group">
+              <h3 id="token-heading">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="9" cy="6" rx="7" ry="3"/><path d="M2 6v8c0 1.6 3.1 3 7 3M2 10c0 1.6 3.1 3 7 3m7-7v2"/><circle cx="16" cy="16" r="6"/><path d="M16 14v4"/></svg>
+                Starting coins
+              </h3>
+              <div id="token-pills" class="pill-group" role="group" aria-labelledby="token-heading">
                 <button type="button" class="chip chip-lg" data-tokens="0">0</button>
                 <button type="button" class="chip chip-lg" data-tokens="1">1</button>
                 <button type="button" class="chip chip-lg selected" data-tokens="2">2</button>
@@ -117,16 +123,22 @@
               </div>
             </div>
             <div id="bingo-side-block" class="config-block compact bingo-side-block" hidden>
-              <h3>Bingo difficulty</h3>
-              <div id="bingo-side-pills" class="pill-group" role="group" aria-label="Bingo difficulty">
+              <h3 id="bingo-side-heading">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="m14 18 2 2 5-6"/></svg>
+                Bingo difficulty
+              </h3>
+              <div id="bingo-side-pills" class="pill-group" role="group" aria-labelledby="bingo-side-heading">
                 <button type="button" class="chip chip-lg" data-level="casual">Casual<small>30s</small></button>
                 <button type="button" class="chip chip-lg selected" data-level="classic">Classic<small>25s</small></button>
                 <button type="button" class="chip chip-lg" data-level="expert">Expert<small>20s</small></button>
               </div>
             </div>
-            <div class="config-block compact">
-              <h3>Clip</h3>
-              <div id="clip-pills" class="pill-group">
+            <div id="clip-config-block" class="config-block compact">
+              <h3 id="clip-heading">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m4-8v12m4-15v18m4-13v8m4-11v14m4-9v4"/></svg>
+                Clip length
+              </h3>
+              <div id="clip-pills" class="pill-group" role="group" aria-labelledby="clip-heading">
                 <button type="button" class="chip chip-lg" data-clip="20">20s</button>
                 <button type="button" class="chip chip-lg selected" data-clip="30">30s</button>
                 <button type="button" class="chip chip-lg" data-clip="40">40s</button>
@@ -506,6 +518,6 @@
 
   <script src="/music/vendor/qrcode.js" defer></script>
   <script src="./bingo.js?v=20261229b12" defer></script>
-  <script src="./app.js?v=20261229b12" defer></script>
+  <script src="./app.js?v=20261229b13" defer></script>
 </body>
 </html>

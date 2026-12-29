@@ -746,15 +746,17 @@
     $("b-level-detail").textContent = detail;
     $("b-erase-option").hidden = setupConfig.bingoDifficulty !== "casual";
     $("b-erase").checked = setupConfig.bingoErase;
-    document.querySelectorAll("#target-pills .chip").forEach((el) => {
-      el.classList.toggle("selected", Number(el.dataset.target) === setupConfig.targetCards);
-    });
-    document.querySelectorAll("#token-pills .chip").forEach((el) => {
-      el.classList.toggle("selected", Number(el.dataset.tokens) === setupConfig.startingTokens);
-    });
-    document.querySelectorAll("#clip-pills .chip").forEach((el) => {
-      el.classList.toggle("selected", Number(el.dataset.clip) === setupConfig.clipSeconds);
-    });
+    for (const [group, field, value] of [
+      ["target-pills", "target", setupConfig.targetCards],
+      ["token-pills", "tokens", setupConfig.startingTokens],
+      ["clip-pills", "clip", setupConfig.clipSeconds]
+    ]) {
+      $(group).querySelectorAll(".chip").forEach((el) => {
+        const selected = Number(el.dataset[field]) === value;
+        el.classList.toggle("selected", selected);
+        el.setAttribute("aria-pressed", String(selected));
+      });
+    }
   }
 
   async function checkS21Health() {
