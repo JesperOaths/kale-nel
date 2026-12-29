@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import re
 import socket
+import sqlite3
 import ssl
 import threading
 import time
@@ -113,6 +114,7 @@ class PrutsterHandler(BaseHTTPRequestHandler):
             summary = catalog_summary(ENGINE.catalog_db, tracks_dir=ENGINE.tracks_dir)
             return self._send_json(200, {
                 "service": "prutster-s21",
+                "bingoProtocol": 2,
                 "online": True,
                 "ready": summary["tracksWithYear"] >= 16,
                 **summary,

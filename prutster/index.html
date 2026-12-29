@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#120a22">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Prutster · Music Timeline Party</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23120a22' stroke='%23ffb830' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%23ff4d6d'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23120a22'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=20261229r9">
+  <link rel="stylesheet" href="./style.css?v=20261229b10">
 </head>
 <body>
   <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
@@ -30,6 +30,7 @@
         </div>
       </header>
 
+      <a class="join-link" href="#bingo">Joining a Bingo game? <strong>Enter room code →</strong></a>
       <div id="resume-banner" class="resume-banner" hidden>
         <div>
           <strong>Saved Party Ready</strong>
@@ -87,7 +88,7 @@
             </button>
             <button type="button" class="mode-card bingo-mode-card" data-mode="bingo">
               <strong>🪩 Hitster Bingo</strong>
-              <span>5×5 colored grid · Disco Ball</span>
+              <span>Host a room · 2–8 phones</span>
             </button>
           </div>
 
@@ -129,7 +130,12 @@
         </div>
 
         <div class="setup-card">
-          <div class="block-head">
+          <div id="bingo-setup" hidden>
+            <div class="b-kicker">Bingo lobby · 2–8 players</div>
+            <h2>One phone per player</h2>
+            <p>Pick your mix and open the lobby on the big screen. Everyone joins by QR or room code, including the host if they want to play.</p>
+          </div>
+          <div class="block-head" id="roster-head">
             <h2>Players</h2>
             <button id="btn-add-player" class="btn btn-outline btn-lg" type="button">+ Add Player</button>
           </div>
@@ -350,67 +356,87 @@
           </div>
         </div>
 
-        <!-- HITSTER BINGO STAGE -->
-        <div id="bingo-stage" class="bingo-stage" hidden>
-          <div class="bingo-top-bar">
-            <div class="bingo-title-group">
-              <h2 id="bingo-round-title">🪩 Hitster Bingo · Round 1</h2>
-              <span id="bingo-side-badge" class="era-tag">SIDE A · CLASSIC</span>
-              <span id="bingo-tie-badge" class="bingo-tie-badge" hidden>⚡ TIE-BREAKER</span>
-            </div>
-            <button id="btn-undo-bingo" class="btn btn-undo btn-undo-compact" type="button" disabled>
-              <span class="undo-title">↩ UNDO</span>
-              <span id="undo-label-bingo" class="undo-sub">Nothing to undo</span>
-            </button>
+        <div id="bingo-stage" hidden>
+          <div class="b-rail">
+            <span class="b-kicker" id="b-round"></span>
+            <span class="b-clock" id="b-host-time" hidden></span>
           </div>
-
-          <!-- BINGO PHASE 1: SPIN DISCO BALL -->
-          <div id="bingo-spin-box" class="bingo-spin-box" hidden>
-            <div id="bingo-disco-ball" class="disco-ball">🪩</div>
-            <div id="bingo-spinner-prompt" class="bingo-spin-title">Player's turn to spin!</div>
-            <div id="bingo-legend-row" class="bingo-legend-row"></div>
-            <button id="btn-bingo-spin" class="btn btn-gold btn-xxl bingo-spin-cta" type="button">🪩 SPIN DISCO BALL</button>
+          <div class="b-spot">
+            <div id="b-category"></div>
+            <h1 id="b-question"></h1>
+            <div id="b-detail"></div>
+            <div id="b-legend"></div>
+            <button type="button" class="btn btn-gold btn-xxl" id="btn-bingo-spin">Spin &amp; play</button>
           </div>
-
-          <!-- BINGO PHASE 2: LISTEN & 25s TIMER -->
-          <div id="bingo-listen-box" class="bingo-listen-box" hidden>
-            <div id="bingo-cat-banner" class="bingo-cat-banner">
-              <div id="bingo-cat-color-pill" class="bingo-cat-color-pill">GREEN</div>
-              <div class="bingo-cat-text">
-                <div id="bingo-cat-name" class="bingo-cat-name">Category</div>
-                <div id="bingo-cat-prompt" class="bingo-cat-prompt">Listen and write your answer!</div>
-              </div>
-              <div id="bingo-timer-box" class="bingo-timer-box">
-                <div id="bingo-timer-num" class="bingo-timer-num">25s</div>
-                <button id="btn-bingo-timer" class="btn-mini" type="button">▶ Start 25s</button>
-              </div>
-            </div>
-            <div class="bingo-boards-scroll">
-              <div id="bingo-listen-boards" class="bingo-boards-grid"></div>
-            </div>
-            <button id="btn-bingo-reveal" class="btn btn-gold btn-mega" type="button">REVEAL ANSWER</button>
+          <div>
+            <div class="b-rail"><strong id="b-progress" aria-live="polite"></strong><small id="b-caption"></small></div>
+            <div id="b-participants" class="b-roster"></div>
           </div>
-
-          <!-- BINGO PHASE 3: REVEAL & MARK CARDS -->
-          <div id="bingo-reveal-box" class="bingo-reveal-box" hidden>
-            <div id="bingo-answer-banner" class="bingo-answer-banner">
-              <div id="bingo-answer-pills" class="bingo-answer-pills"></div>
-              <div id="bingo-mark-hint" class="bingo-mark-hint">Tap a glowing square on each player who answered right!</div>
-            </div>
-            <div id="bingo-erase-bar" class="bingo-erase-bar" hidden>
-              <button id="btn-bingo-erase-mode" class="btn btn-outline bingo-erase-btn" type="button">
-                🎯 EXACT YEAR BONUS: Tap to erase an opponent's ✕
-              </button>
-            </div>
-            <div class="bingo-boards-scroll">
-              <div id="bingo-reveal-boards" class="bingo-boards-grid"></div>
-            </div>
-            <button id="btn-bingo-next" class="btn btn-primary btn-mega" type="button">NEXT ROUND →</button>
-          </div>
+          <button type="button" class="btn btn-primary btn-mega" id="btn-bingo-next" hidden>Next round →</button>
         </div>
       </section>
     </div>
   </section>
+
+  <section id="b-lobby" class="b-lobby" hidden>
+    <div class="b-rail">
+      <div class="b-kicker">Prutster &nbsp; / &nbsp; Bingo</div>
+      <button id="b-cancel" type="button" class="btn-mini">Close room</button>
+    </div>
+    <div class="b-lobby-grid">
+      <div class="b-invite">
+        <h1>Scan to join</h1>
+        <div id="b-qr" role="img" aria-label="Scan this QR code to join on your phone"></div>
+        <div>Or open <b id="b-url"></b> and enter</div>
+        <strong id="b-code"></strong>
+        <button id="b-copy" type="button" class="btn-mini">Copy invite link</button>
+      </div>
+      <div class="b-seats">
+        <div class="b-kicker" id="b-settings"></div>
+        <h2 id="b-count" aria-live="polite"></h2>
+        <div class="b-roster" id="b-guests"></div>
+        <p id="b-guidance"></p>
+        <button id="b-start" type="button" class="btn btn-gold btn-mega" disabled>Start Bingo</button>
+      </div>
+    </div>
+  </section>
+
+  <main id="b-phone" hidden>
+    <div class="b-rail">
+      <strong class="b-kicker">Prutster · Bingo</strong>
+      <span class="b-clock" id="b-phone-time" hidden></span>
+    </div>
+    <form id="b-join" class="b-sheet" hidden>
+      <h1>Join the room</h1>
+      <label>Room code<input id="b-entry" required minlength="6" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABC234"></label>
+      <label>Your name<input id="b-name" required maxlength="20" autocomplete="nickname" placeholder="Player name"></label>
+      <p class="b-error" id="b-join-error" role="alert"></p>
+      <button class="btn btn-gold btn-mega">Join Bingo →</button>
+      <a href="./">Back to game setup</a>
+    </form>
+    <div id="b-player" hidden>
+      <div class="b-rail b-identity"><strong id="b-who"></strong><span id="b-marks"></span></div>
+      <div class="b-sheet b-feedback" aria-live="polite">
+        <div class="b-kicker" id="b-phone-round"></div>
+        <h2 id="b-message"></h2>
+        <div id="b-hint"></div>
+        <div id="b-bonus"></div>
+      </div>
+      <div id="b-card" class="bingo-grid" aria-label="Your Bingo card"></div>
+      <div id="b-key"></div>
+      <a id="b-again" href="#bingo" hidden>Join another game →</a>
+    </div>
+    <dialog id="b-popup" aria-labelledby="b-prompt">
+      <form class="b-sheet" id="b-answer">
+        <div class="b-rail"><span id="b-type"></span><span class="b-clock" id="b-answer-time"></span></div>
+        <h2 id="b-prompt"></h2>
+        <div id="b-inputs"></div>
+        <span class="b-error" id="b-answer-error" role="alert"></span>
+        <small>One answer per round. Your choice is final.</small>
+      </form>
+    </dialog>
+  </main>
+  <div id="b-network" role="status" hidden></div>
 
   <!-- ================= VICTORY SCREEN ================= -->
   <section id="view-victory" class="view view-victory" hidden>
@@ -441,9 +467,11 @@
         <p><strong>⚡ Steal Card (−1 🪙):</strong> After placing, tap your name in the Steal panel and tap a different glowing gap on the timeline.</p>
         <p><strong>🎤 Artist &amp; Title Coin Steal:</strong> If the active player misses the Artist &amp; Title, tap the opponent who called it out on Reveal to steal 1 coin!</p>
         <p><strong>Two Decades Mode:</strong> Each player picks 2 adjacent decades (e.g. 80s–90s) and only receives songs from their chosen eras.</p>
-        <p><strong>🪩 Hitster Bingo Mode:</strong> Spin the Disco Ball to pick one of 5 colored categories (Side A Classic or Side B Expert), answer within the 25s timer, and mark matching colored squares on your 5×5 Bingo board. First full row, column, or diagonal wins! Guessing an exact year on ±2/±3/±4 Year categories lets you erase 1 opponent's ✕. Simultaneous Bingos trigger a sudden-death tie-breaker.</p>
+        <p><strong>🪩 Bingo</strong> · Open a lobby and scan the QR code on each phone. Check the names before starting. Spin on the main screen to play the clip. Each player gets 25 seconds to lock one answer on their phone. Answers stay hidden until everyone submits or time runs out.</p>
+        <p>Correct answers earn a matching square. Tap it within 15 seconds or the game picks one. An exact guess in a ±2, ±3 or ±4 year round also lets you remove a random mark from an opponent. Green on Side A asks solo or group for known acts and title length otherwise. For text rounds, use the credited name or title. Case, punctuation and accents are ignored.</p>
+        <p>Complete a row, column or diagonal. Simultaneous winners face sudden death. If the deck runs out, most marks among contenders wins, with a random draw for equal scores. Reload the same browser to recover your card.</p>
         <p><strong>⏭ Skip (−1 🪙) &amp; 🃏 Free Card (−3 🪙):</strong> Official Hitster coin actions — skip a track for 1 coin or buy a free timeline card for 3 coins.</p>
-        <p><strong>↩ Undo:</strong> Reverse mistakes across placements, steals, skips, free cards, reveals, Bingo marks, or turns.</p>
+        <p><strong>↩ Undo:</strong> Reverse mistakes across placements, steals, skips, free cards, reveals or turns in timeline games. Bingo answers and marks are final.</p>
       </div>
     </div>
   </dialog>
@@ -460,6 +488,8 @@
     </div>
   </dialog>
 
-  <script src="./app.js?v=20261229r8" defer></script>
+  <script src="/music/vendor/qrcode.js" defer></script>
+  <script src="./bingo.js?v=20261229b10" defer></script>
+  <script src="./app.js?v=20261229b10" defer></script>
 </body>
 </html>

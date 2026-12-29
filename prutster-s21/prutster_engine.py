@@ -20,6 +20,10 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from prutster_bingo import (
+    BINGO_CATEGORIES, BINGO_COLORS, BingoRoom, GameError, _bingo_winning_lines,
+    new_room_code, phone_digest,
+)
 from prutster_audio import pick_cues
 from prutster_catalog import (
     _BASE_HOME,
@@ -43,23 +47,6 @@ VALID_MODES = frozenset(("original", "pro", "expert", "coop", "two_decades", "bi
 VALID_EDITIONS = frozenset(("all", "normal", "guilty_pleasures"))
 VALID_TARGETS = frozenset((6, 8, 10, 12))
 VALID_DECADES = ("1960", "1970", "1980", "1990", "2000", "2010", "2020")
-BINGO_COLORS = ("green", "pink", "yellow", "blue", "orange")
-BINGO_CATEGORIES = {
-    "a": {
-        "green": {"color": "green", "name": "Solo or Group?", "prompt": "Is the song by a solo artist, or a band / group / duet?", "exactBonus": False},
-        "pink": {"color": "pink", "name": "Before or After 2000?", "prompt": "Was this song released before 2000, or in 2000 or later?", "exactBonus": False},
-        "yellow": {"color": "yellow", "name": "Decade", "prompt": "Which decade was this song released in? (e.g. 80s, 90s)", "exactBonus": False},
-        "blue": {"color": "blue", "name": "Within ±4 Years", "prompt": "Guess the release year within 4 years! Exact year = erase 1 opponent ✕.", "exactBonus": True, "margin": 4},
-        "orange": {"color": "orange", "name": "Within ±2 Years", "prompt": "Guess the release year within 2 years! Exact year = erase 1 opponent ✕.", "exactBonus": True, "margin": 2},
-    },
-    "b": {
-        "green": {"color": "green", "name": "Song Title", "prompt": "Write or name the exact song title!", "exactBonus": False},
-        "yellow": {"color": "yellow", "name": "Artist / Band", "prompt": "Write or name the exact artist or band!", "exactBonus": False},
-        "pink": {"color": "pink", "name": "Exact Year", "prompt": "Name the exact release year (0-year margin)!", "exactBonus": False, "margin": 0},
-        "blue": {"color": "blue", "name": "Decade", "prompt": "Which decade was this song released in?", "exactBonus": False},
-        "orange": {"color": "orange", "name": "Within ±3 Years", "prompt": "Guess the release year within 3 years! Exact year = erase 1 opponent ✕.", "exactBonus": True, "margin": 3},
-    },
-}
 PLAYER_COLORS = (
     "#ff3b5c", "#00d2ff", "#ffb800", "#22c55e",
     "#a855f7", "#ff6b00", "#ec4899", "#3b82f6",
@@ -73,10 +60,6 @@ _ALLOWED_COVER_HOSTS = frozenset((
     "is1-ssl.mzstatic.com", "is2-ssl.mzstatic.com", "is3-ssl.mzstatic.com",
     "is4-ssl.mzstatic.com", "is5-ssl.mzstatic.com",
 ))
-
-
-class GameError(ValueError):
-    pass
 
 
 def _safe_cover_url(url: str | None) -> str | None:
@@ -159,46 +142,6 @@ def _validate_adjacent_decades(raw_decades) -> list[str]:
     if len(cleaned) != 2 or abs(int(cleaned[1]) - int(cleaned[0])) != 10:
         raise GameError("Each player must pick 2 adjacent decades (e.g. 80s & 90s).")
     return cleaned
-
-
-def _generate_bingo_board() -> list[list[dict]]:
-    """Build a randomized 5x5 Hitster Bingo grid (Latin square of the 5 category colors)."""
-    base = list(BINGO_COLORS)
-    random.shuffle(base)
-    row_shifts = list(range(5))
-    col_order = list(range(5))
-    random.shuffle(row_shifts)
-    random.shuffle(col_order)
-    board: list[list[dict]] = []
-    for r_idx, shift in enumerate(row_shifts):
-        row = []
-        for c_idx, c_base in enumerate(col_order):
-            row.append({
-                "r": r_idx,
-                "c": c_idx,
-                "color": base[(c_base + shift) % 5],
-                "marked": False,
-            })
-        board.append(row)
-    return board
-
-
-def _bingo_winning_lines(board: list[list[dict]] | None) -> list[list[list[int]]]:
-    """Return all completed 5-cell rows, columns, and main diagonals on a Bingo board."""
-    if not board or len(board) != 5:
-        return []
-    lines: list[list[list[int]]] = []
-    for r in range(5):
-        if all(board[r][c]["marked"] for c in range(5)):
-            lines.append([[r, c] for c in range(5)])
-    for c in range(5):
-        if all(board[r][c]["marked"] for r in range(5)):
-            lines.append([[r, c] for r in range(5)])
-    if all(board[i][i]["marked"] for i in range(5)):
-        lines.append([[i, i] for i in range(5)])
-    if all(board[i][4 - i]["marked"] for i in range(5)):
-        lines.append([[i, 4 - i] for i in range(5)])
-    return lines
 
 
 class PrutsterEngine:
@@ -420,6 +363,8 @@ class PrutsterEngine:
     def create_session(self, payload: dict) -> dict:
         if not isinstance(payload, dict):
             raise GameError("Invalid setup payload.")
+        if payload.get("op") == "bingo_join":
+            return self._join_bingo(payload)
         mode = str(payload.get("mode") or "original").lower()
         if mode not in VALID_MODES:
             raise GameError("Unsupported game mode.")
@@ -439,8 +384,9 @@ class PrutsterEngine:
         if type(clip_seconds) is not int or not 20 <= clip_seconds <= 45:
             raise GameError("Clip duration must be between 20 and 45 seconds.")
 
-        raw_players = payload.get("players")
-        min_players = 1 if mode == "coop" else 2
+        # A Bingo seat can only be created by joining from a controller.
+        raw_players = [] if mode == "bingo" else payload.get("players")
+        min_players = {"bingo": 0, "coop": 1}.get(mode, 2)
         if not isinstance(raw_players, list) or not min_players <= len(raw_players) <= 8:
             raise GameError(f"Choose {min_players} to 8 players.")
 
@@ -470,7 +416,7 @@ class PrutsterEngine:
                 "decades": p_decades,
                 "tokens": starting_tokens,
                 "timeline": [],
-                "bingoBoard": _generate_bingo_board() if mode == "bingo" else None,
+                "bingoBoard": None,
                 "stats": {
                     "cardsWon": 0,
                     "steals": 0,
@@ -506,7 +452,7 @@ class PrutsterEngine:
                         "Broaden genres or pick different decades!"
                     )
         elif mode == "bingo":
-            min_needed = max(16, len(players) * 2 + 8)
+            min_needed = 16
             if len(pool) < min_needed:
                 raise GameError(
                     f"Only {len(pool)} year-verified songs match these filters (need at least {min_needed} for Hitster Bingo)."
@@ -522,7 +468,14 @@ class PrutsterEngine:
 
         with self._lock:
             while len(self._sessions) >= MAX_SESSIONS:
-                oldest_tok = min(self._sessions, key=lambda k: self._sessions[k].get("updatedAt", 0))
+                # A burst of new sessions must not evict an active table.
+                evictable = [key for key, game in self._sessions.items()
+                             if game["phase"] in ("closed", "finished") or
+                             time.time() - game["updatedAt"] > 3600 or
+                             (game["phase"] == "bingo_lobby" and not game["players"])]
+                if not evictable:
+                    raise GameError("All tables are busy. Please try again later.")
+                oldest_tok = min(evictable, key=lambda k: self._sessions[k].get("updatedAt", 0))
                 self._sessions.pop(oldest_tok, None)
                 self._conn.execute("DELETE FROM sessions WHERE token=?", (oldest_tok,))
 
@@ -556,7 +509,8 @@ class PrutsterEngine:
             }
 
             if mode == "bingo":
-                self._deal_bingo_round(s)
+                s.update(version=2, phase="bingo_lobby", revision=1,
+                         roomCode=new_room_code(self._sessions.values()))
             elif mode == "coop":
                 starter = self._draw_track(s)
                 players[0]["timeline"] = [_public_card(starter)]
@@ -584,9 +538,37 @@ class PrutsterEngine:
             raise GameError("Game session expired.")
         return s
 
+    def _join_bingo(self, payload: dict) -> dict:
+        code = str(payload.get("code", "")).strip().upper()
+        with self._lock:
+            for host, s in self._sessions.items():
+                if s.get("roomCode") == code and s["phase"] == "bingo_lobby":
+                    room = BingoRoom(self, self._get_session(host))
+                    token = secrets.token_hex(32)
+                    player = room.join(payload.get("name"), phone_digest(token), PLAYER_COLORS)
+                    self._persist(host)
+                    return {"token": token, "state": room.view(player)}
+        raise GameError("Room not found or already started. Check the code.")
+
+    def _principal(self, token: str):
+        """Return the hosting session and an optional authenticated controller."""
+        if isinstance(token, str) and _TOKEN_RE.fullmatch(token):
+            digest = phone_digest(token)
+            for host, game in self._sessions.items():
+                if game.get("roomCode"):
+                    for player in game["players"]:
+                        if hmac.compare_digest(player["phone"], digest):
+                            return host, self._get_session(host), player
+        return token, self._get_session(token), None
+
     def get_state(self, token: str) -> dict:
         with self._lock:
-            s = self._get_session(token)
+            host, s, player = self._principal(token)
+            if s.get("roomCode"):
+                room = BingoRoom(self, s)
+                if room.tick():
+                    self._persist(host)
+                return {"state": room.view(player)}
             return {"state": self.public_view(s)}
 
     def resolve_audio(self, ticket: str, part: int = 1) -> tuple[dict, int, int] | None:
@@ -713,7 +695,17 @@ class PrutsterEngine:
             raise GameError("Missing operation.")
 
         with self._lock:
-            s = self._get_session(token)
+            host, s, player = self._principal(token)
+            # Dedicated allowlists prevent old mark/undo/reveal routes from
+            # touching a phone game. Only already saved v1 tables use those.
+            if s.get("roomCode"):
+                room = BingoRoom(self, s)
+                if room.tick():
+                    self._persist(host)
+                room.act(player, payload)
+                room.tick()
+                self._persist(host)
+                return {"state": room.view(player)}
             if s["phase"] == "finished" and op not in ("state", "undo"):
                 raise GameError("This game has already finished.")
 
@@ -1149,6 +1141,8 @@ class PrutsterEngine:
 
     def public_view(self, s: dict) -> dict:
         """Build client-safe game state, strictly withholding mystery track metadata until reveal."""
+        if s.get("roomCode"):
+            return BingoRoom(self, s).view(None)
         cur = s.get("current") or {}
         phase = s["phase"]
         revealed = phase in ("revealed", "bingo_reveal", "finished")

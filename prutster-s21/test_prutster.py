@@ -11,6 +11,7 @@ import threading
 import time
 import unittest
 
+from prutster_bingo import _generate_bingo_board, grade, question
 from prutster_audio import extract_clip
 from prutster_catalog import (
     build_catalog,
@@ -543,17 +544,15 @@ class PrutsterTests(unittest.TestCase):
         finally:
             engine.close()
 
-    def test_hitster_bingo_mode(self) -> None:
-        created = self.engine.create_session(
-            {
-                "mode": "bingo",
-                "edition": "all",
-                "bingoSide": "a",
-                "players": [{"name": "Alice"}, {"name": "Bob"}],
-            }
-        )
-        tok = created["token"]
-        st = created["state"]
+    def test_existing_v1_bingo_table_can_finish(self) -> None:
+        # Simulate a saved pre-controller table. New Bingo sessions always use v2.
+        tok = self.engine.create_session({"players": [{"name": "Alice"}, {"name": "Bob"}]})["token"]
+        old = self.engine._sessions[tok]
+        old.update(mode="bingo", round=0)
+        for p in old["players"]:
+            p.update(timeline=[], bingoBoard=_generate_bingo_board())
+        self.engine._deal_bingo_round(old)
+        st = self.engine.get_state(tok)["state"]
         self.assertEqual(st["mode"], "bingo")
         self.assertEqual(st["bingoSide"], "a")
         self.assertEqual(st["phase"], "bingo_spin")
@@ -636,6 +635,172 @@ class PrutsterTests(unittest.TestCase):
         st = self.engine.apply_action(tok, {"op": "bingo_next"})["state"]
         self.assertEqual(st["phase"], "finished")
         self.assertEqual(st["winnerId"], "p1")
+
+
+    def _room(self, start=True):
+        host = self.engine.create_session({"mode": "bingo", "players": [{"name": "Fake"}]})
+        self.assertEqual(host["state"]["players"], [])
+        self.host = host["token"]
+        self.room = self.engine._sessions[self.host]
+        self.assertEqual(self.room["phase"], "bingo_lobby")
+        self.a = self._join("Anna")
+        self.b = self._join("Bob")
+        if start:
+            self._act(self.host, "bingo_start", revision=self.room["revision"])
+            self._act(self.host, "bingo_spin")
+
+    def _join(self, name):
+        return self.engine.create_session({"op": "bingo_join", "name": name,
+                                           "code": self.room["roomCode"].lower()})["token"]
+
+    def _act(self, token, op, **args):
+        return self.engine.apply_action(token, {"op": op, "round": self.room["round"], **args})["state"]
+
+    def test_controller_roles_lobby_and_private_views(self):
+        self._room(False)
+        with self.assertRaises(GameError):
+            self._join("  ANNA ")
+        for op in ("bingo_start", "bingo_remove", "bingo_close", "bingo_spin", "undo"):
+            with self.assertRaises(GameError):
+                self._act(self.a, op, revision=self.room["revision"])
+        before = self.room["revision"]
+        third = self._join("Chris")
+        with self.assertRaises(GameError):
+            self._act(self.host, "bingo_start", revision=before)
+        self._act(self.host, "bingo_remove", targetPlayerId=self.room["players"][2]["id"])
+        with self.assertRaises(GameError):
+            self.engine.get_state(third)
+        for i in range(6):
+            self._join(f"Extra {i}")
+        with self.assertRaises(GameError):
+            self._join("Extra 7")
+        host = self._act(self.host, "bingo_start", revision=self.room["revision"])
+        with self.assertRaises(GameError):
+            self._join("Too late")
+        self.assertNotIn("me", host)
+        self.assertNotIn("board", json.dumps(host).lower())
+        self.assertNotIn("audioTicket", host["current"])
+        host = self._act(self.host, "bingo_spin")
+        self.assertIn("audioTicket", host["current"])
+        for i, t in enumerate([self.a, self.b]):
+            st = self.engine.get_state(t)["state"]
+            self.assertEqual(st["me"]["board"], self.room["players"][i]["bingoBoard"])
+            self.assertEqual(len(st["me"]["board"]), 5)
+            raw = json.dumps(st)
+            for private in (self.host, self.a, self.b, "phone", "audioTicket", "Mystery",
+                            "reveal", "answers", "expected", "sha256", "bingoBoard", "correct"):
+                self.assertNotIn(private, raw)
+        for op in ("bingo_mark", "bingo_erase", "undo", "finish", "bingo_reveal", "reveal",
+                   "bingo_next", "bingo_answer", "bingo_place", "bingo_spin"):
+            with self.assertRaises(GameError):
+                self._act(self.host, op)
+
+    def test_all_questions(self):
+        song = dict(artist="Beyoncé", title="Déjà Vu (feat. JAY-Z)", year=2000)
+        for side, color, answer, expected in (
+            ("a", "green", "Solo", True), ("a", "pink", "No", True),
+            ("a", "yellow", "2000s", True), ("a", "blue", "1996", True),
+            ("a", "orange", "1997", False), ("b", "green", "Deja vu", True),
+            ("b", "yellow", "beyonce", True), ("b", "yellow", "bey", False),
+            ("b", "pink", "1999", False), ("b", "blue", "1990s", False),
+            ("b", "orange", "2003", True), ("b", "orange", "1996", False),
+        ):
+            q, key = question(side, color, song)
+            self.assertEqual(grade(q, key, answer), (expected, False))
+            if q["exactBonus"]:
+                self.assertEqual(grade(q, key, "2000"), (True, True))
+            for invalid in ("", None, True, 2000, [], {}):
+                with self.assertRaises(GameError):
+                    grade(q, key, invalid)
+        self.assertEqual(question("a", "green", dict(song, artist="Queen"))[1], "Group")
+        # "Déjà Vu" has two words. A guest credit is not part of the title.
+        other = dict(song, artist="Unknown")
+        self.assertEqual(question("a", "green", other)[1], "No")
+        self.assertEqual(question("a", "green", dict(other, title="Three Word Title"))[1], "Yes")
+        with self.assertRaises(GameError):
+            grade(*question("a", "blue", song), "2000.0")
+
+    def test_locked_answers_reconnect_expiry_and_no_replay(self):
+        self._room()
+        cur = self.room["current"]
+        with self.assertRaises(GameError):
+            self._act(self.a, "bingo_answer", playerId=self.room["players"][1]["id"], answer=cur["expected"])
+        st = self._act(self.a, "bingo_answer", answer=cur["expected"])
+        self.assertTrue(st["me"]["submitted"])
+        self.assertNotIn("correct", json.dumps(st))
+        self.assertNotIn("reveal", self.engine.get_state(self.host)["state"]["current"])
+        with self.assertRaises(GameError):
+            self._act(self.a, "bingo_answer", answer=cur["expected"])
+        self.engine.close()
+        self.engine = PrutsterEngine(self.sessions_db, self.catalog_db, self.tracks_dir, lambda *_: None)
+        self.room = self.engine._sessions[self.host]
+        self.assertTrue(self.engine.get_state(self.a)["state"]["me"]["submitted"])
+        self.room["current"]["deadline"] = time.time() - 1
+        with self.assertRaises(GameError):
+            self._act(self.b, "bingo_answer", answer=cur["expected"])
+        st = self.engine.get_state(self.a)["state"]
+        self.assertEqual(st["phase"], "bingo_reveal")
+        self.assertTrue(st["me"]["mayPlace"])
+        with self.assertRaises(GameError):
+            self._act(self.b, "bingo_place", row=1, col=1)
+        with self.assertRaises(GameError):
+            self._act(self.host, "bingo_next")
+        self.room["current"]["deadline"] = time.time() - 1
+        st = self._act(self.host, "bingo_next")
+        self.assertEqual([p["marks"] for p in st["players"]], [1, 0])
+        self._act(self.host, "bingo_spin")
+        with self.assertRaises(GameError):
+            self._act(self.a, "bingo_answer", round=1, answer=self.room["current"]["expected"])
+
+    def test_one_mark_and_one_exact_bonus(self):
+        self._room()
+        cur = self.room["current"]
+        cur["bingoColor"] = "blue"
+        cur["bingoCategory"], cur["expected"] = question("a", "blue", cur["track"])
+        first, other = self.room["players"]
+        other["bingoBoard"][0][0]["marked"] = True
+        other["stats"]["bingoMarks"] = 1
+        self._act(self.a, "bingo_answer", answer=cur["expected"])
+        wrong = "1940" if int(cur["expected"]) > 1950 else "2029"
+        st = self._act(self.b, "bingo_answer", answer=wrong)
+        self.assertEqual(st["phase"], "bingo_reveal")
+        self.assertFalse(st["me"]["mayPlace"])
+        col = next(cell["c"] for cell in first["bingoBoard"][0] if cell["color"] == "blue")
+        for bad in (False, -1, 5, (col + 1) % 5):
+            with self.assertRaises(GameError):
+                self._act(self.a, "bingo_place", row=0, col=bad)
+        self._act(self.a, "bingo_place", row=0, col=col)
+        with self.assertRaises(GameError):
+            self._act(self.a, "bingo_place", row=0, col=col)
+        for who, target in [(self.a, first), (self.b, first), (self.host, first)]:
+            with self.assertRaises(GameError):
+                self._act(who, "bingo_bonus", targetPlayerId=target["id"])
+        self._act(self.a, "bingo_bonus", targetPlayerId=other["id"])
+        with self.assertRaises(GameError):
+            self._act(self.a, "bingo_bonus")
+        self.assertEqual([p["stats"]["bingoMarks"] for p in self.room["players"]], [1, 0])
+        self.assertEqual(self._act(self.host, "bingo_next")["round"], 2)
+
+    def test_sudden_death_and_winner(self):
+        self._room(False)
+        spectator = self._join("Charlie")
+        self._act(self.host, "bingo_start", revision=self.room["revision"])
+        for p in self.room["players"][:2]:
+            for cell in p["bingoBoard"][1]:
+                cell["marked"] = True
+            p["stats"]["bingoMarks"] = 5
+        self._act(self.host, "bingo_spin")
+        self.room["current"]["deadline"] = 0
+        self.assertTrue(self._act(self.host, "bingo_next")["tiebreak"])
+        self._act(self.host, "bingo_spin")
+        with self.assertRaises(GameError):
+            self._act(spectator, "bingo_answer", answer=self.room["current"]["expected"])
+        self._act(self.b, "bingo_answer", answer=self.room["current"]["expected"])
+        self.room["current"]["deadline"] = 0
+        result = self._act(self.host, "bingo_next")
+        self.assertEqual(result["winnerId"], self.room["players"][1]["id"])
+        self.assertEqual(result["phase"], "finished")
+        self.assertNotIn("board", json.dumps(result).lower())
 
 
 if __name__ == "__main__":
